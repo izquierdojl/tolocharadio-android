@@ -5,24 +5,18 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/** Insignia de pendientes (US5, FR-031–FR-036). */
+/** Insignia de «a continuación» (spec 0047 US5, spec 0063 FR-031). */
 class QueueBadgeTest {
     @Test
-    fun `cuenta todos los pendientes sin episodio en curso`() {
-        val badge = queueBadgeFor(listOf(testEpisode(1), testEpisode(2), testEpisode(3)), playingId = null)
+    fun `cuenta todos los episodios a continuacion`() {
+        val badge = queueBadgeFor(listOf(testEpisode(1), testEpisode(2), testEpisode(3)))
         assertEquals(3, badge.pendingCount)
         assertEquals("3", badge.displayText)
     }
 
     @Test
-    fun `excluye el episodio en reproduccion`() {
-        val badge = queueBadgeFor(listOf(testEpisode(1), testEpisode(2), testEpisode(3)), playingId = 2L)
-        assertEquals(2, badge.pendingCount)
-    }
-
-    @Test
     fun `cola vacia no muestra insignia`() {
-        val badge = queueBadgeFor(emptyList(), playingId = null)
+        val badge = queueBadgeFor(emptyList())
         assertEquals(0, badge.pendingCount)
         assertNull(badge.displayText)
     }
@@ -30,7 +24,7 @@ class QueueBadgeTest {
     @Test
     fun `mas de 99 se compacta`() {
         val items = (1L..100L).map { testEpisode(it) }
-        assertEquals("99+", queueBadgeFor(items, playingId = null).displayText)
+        assertEquals("99+", queueBadgeFor(items).displayText)
     }
 
     @Test

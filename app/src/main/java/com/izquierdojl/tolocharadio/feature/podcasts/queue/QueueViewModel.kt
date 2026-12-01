@@ -11,6 +11,8 @@ import com.izquierdojl.tolocharadio.data.repo.PodcastSubscriptionsRepo
 import com.izquierdojl.tolocharadio.data.repo.QueuePosition
 import com.izquierdojl.tolocharadio.data.repo.QueueRepo
 import com.izquierdojl.tolocharadio.data.repo.QueueState
+import com.izquierdojl.tolocharadio.domain.podcasts.EpisodeSessionCoordinator
+import com.izquierdojl.tolocharadio.feature.podcasts.ALREADY_PLAYING_MESSAGE
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -24,11 +26,12 @@ sealed interface QueueUiState {
 
     data object Empty : QueueUiState
 
+    /** [current] es «En reproducción»; [items], «A continuación». */
     data class Content(
         val items: List<PodcastEpisode>,
         val revision: Long,
         val limit: Int,
-        val playingId: Long? = null,
+        val current: PodcastEpisode? = null,
     ) : QueueUiState
 
     data class Error(val message: String) : QueueUiState
@@ -42,6 +45,7 @@ class QueueViewModel
     constructor(
         private val repo: QueueRepo,
         private val subscriptions: PodcastSubscriptionsRepo,
+        private val player: EpisodeSessionCoordinator,
     ) : ViewModel() {
         private val _ui = MutableStateFlow<QueueUiState>(QueueUiState.Loading)
         val ui: StateFlow<QueueUiState> = _ui.asStateFlow()
@@ -49,15 +53,13 @@ class QueueViewModel
         private val _message = MutableStateFlow<String?>(null)
         val message: StateFlow<String?> = _message.asStateFlow()
 
-        private var playingId: Long? = null
-
         /** Orden pendiente de arrastre (se confirma con [commitOrder]). */
         private var pendingOrder: List<Long>? = null
 
         init {
             refresh()
             viewModelScope.launch {
-                repo.queue.collect { render(it, playingId) }
+                repo.queue.collect { render(it) }
             }
         }
 
@@ -65,7 +67,7 @@ class QueueViewModel
             viewModelScope.launch {
                 _ui.value = QueueUiState.Loading
                 when (val r = repo.load()) {
-                    is ApiResult.Ok -> render(r.value, playingId)
+                    is ApiResult.Ok -> render(r.value)
                     is ApiResult.Err -> _ui.value = QueueUiState.Error(r.error.userMessage())
                 }
             }
@@ -78,38 +80,36 @@ class QueueViewModel
             }
         }
 
-        /** Episodio en curso para ocultarlo de pendientes (lo informa la pantalla). */
-        fun setPlayingId(id: Long?) {
-            playingId = id
-            render(repo.queue.value, id)
-        }
-
         fun addToQueue(
             episodeId: Long,
             position: QueuePosition,
         ) {
             viewModelScope.launch {
                 when (val r = repo.add(episodeId, position)) {
-                    is ApiResult.Ok -> render(r.value, playingId)
+                    is ApiResult.Ok -> {
+                        if (r.value.current?.id == episodeId) _message.value = ALREADY_PLAYING_MESSAGE
+                        render(r.value)
+                    }
                     is ApiResult.Err -> _message.value = r.error.userMessage()
                 }
             }
         }
 
+        /** Quita de la cola; si está cargado en el reproductor, lo descarga. */
         fun remove(episodeId: Long) {
             viewModelScope.launch {
-                when (val r = repo.remove(episodeId)) {
-                    is ApiResult.Ok -> render(r.value, playingId)
+                when (val r = player.removeFromQueue(episodeId)) {
+                    is ApiResult.Ok -> Unit
                     is ApiResult.Err -> _message.value = r.error.userMessage()
                 }
             }
         }
 
-        /** Vacía los pendientes sin detener el episodio en curso (FR-021). */
-        fun clear(keepEpisodeId: Long?) {
+        /** Vacía «a continuación» conservando el episodio en reproducción. */
+        fun clear() {
             viewModelScope.launch {
-                when (val r = repo.clear(keepEpisodeId)) {
-                    is ApiResult.Ok -> render(r.value, playingId)
+                when (val r = repo.clear()) {
+                    is ApiResult.Ok -> render(r.value)
                     is ApiResult.Err -> _message.value = r.error.userMessage()
                 }
             }
@@ -120,30 +120,27 @@ class QueueViewModel
             from: Int,
             to: Int,
         ) {
-            val base = pendingOrder ?: repo.queue.value.items.filterNot { it.id == playingId }.map { it.id }
+            val base = pendingOrder ?: repo.queue.value.items.map { it.id }
             if (from !in base.indices || to !in base.indices || from == to) return
             val moved = base.toMutableList()
             val item = moved.removeAt(from)
             moved.add(to, item)
             pendingOrder = moved
-            render(repo.queue.value, playingId, visibleOverride = moved)
+            render(repo.queue.value, orderOverride = moved)
         }
 
         /** Confirma el orden arrastrado (PUT con revisión, FR-022). */
         fun commitOrder() {
             val order = pendingOrder ?: return
             pendingOrder = null
-            reorder(order, playingId)
+            reorder(order)
         }
 
-        /** Reordena visibles conservando el hueco del episodio en curso. */
-        fun reorder(
-            visibleOrder: List<Long>,
-            hiddenEpisodeId: Long?,
-        ) {
+        /** Reordena «a continuación». */
+        fun reorder(order: List<Long>) {
             viewModelScope.launch {
-                when (val r = repo.reorder(visibleOrder, hiddenEpisodeId)) {
-                    is ApiResult.Ok -> render(r.value, playingId)
+                when (val r = repo.reorder(order)) {
+                    is ApiResult.Ok -> render(r.value)
                     is ApiResult.Err -> {
                         _message.value =
                             if (r.error is DomainError.Conflict) {
@@ -151,7 +148,7 @@ class QueueViewModel
                             } else {
                                 r.error.userMessage()
                             }
-                        render(repo.queue.value, playingId)
+                        render(repo.queue.value)
                     }
                 }
             }
@@ -167,21 +164,20 @@ class QueueViewModel
 
         private fun render(
             state: QueueState,
-            playingId: Long?,
-            visibleOverride: List<Long>? = null,
+            orderOverride: List<Long>? = null,
         ) {
-            val visible =
-                if (visibleOverride != null) {
+            val items =
+                if (orderOverride != null) {
                     val byId = state.items.associateBy { it.id }
-                    visibleOverride.mapNotNull { byId[it] }
+                    orderOverride.mapNotNull { byId[it] }
                 } else {
-                    state.items.filterNot { it.id == playingId }
+                    state.items
                 }
             _ui.value =
-                if (visible.isEmpty()) {
+                if (items.isEmpty() && state.current == null) {
                     QueueUiState.Empty
                 } else {
-                    QueueUiState.Content(visible, state.revision, state.limit, playingId)
+                    QueueUiState.Content(items, state.revision, state.limit, state.current)
                 }
         }
     }

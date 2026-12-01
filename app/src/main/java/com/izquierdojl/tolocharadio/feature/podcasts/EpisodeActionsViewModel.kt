@@ -28,6 +28,9 @@ import javax.inject.Inject
 /** Milisegundos por segundo para reportar tiempo escuchado. */
 private const val MS_PER_SEC = 1_000L
 
+/** Aviso al intentar encolar el episodio en reproducción (spec 0063, FR-032). */
+const val ALREADY_PLAYING_MESSAGE = "Ya está en reproducción"
+
 /** Fallo de favorito que la UI puede reintentar con el estado original. */
 data class EpisodeFavoriteFailure(
     val episodeId: Long,
@@ -151,10 +154,10 @@ class EpisodeActionsViewModel
                 when (val r = queue.add(episodeId, position)) {
                     is ApiResult.Ok ->
                         _message.value =
-                            if (position == QueuePosition.NEXT) {
-                                "Suena a continuación."
-                            } else {
-                                "Añadido al final de la cola."
+                            when {
+                                r.value.current?.id == episodeId -> ALREADY_PLAYING_MESSAGE
+                                position == QueuePosition.NEXT -> "Suena a continuación."
+                                else -> "Añadido al final de la cola."
                             }
                     is ApiResult.Err -> _message.value = r.error.userMessage()
                 }
@@ -213,6 +216,8 @@ class EpisodeActionsViewModel
                                     "Marcado como reproducido."
                                 }
                             _progressChanged.tryEmit(episode.id)
+                            // El servidor retira de la cola lo marcado como reproducido.
+                            if (!wasCompleted) queue.load()
                         }
                     }
                     is ApiResult.Err -> _message.value = result.error.userMessage()

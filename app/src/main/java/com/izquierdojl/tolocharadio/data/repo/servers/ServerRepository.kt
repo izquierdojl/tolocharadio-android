@@ -9,8 +9,11 @@ import com.izquierdojl.tolocharadio.data.local.servers.SavedServerEntity
 import com.izquierdojl.tolocharadio.data.local.servers.ServerDao
 import com.izquierdojl.tolocharadio.data.remote.api.SystemApi
 import com.izquierdojl.tolocharadio.data.repo.AuthRepo
+import com.izquierdojl.tolocharadio.domain.servers.AccountChangeOutcome
+import com.izquierdojl.tolocharadio.domain.servers.ActiveAccountListener
 import com.izquierdojl.tolocharadio.domain.shortcuts.ShortcutClearer
 import com.izquierdojl.tolocharadio.feature.onboarding.InstanceValidator
+import dagger.Lazy
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import java.util.UUID
@@ -27,6 +30,7 @@ import javax.inject.Singleton
  * defecto.
  */
 @Singleton
+@Suppress("LongParameterList")
 class ServerRepository
     @Inject
     constructor(
@@ -37,6 +41,7 @@ class ServerRepository
         private val shortcutClearer: ShortcutClearer,
         private val tokens: TokenStore,
         private val authRepo: AuthRepo,
+        private val accountListener: Lazy<ActiveAccountListener>,
     ) {
         /** Lista de servidores guardados (Flow). */
         val servers: Flow<List<SavedServerEntity>> = dao.getAll()
@@ -112,9 +117,17 @@ class ServerRepository
             password: String,
         ): ApiResult<SavedServerEntity> {
             val server = dao.getById(serverId) ?: return ApiResult.Err(DomainError.NotFound("server_not_found"))
+            val previousEmail = tokens.getCredentials(serverId)?.email
+            val accountChanges =
+                server.isActive && previousEmail != null && !previousEmail.equals(email.trim(), ignoreCase = true)
+            val listener = if (accountChanges) accountListener.get() else null
+            listener?.beforeAccountChange()
             when (val auth = authRepo.login(serverId, server.url, email, password)) {
-                is ApiResult.Err -> return auth
-                is ApiResult.Ok -> Unit
+                is ApiResult.Err -> {
+                    listener?.afterAccountChange(AccountChangeOutcome.UNCHANGED)
+                    return auth
+                }
+                is ApiResult.Ok -> listener?.afterAccountChange(AccountChangeOutcome.CHANGED)
             }
             val updated = server.copy(alias = alias)
             dao.insert(updated)
@@ -127,9 +140,14 @@ class ServerRepository
          */
         suspend fun switchTo(serverId: String): ApiResult<SavedServerEntity> {
             val server = dao.getById(serverId) ?: return ApiResult.Err(DomainError.NotFound("server_not_found"))
+            val listener = if (server.isActive) null else accountListener.get()
+            listener?.beforeAccountChange()
             when (val auth = authRepo.ensureSession(serverId, server.url)) {
-                is ApiResult.Err -> return auth
-                is ApiResult.Ok -> Unit
+                is ApiResult.Err -> {
+                    listener?.afterAccountChange(AccountChangeOutcome.UNCHANGED)
+                    return auth
+                }
+                is ApiResult.Ok -> listener?.afterAccountChange(AccountChangeOutcome.CHANGED)
             }
             dao.clearActive()
             dao.setActive(serverId)
@@ -145,6 +163,9 @@ class ServerRepository
          */
         suspend fun delete(serverId: String) {
             val server = dao.getById(serverId) ?: return
+            val listener = if (server.isActive) accountListener.get() else null
+            listener?.beforeAccountChange()
+            listener?.afterAccountChange(AccountChangeOutcome.ACTIVE_REMOVED)
             tokens.deleteCredentials(serverId)
             dao.deleteById(serverId)
 

@@ -9,10 +9,13 @@ import com.izquierdojl.tolocharadio.data.repo.DownloadsRepo
 import com.izquierdojl.tolocharadio.data.repo.EpisodeFavoritesRepo
 import com.izquierdojl.tolocharadio.data.repo.PodcastCapabilities
 import com.izquierdojl.tolocharadio.data.repo.ProgressRepo
+import com.izquierdojl.tolocharadio.data.repo.QueuePosition
 import com.izquierdojl.tolocharadio.data.repo.QueueRepo
+import com.izquierdojl.tolocharadio.data.repo.QueueState
 import com.izquierdojl.tolocharadio.data.repo.SystemRepo
 import com.izquierdojl.tolocharadio.domain.podcasts.CleanupDownloadsUseCase
 import com.izquierdojl.tolocharadio.support.testEpisode
+import com.izquierdojl.tolocharadio.support.testProgress
 import io.mockk.Runs
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -120,6 +123,48 @@ class EpisodeActionsViewModelTest {
 
             assertNull(viewModel.favoriteFailure.value)
             coVerify(exactly = 2) { favorites.toggle(1L, true) }
+        }
+
+    @Test
+    fun `encolar el episodio en reproduccion avisa en lugar de confirmar`() =
+        runTest {
+            val viewModel = vm()
+            coEvery { queue.add(1L, any()) } returns
+                ApiResult.Ok(QueueState(current = testEpisode(id = 1L)))
+
+            viewModel.addToQueue(1L, QueuePosition.NEXT)
+            advanceUntilIdle()
+            assertEquals("Ya está en reproducción", viewModel.message.value)
+
+            viewModel.addToQueue(1L, QueuePosition.END)
+            advanceUntilIdle()
+            assertEquals("Ya está en reproducción", viewModel.message.value)
+        }
+
+    @Test
+    fun `encolar otro episodio se confirma`() =
+        runTest {
+            val viewModel = vm()
+            coEvery { queue.add(2L, any()) } returns
+                ApiResult.Ok(QueueState(current = testEpisode(id = 1L)))
+
+            viewModel.addToQueue(2L, QueuePosition.END)
+            advanceUntilIdle()
+
+            assertEquals("Añadido al final de la cola.", viewModel.message.value)
+        }
+
+    @Test
+    fun `marcar reproducido recarga la cola`() =
+        runTest {
+            val viewModel = vm()
+            coEvery { progress.report(any(), any(), any(), any(), any(), any(), any()) } returns
+                ApiResult.Ok(testProgress(1_800L, completed = true))
+
+            viewModel.togglePlayed(testEpisode(id = 1L))
+            advanceUntilIdle()
+
+            coVerify(exactly = 1) { queue.load() }
         }
 
     @Test

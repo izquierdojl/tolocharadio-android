@@ -3,6 +3,8 @@ package com.izquierdojl.tolocharadio.feature.podcasts.queue
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -14,6 +16,7 @@ import com.izquierdojl.tolocharadio.core.ui.theme.TolochaTheme
 import com.izquierdojl.tolocharadio.data.remote.dto.PodcastEpisode
 import com.izquierdojl.tolocharadio.data.remote.dto.PodcastEpisodeProgress
 import com.izquierdojl.tolocharadio.feature.podcasts.EpisodePlayerUi
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -28,6 +31,7 @@ class QueueScreenTest {
             podcastId = 7L,
             title = "Episodio en curso",
             durationSec = 1_800L,
+            progress = PodcastEpisodeProgress(positionSec = 300L, durationSec = 1_800L),
         )
     private val pending =
         PodcastEpisode(
@@ -36,6 +40,12 @@ class QueueScreenTest {
             title = "Pendiente",
             durationSec = 1_200L,
         )
+
+    private var played: PodcastEpisode? = null
+    private var toggled = 0
+    private var removed: Long? = null
+    private var opened = false
+    private var cleared = false
 
     private fun playerUi(
         playing: Boolean = true,
@@ -48,74 +58,127 @@ class QueueScreenTest {
         durationMs = durationMs,
     )
 
+    private fun queue(
+        items: List<PodcastEpisode> = listOf(pending),
+        episode: PodcastEpisode? = current,
+    ) = QueueUiState.Content(items = items, revision = 1L, limit = 200, current = episode)
+
     private fun content(
         state: QueueUiState,
         playerUi: EpisodePlayerUi = playerUi(),
-        onOpen: () -> Unit = {},
     ) {
         compose.setContent {
             TolochaTheme {
                 QueueScreenContent(
                     state = state,
                     playerUi = playerUi,
-                    onPlay = {},
-                    onRemove = {},
-                    onMove = { _, _ -> },
-                    onCommit = {},
-                    onClear = {},
-                    onRetry = {},
-                    onOpenFullPlayer = onOpen,
+                    podcastFor = { null },
+                    actions =
+                        QueueActions(
+                            onPlay = { played = it },
+                            onToggle = { toggled++ },
+                            onRemove = { removed = it },
+                            onMove = { _, _ -> },
+                            onCommit = {},
+                            onClear = { cleared = true },
+                            onRetry = {},
+                            onOpenFullPlayer = { opened = true },
+                        ),
                 )
             }
         }
     }
 
     @Test
-    fun muestraElBloqueEnCursoYLosPendientesSinDuplicar() {
-        content(QueueUiState.Content(items = listOf(pending), revision = 1L, limit = 200))
+    fun muestraEnReproduccionYAContinuacionNumeradaSinDuplicar() {
+        content(queue(items = listOf(pending, pending.copy(id = 3L, title = "Otro"))))
+
+        compose.onNodeWithText("En reproducción").assertIsDisplayed()
+        compose.onNodeWithText("A continuación").assertIsDisplayed()
+        compose.onAllNodesWithText("Episodio en curso").assertCountEquals(1)
+        compose.onAllNodesWithTag(TolochaTestTags.QUEUE_POSITION, useUnmergedTree = true).assertCountEquals(2)
+        compose.onNodeWithText("1", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithText("2", useUnmergedTree = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun laCabeceraNoTieneAsaDeArrastre() {
+        content(queue(items = emptyList()))
+
+        compose.onAllNodesWithContentDescription("Arrastrar para reordenar").assertCountEquals(0)
+    }
+
+    @Test
+    fun soloConEpisodioEnReproduccionAvisaDeQueNoHayMas() {
+        content(queue(items = emptyList()))
 
         compose.onNodeWithTag(TolochaTestTags.QUEUE_NOW_PLAYING).assertIsDisplayed()
-        compose.onAllNodesWithText("Episodio en curso").assertCountEquals(1)
+        compose.onNodeWithText("No hay más episodios en cola").assertIsDisplayed()
+        compose.onNodeWithText("Vaciar cola").assertDoesNotExist()
+    }
+
+    @Test
+    fun sinEpisodioEnReproduccionSoloMuestraLaLista() {
+        content(queue(episode = null))
+
+        compose.onNodeWithTag(TolochaTestTags.QUEUE_NOW_PLAYING).assertDoesNotExist()
+        compose.onNodeWithText("En reproducción").assertDoesNotExist()
         compose.onNodeWithText("Pendiente").assertIsDisplayed()
     }
 
     @Test
-    fun colaSinPendientesConEpisodioEnCursoMuestraMensaje() {
+    fun colaVaciaMuestraSuAviso() {
         content(QueueUiState.Empty)
 
-        compose.onNodeWithTag(TolochaTestTags.QUEUE_NOW_PLAYING).assertIsDisplayed()
-        compose.onNodeWithText("No hay más episodios en cola").assertIsDisplayed()
+        compose.onNodeWithText("Cola vacía").assertIsDisplayed()
     }
 
     @Test
-    fun pausadoMuestraEstadoYUltimaPosicion() {
-        content(
-            QueueUiState.Content(items = emptyList(), revision = 1L, limit = 200),
-            playerUi = playerUi(playing = false, positionMs = 120_000L),
-        )
+    fun pausadoSigueEnCabeceraConBotonDeReproducir() {
+        content(queue(), playerUi = playerUi(playing = false, positionMs = 120_000L))
 
-        compose.onNodeWithText("Pausado").assertIsDisplayed()
+        compose.onNodeWithText("En reproducción").assertIsDisplayed()
         compose.onNodeWithText("2:00").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Reproducir").performClick()
+        assertEquals(1, toggled)
+    }
+
+    @Test
+    fun sinCargarMuestraLaPosicionGuardadaYSeReproduce() {
+        content(queue(), playerUi = EpisodePlayerUi())
+
+        compose.onNodeWithText("5:00").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Reproducir").performClick()
+        assertEquals(1L, played?.id)
+    }
+
+    @Test
+    fun quitarDesdeLaCabecera() {
+        content(queue())
+
+        compose.onNodeWithContentDescription("Quitar episodio en reproducción").performClick()
+        assertEquals(1L, removed)
+    }
+
+    @Test
+    fun vaciarLaCola() {
+        content(queue())
+
+        compose.onNodeWithText("Vaciar cola").performClick()
+        assertTrue(cleared)
     }
 
     @Test
     fun duracionDesconocidaNoInventaTotalNiBarra() {
-        content(
-            QueueUiState.Content(items = emptyList(), revision = 1L, limit = 200),
-            playerUi = playerUi(durationMs = 0L),
-        )
+        content(queue(items = emptyList()), playerUi = playerUi(durationMs = 0L))
 
         compose.onNodeWithContentDescription("Avance del episodio").assertDoesNotExist()
         compose.onAllNodesWithText("30:00").assertCountEquals(0)
     }
 
     @Test
-    fun tocarElBloqueAbreElReproductorCompleto() {
-        var opened = false
-        content(
-            QueueUiState.Content(items = emptyList(), revision = 1L, limit = 200),
-            onOpen = { opened = true },
-        )
+    fun tocarElBloqueCargadoAbreElReproductorCompleto() {
+        content(queue(items = emptyList()))
 
         compose.onNodeWithTag(TolochaTestTags.QUEUE_NOW_PLAYING).performClick()
         assertTrue(opened)
@@ -124,7 +187,7 @@ class QueueScreenTest {
     @Test
     fun elBloqueSigueVisibleAlDesplazarLosPendientes() {
         val many = List(20) { index -> pending.copy(id = 100L + index, title = "Pendiente $index") }
-        content(QueueUiState.Content(items = many, revision = 1L, limit = 200))
+        content(queue(items = many))
 
         compose.onNodeWithTag(TolochaTestTags.QUEUE_LIST).performScrollToIndex(19)
         compose.onNodeWithTag(TolochaTestTags.QUEUE_NOW_PLAYING).assertIsDisplayed()
@@ -137,7 +200,7 @@ class QueueScreenTest {
                 durationSec = 300L,
                 progress = PodcastEpisodeProgress(positionSec = 120L, durationSec = 300L),
             )
-        content(QueueUiState.Content(items = listOf(inProgress), revision = 1L, limit = 200))
+        content(queue(items = listOf(inProgress)))
 
         compose.onNodeWithText("05:00", substring = true).assertIsDisplayed()
         compose.onNodeWithText("Quedan 3 min", substring = true).assertIsDisplayed()
@@ -150,7 +213,7 @@ class QueueScreenTest {
                 durationSec = 300L,
                 progress = PodcastEpisodeProgress(positionSec = 120L, durationSec = 300L, completed = true),
             )
-        content(QueueUiState.Content(items = listOf(completed), revision = 1L, limit = 200))
+        content(queue(items = listOf(completed)))
 
         compose.onNodeWithText("Quedan", substring = true).assertDoesNotExist()
     }
@@ -158,7 +221,7 @@ class QueueScreenTest {
     @Test
     fun noMuestraMetadatosSiLaDuracionEsDesconocida() {
         val unknown = pending.copy(durationSec = null, progress = null)
-        content(QueueUiState.Content(items = listOf(unknown), revision = 1L, limit = 200))
+        content(queue(items = listOf(unknown)))
 
         compose.onNodeWithTag(TolochaTestTags.QUEUE_EPISODE_META).assertDoesNotExist()
     }
@@ -170,7 +233,7 @@ class QueueScreenTest {
                 durationSec = 301L,
                 progress = PodcastEpisodeProgress(positionSec = 242L, durationSec = 301L),
             )
-        content(QueueUiState.Content(items = listOf(almostDone), revision = 1L, limit = 200))
+        content(queue(items = listOf(almostDone)))
 
         compose.onNodeWithText("Queda menos de 1 min", substring = true).assertIsDisplayed()
     }

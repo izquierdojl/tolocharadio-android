@@ -2,6 +2,7 @@ package com.izquierdojl.tolocharadio.domain.podcasts
 
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.exoplayer.ExoPlaybackException
 import androidx.media3.exoplayer.ExoPlayer
 import com.izquierdojl.tolocharadio.MainDispatcherRule
 import com.izquierdojl.tolocharadio.cast.CastConnectionState
@@ -18,7 +19,9 @@ import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verify
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -50,6 +53,7 @@ class EpisodePlaybackControllerTest {
         every { cast.activePlayer } returns localPlayer
         every { cast.connectionState } returns MutableStateFlow(CastConnectionState.DISCONNECTED)
         every { localPlayer.playbackState } returns Player.STATE_READY
+        every { localPlayer.playerError } returns null
         return EpisodePlaybackController(
             engine = engine,
             cast = cast,
@@ -178,5 +182,148 @@ class EpisodePlaybackControllerTest {
             assertTrue(active.playing)
             assertEquals(30_000L, active.positionMs)
             verify(exactly = 2) { episodeSources.create(any(), any(), any()) }
+        }
+
+    private fun TestScope.eventsOf(controller: EpisodePlaybackController): List<EpisodePlayerEvent> {
+        val events = mutableListOf<EpisodePlayerEvent>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            controller.events.collect { events += it }
+        }
+        return events
+    }
+
+    private fun EpisodePlaybackController.playingNow(): Boolean? {
+        val active = state.value as? EpisodePlaybackController.State.Active
+        return active?.playing
+    }
+
+    @Test
+    fun `cue desde Idle carga en pausa sin tocar el player`() =
+        runTest {
+            val controller = controller()
+
+            controller.cue(episode, podcast, positionMs = 720_000L, rate = 1.5f)
+
+            val cued = controller.state.value as EpisodePlaybackController.State.Cued
+            assertEquals(720_000L, cued.positionMs)
+            assertEquals(1_800_000L, cued.durationMs)
+            assertEquals(1.5f, cued.rate)
+            assertEquals(720_000L, controller.positionMs())
+            assertFalse(controller.isEpisodeActive())
+            verify(exactly = 0) { localPlayer.stop() }
+            verify(exactly = 0) { episodeSources.create(any(), any(), any()) }
+        }
+
+    @Test
+    fun `cue suelta la fuente anterior para que nadie pueda reanudarla`() =
+        runTest {
+            val controller = controller()
+            controller.play(source, episode, podcast, startMs = 0L, rate = 1f)
+
+            controller.cue(testEpisode(id = 4L), podcast, positionMs = 5_000L, rate = 1f)
+
+            verify { localPlayer.removeListener(any()) }
+            verify { localPlayer.stop() }
+            verify { localPlayer.clearMediaItems() }
+        }
+
+    @Test
+    fun `en Cued buscar, saltar y la velocidad solo cambian el estado`() =
+        runTest {
+            val controller = controller()
+            controller.cue(episode, podcast, positionMs = 100_000L, rate = 1f)
+
+            controller.seekTo(200_000L)
+            controller.skip(-250_000L)
+            controller.skip(5_000_000L)
+            controller.setRate(2f)
+            controller.pause()
+            controller.resume()
+
+            val cued = controller.state.value as EpisodePlaybackController.State.Cued
+            assertEquals(1_800_000L, cued.positionMs)
+            assertEquals(2f, cued.rate)
+            verify(exactly = 0) { localPlayer.seekTo(any()) }
+            verify(exactly = 0) { localPlayer.playWhenReady = any() }
+        }
+
+    @Test
+    fun `stop desde Cued no toca el player`() =
+        runTest {
+            val controller = controller()
+            controller.cue(episode, podcast, positionMs = 100_000L, rate = 1f)
+
+            assertEquals(100_000L, controller.stop())
+
+            assertEquals(EpisodePlaybackController.State.Idle, controller.state.value)
+            verify(exactly = 0) { localPlayer.stop() }
+        }
+
+    @Test
+    fun `pausar y reanudar desde fuera actualiza el estado`() =
+        runTest {
+            val controller = controller()
+            controller.play(source, episode, podcast, startMs = 0L, rate = 1f)
+            val listener = listenerOf()
+
+            listener.onPlayWhenReadyChanged(false, Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST)
+            assertEquals(false, controller.playingNow())
+
+            listener.onPlayWhenReadyChanged(true, Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST)
+            assertEquals(true, controller.playingNow())
+        }
+
+    @Test
+    fun `desconectar los auriculares marca pausa`() =
+        runTest {
+            val controller = controller()
+            controller.play(source, episode, podcast, startMs = 0L, rate = 1f)
+
+            listenerOf().onPlayWhenReadyChanged(
+                false,
+                Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_BECOMING_NOISY,
+            )
+
+            assertEquals(false, controller.playingNow())
+        }
+
+    @Test
+    fun `una parada externa del player se notifica con la posicion`() =
+        runTest {
+            val controller = controller()
+            val events = eventsOf(controller)
+            controller.play(source, episode, podcast, startMs = 0L, rate = 1f)
+            controller.seekTo(45_000L)
+
+            listenerOf().onPlaybackStateChanged(Player.STATE_IDLE)
+
+            assertEquals(listOf(EpisodePlayerEvent.StoppedExternally(episode.id, 45_000L)), events)
+        }
+
+    @Test
+    fun `quedar en reposo por un error no es una parada externa`() =
+        runTest {
+            val controller = controller()
+            val events = eventsOf(controller)
+            controller.play(source, episode, podcast, startMs = 0L, rate = 1f)
+            every { localPlayer.playerError } returns mockk<ExoPlaybackException>()
+
+            listenerOf().onPlaybackStateChanged(Player.STATE_IDLE)
+
+            assertTrue(events.isEmpty())
+        }
+
+    @Test
+    fun `volver a sonar desde el error recupera el estado`() =
+        runTest {
+            val controller = controller()
+            controller.play(source, episode, podcast, startMs = 0L, rate = 1f)
+            val listener = listenerOf()
+            listener.onPlayerError(parserError())
+            advanceUntilIdle()
+
+            listener.onIsPlayingChanged(true)
+
+            assertEquals(true, controller.playingNow())
         }
 }

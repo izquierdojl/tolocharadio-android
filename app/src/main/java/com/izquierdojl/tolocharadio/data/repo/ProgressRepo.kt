@@ -79,7 +79,7 @@ class ProgressRepo
             positionSec: Long,
             listenedMs: Long,
             durationSec: Long? = null,
-        ): ApiResult<Unit> {
+        ): ApiResult<PodcastEpisodeProgress> {
             val body =
                 ReportEpisodeProgressBody(
                     sessionId = sessionId,
@@ -90,7 +90,7 @@ class ProgressRepo
                     source = PROGRESS_SOURCE,
                 )
             return when (val r = safeCall { api.keepaliveProgress(episodeId, body) }) {
-                is ApiResult.Ok -> ApiResult.Ok(Unit)
+                is ApiResult.Ok -> ApiResult.Ok(r.value.progress.toDto())
                 is ApiResult.Err -> r
             }
         }

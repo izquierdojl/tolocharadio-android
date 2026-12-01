@@ -9,6 +9,7 @@ import com.izquierdojl.tolocharadio.data.remote.api.PodcastTopPodcasts
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -179,5 +180,37 @@ class PodcastDtosTest {
                 """{"items":[{"category":"Tecnología","totalMs":150000}]}""",
             )
         assertEquals("Tecnología", categories.items.single().category)
+    }
+
+    @Test
+    fun `PodcastQueue sin current lo deja nulo (servidor anterior)`() {
+        val q = json.decodeFromString<PodcastQueue>("""{"revision":3,"limit":200,"items":[]}""")
+        assertNull(q.current)
+    }
+
+    @Test
+    fun `PodcastQueue con current incluye su progreso`() {
+        val raw =
+            """
+            {"revision":3,"limit":200,"items":[],
+             "current":{"id":11,"podcastId":7,"title":"E1",
+                        "progress":{"positionSec":720,"completed":false,"updatedAt":55}}}
+            """.trimIndent()
+        val q = json.decodeFromString<PodcastQueue>(raw)
+        assertEquals(11L, q.current?.id)
+        assertEquals(55L, q.current?.progress?.updatedAt)
+    }
+
+    @Test
+    fun `PodcastQueueCurrent admite current nulo`() {
+        val c = json.decodeFromString<PodcastQueueCurrent>("""{"revision":4,"current":null}""")
+        assertEquals(4L, c.revision)
+        assertNull(c.current)
+    }
+
+    @Test
+    fun `SetCurrentEpisodeBody envia solo el episodio`() {
+        val body = json.encodeToString(SetCurrentEpisodeBody.serializer(), SetCurrentEpisodeBody(11))
+        assertEquals("""{"episodeId":11}""", body)
     }
 }

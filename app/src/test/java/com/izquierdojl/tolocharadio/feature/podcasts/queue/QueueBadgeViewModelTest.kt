@@ -39,14 +39,12 @@ class QueueBadgeViewModelTest {
     }
 
     @Test
-    fun `cuenta pendientes y excluye el episodio en curso`() =
+    fun `cuenta los siguientes sin restar ni sumar el episodio en reproduccion`() =
         runTest {
+            state.value = state.value.copy(current = testEpisode(1))
             val vm = viewModel()
-            assertEquals(3, vm.badge.first { it.pendingCount == 3 }.pendingCount)
 
-            vm.setPlayingId(1L)
-            advanceUntilIdle()
-            assertEquals(2, vm.badge.first { it.pendingCount == 2 }.pendingCount)
+            assertEquals(3, vm.badge.first { it.pendingCount == 3 }.pendingCount)
         }
 
     @Test

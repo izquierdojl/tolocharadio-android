@@ -1,6 +1,7 @@
 package com.izquierdojl.tolocharadio.feature.player
 
 import com.izquierdojl.tolocharadio.data.remote.dto.StationDto
+import com.izquierdojl.tolocharadio.domain.podcasts.RadioOccupancy
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -20,7 +21,7 @@ import javax.inject.Singleton
 @Singleton
 class ActiveStationHolder
     @Inject
-    constructor() {
+    constructor() : RadioOccupancy {
         var station: StationDto? = null
             private set
 
@@ -39,6 +40,10 @@ class ActiveStationHolder
             station = null
             playerState = PlayerStateType.IDLE
         }
+
+        override fun isStationLoaded(): Boolean = station != null && playerState != PlayerStateType.IDLE
+
+        override fun release() = clear()
     }
 
 /** Estado textual del player para persistencia entre recreaciones. */

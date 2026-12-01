@@ -1,39 +1,25 @@
 package com.izquierdojl.tolocharadio.domain.podcasts
 
+import com.izquierdojl.tolocharadio.support.testEpisode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
+/** Siguiente episodio según la cola devuelta al quitar el terminado (spec 0063, FR-024). */
 class QueueOrderTest {
     @Test
-    fun `merge repone el episodio oculto en su posicion`() {
-        assertEquals(listOf(1L, 2L, 3L), mergeQueueOrder(listOf(1L, 2L, 3L), listOf(1L, 3L), 2L))
+    fun `el siguiente es el primero de la cola`() {
+        assertEquals(2L, nextQueueEpisode(listOf(testEpisode(2), testEpisode(3)), endedEpisodeId = 1L)?.id)
     }
 
     @Test
-    fun `merge sin oculto devuelve el orden visible`() {
-        assertEquals(listOf(3L, 1L), mergeQueueOrder(listOf(1L, 2L, 3L), listOf(3L, 1L), null))
+    fun `se salta el terminado si aun figura`() {
+        assertEquals(3L, nextQueueEpisode(listOf(testEpisode(1), testEpisode(3)), endedEpisodeId = 1L)?.id)
     }
 
     @Test
-    fun `merge con oculto ausente en la lista devuelve el visible`() {
-        assertEquals(listOf(1L), mergeQueueOrder(listOf(1L), listOf(1L), 9L))
-    }
-
-    @Test
-    fun `apply conserva el orden pedido y descarta desconocidos`() {
-        assertEquals(listOf(3L, 1L), applyQueueOrder(listOf(1L, 2L, 3L), listOf(3L, 1L, 9L)))
-    }
-
-    @Test
-    fun `next tras terminar devuelve el siguiente distinto`() {
-        assertEquals(2L, nextQueueEpisodeId(listOf(1L, 2L, 3L), 1L))
-        assertEquals(1L, nextQueueEpisodeId(listOf(1L, 2L, 3L), 3L))
-    }
-
-    @Test
-    fun `next con un unico episodio terminado es nulo`() {
-        assertNull(nextQueueEpisodeId(listOf(5L), 5L))
-        assertNull(nextQueueEpisodeId(emptyList(), 5L))
+    fun `sin otro episodio no hay siguiente`() {
+        assertNull(nextQueueEpisode(listOf(testEpisode(1)), endedEpisodeId = 1L))
+        assertNull(nextQueueEpisode(emptyList(), endedEpisodeId = 1L))
     }
 }

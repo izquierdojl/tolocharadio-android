@@ -9,8 +9,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -26,27 +32,28 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.izquierdojl.tolocharadio.core.ui.components.TolochaTestTags
-import com.izquierdojl.tolocharadio.data.remote.dto.PodcastEpisode
-import com.izquierdojl.tolocharadio.data.remote.dto.PodcastSummary
 import com.izquierdojl.tolocharadio.domain.podcasts.progressFraction
 import com.izquierdojl.tolocharadio.feature.podcasts.player.formatPlaybackTime
 
 /**
- * Cabecera fija de la cola con el episodio en curso (US1, FR-001–FR-010).
- * Muestra portada, programa, título, tiempo transcurrido/duración y avance.
+ * Cabecera fija de la cola con el episodio en reproducción, suene o esté
+ * en pausa (spec 0063, FR-026): reproducir/pausar y quitar, sin arrastre.
  */
 @Composable
 fun QueueNowPlayingCard(
-    episode: PodcastEpisode,
-    podcast: PodcastSummary?,
-    playing: Boolean,
-    positionMs: Long,
-    durationMs: Long,
+    nowPlaying: QueueNowPlaying,
     onOpen: () -> Unit,
+    onToggle: () -> Unit,
+    onRemove: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val episode = nowPlaying.episode
+    val podcast = nowPlaying.podcast
+    val playing = nowPlaying.playing
+    val positionMs = nowPlaying.positionMs
+    val durationMs = nowPlaying.durationMs
     val fraction = progressFraction(positionMs, durationMs)
-    val stateText = if (playing) "En reproducción" else "Pausado"
+    val stateText = if (playing) "Sonando" else "Pausado"
     val timeText =
         if (durationMs > 0L) {
             "${formatPlaybackTime(positionMs)} de ${formatPlaybackTime(durationMs)}"
@@ -80,11 +87,6 @@ fun QueueNowPlayingCard(
             )
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(
-                    stateText,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.primary,
-                )
                 Text(
                     episode.title,
                     style = MaterialTheme.typography.titleSmall,
@@ -126,6 +128,15 @@ fun QueueNowPlayingCard(
                                 .semantics { contentDescription = "Avance del episodio" },
                     )
                 }
+            }
+            IconButton(onClick = onToggle) {
+                Icon(
+                    if (playing) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                    contentDescription = if (playing) "Pausar" else "Reproducir",
+                )
+            }
+            IconButton(onClick = onRemove) {
+                Icon(Icons.Filled.Close, contentDescription = "Quitar episodio en reproducción")
             }
         }
     }

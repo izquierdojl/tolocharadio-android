@@ -131,6 +131,7 @@ class HeadsetControlsController
                 is EpisodePlaybackController.State.WaitingForNetwork,
                 is EpisodePlaybackController.State.Reconnecting,
                 is EpisodePlaybackController.State.Error,
+                is EpisodePlaybackController.State.Cued,
                 -> PlaybackContent.Idle
 
                 EpisodePlaybackController.State.Idle ->
