@@ -53,6 +53,8 @@ import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
@@ -65,7 +67,9 @@ import com.izquierdojl.tolocharadio.core.ui.components.SectionHeader
 import com.izquierdojl.tolocharadio.core.ui.components.TolochaTestTags
 import com.izquierdojl.tolocharadio.core.ui.components.formatEpisodeDuration
 import com.izquierdojl.tolocharadio.data.remote.dto.PodcastEpisode
+import com.izquierdojl.tolocharadio.data.remote.dto.PodcastSummary
 import com.izquierdojl.tolocharadio.domain.podcasts.remainingLabel
+import com.izquierdojl.tolocharadio.domain.podcasts.restorePositionSec
 import com.izquierdojl.tolocharadio.feature.podcasts.EpisodePlayerUi
 import com.izquierdojl.tolocharadio.feature.podcasts.EpisodePlayerViewModel
 import kotlinx.coroutines.Job
@@ -86,10 +90,25 @@ private const val QUEUE_DRAG_LIFT_SCALE = 1.02f
 /** Elevación (dp) de la tarjeta activa durante el arrastre. */
 private const val QUEUE_DRAG_LIFT_ELEVATION = 8
 
+/** Milisegundos por segundo. */
+private const val MS_PER_SEC = 1_000L
+
+/** Acciones de la vista de cola. */
+internal data class QueueActions(
+    val onPlay: (PodcastEpisode) -> Unit,
+    val onToggle: () -> Unit,
+    val onRemove: (Long) -> Unit,
+    val onMove: (Int, Int) -> Unit,
+    val onCommit: () -> Unit,
+    val onClear: () -> Unit,
+    val onRetry: () -> Unit,
+    val onOpenFullPlayer: () -> Unit,
+)
+
 /**
- * Cola de reproducción (US4, FR-019–FR-022): tarjetas que se
- * intercambian con el dedo (paridad web), quitar y vaciado sin
- * detener el episodio en curso.
+ * Cola de reproducción (US4, FR-019–FR-022; spec 0063): el episodio en
+ * reproducción en cabeza y, debajo, «A continuación» con tarjetas que se
+ * intercambian con el dedo, quitar y vaciado.
  */
 @Composable
 fun QueueScreen(
@@ -101,16 +120,12 @@ fun QueueScreen(
     val ui by viewModel.ui.collectAsState()
     val message by viewModel.message.collectAsState()
     val playerUi by player.ui.collectAsState()
-    val playingId = playerUi.episode?.id
 
     LaunchedEffect(message) {
         message?.let {
             snackbar.showSnackbar(it)
             viewModel.clearMessage()
         }
-    }
-    LaunchedEffect(playingId) {
-        viewModel.setPlayingId(playingId)
     }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         viewModel.refreshSilently()
@@ -119,85 +134,124 @@ fun QueueScreen(
     QueueScreenContent(
         state = ui,
         playerUi = playerUi,
-        onPlay = { player.play(it, viewModel.podcastFor(it)) },
-        onRemove = viewModel::remove,
-        onMove = viewModel::moveItem,
-        onCommit = viewModel::commitOrder,
-        onClear = { viewModel.clear(playingId) },
-        onRetry = viewModel::refresh,
-        onOpenFullPlayer = onOpenFullPlayer,
+        podcastFor = viewModel::podcastFor,
+        actions =
+            QueueActions(
+                onPlay = { player.play(it, viewModel.podcastFor(it)) },
+                onToggle = player::toggle,
+                onRemove = viewModel::remove,
+                onMove = viewModel::moveItem,
+                onCommit = viewModel::commitOrder,
+                onClear = viewModel::clear,
+                onRetry = viewModel::refresh,
+                onOpenFullPlayer = onOpenFullPlayer,
+            ),
     )
 }
 
 /**
- * Contenido sin Hilt de la cola: cabecera fija con el episodio en
- * curso y, debajo, los pendientes. Separado para los tests Compose.
+ * Contenido sin Hilt de la cola: cabecera fija «En reproducción» y,
+ * debajo, «A continuación». Separado para los tests Compose.
  */
 @Composable
-@Suppress("LongParameterList")
 internal fun QueueScreenContent(
     state: QueueUiState,
     playerUi: EpisodePlayerUi,
-    onPlay: (PodcastEpisode) -> Unit,
-    onRemove: (Long) -> Unit,
-    onMove: (Int, Int) -> Unit,
-    onCommit: () -> Unit,
-    onClear: () -> Unit,
-    onRetry: () -> Unit,
-    onOpenFullPlayer: () -> Unit,
+    podcastFor: (PodcastEpisode) -> PodcastSummary?,
+    actions: QueueActions,
 ) {
     Column(Modifier.fillMaxSize()) {
         SectionHeader(title = "Cola", subtitle = "Arrastra las tarjetas para reordenar.")
-        playerUi.episode?.let { episode ->
-            QueueNowPlayingCard(
-                episode = episode,
-                podcast = playerUi.podcast,
-                playing = playerUi.playing,
-                positionMs = playerUi.positionMs,
-                durationMs = playerUi.durationMs,
-                onOpen = onOpenFullPlayer,
-            )
-        }
         when (state) {
             is QueueUiState.Loading ->
                 CircularProgressIndicator(modifier = Modifier.padding(32.dp))
             is QueueUiState.Empty ->
-                EmptyState(
-                    title = if (playerUi.episode == null) "Cola vacía" else "No hay más episodios en cola",
-                    actionLabel = null,
-                    onAction = null,
-                )
+                EmptyState(title = "Cola vacía", actionLabel = null, onAction = null)
             is QueueUiState.Error ->
                 Column {
                     Text(state.message, modifier = Modifier.padding(16.dp))
-                    TextButton(onClick = onRetry) {
+                    TextButton(onClick = actions.onRetry) {
                         Text("Reintentar")
                     }
                 }
             is QueueUiState.Content -> {
-                TextButton(onClick = onClear) {
-                    Text("Vaciar cola")
+                state.current?.let { current ->
+                    QueueSectionTitle("En reproducción")
+                    QueueHeader(current, playerUi, podcastFor, actions)
                 }
-                QueueList(
-                    state = state,
-                    onPlay = onPlay,
-                    onRemove = onRemove,
-                    onMove = onMove,
-                    onCommit = onCommit,
-                    modifier = Modifier.weight(1f),
-                )
+                if (state.items.isEmpty()) {
+                    EmptyState(title = "No hay más episodios en cola", actionLabel = null, onAction = null)
+                } else {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        QueueSectionTitle("A continuación", Modifier.weight(1f))
+                        TextButton(onClick = actions.onClear) {
+                            Text("Vaciar cola")
+                        }
+                    }
+                    QueueList(state = state, actions = actions, modifier = Modifier.weight(1f))
+                }
             }
         }
     }
 }
 
 @Composable
+private fun QueueSectionTitle(
+    title: String,
+    modifier: Modifier = Modifier,
+) {
+    Text(
+        title,
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = modifier.padding(horizontal = 16.dp, vertical = 4.dp).semantics { heading() },
+    )
+}
+
+/**
+ * Cabecera del episodio en reproducción: con el avance en vivo si está
+ * cargado aquí; si no, con la posición guardada y reproducible.
+ */
+@Composable
+private fun QueueHeader(
+    current: PodcastEpisode,
+    playerUi: EpisodePlayerUi,
+    podcastFor: (PodcastEpisode) -> PodcastSummary?,
+    actions: QueueActions,
+) {
+    val loaded = playerUi.episode?.id == current.id
+    val nowPlaying =
+        if (loaded) {
+            QueueNowPlaying(
+                episode = current,
+                podcast = playerUi.podcast,
+                playing = playerUi.playing,
+                positionMs = playerUi.positionMs,
+                durationMs = playerUi.durationMs,
+            )
+        } else {
+            val durationSec = current.progress?.durationSec ?: current.durationSec ?: 0L
+            QueueNowPlaying(
+                episode = current,
+                podcast = podcastFor(current),
+                playing = false,
+                positionMs = restorePositionSec(current) * MS_PER_SEC,
+                durationMs = durationSec * MS_PER_SEC,
+            )
+        }
+    val play = { actions.onPlay(current) }
+    QueueNowPlayingCard(
+        nowPlaying = nowPlaying,
+        onOpen = if (loaded) actions.onOpenFullPlayer else play,
+        onToggle = if (loaded) actions.onToggle else play,
+        onRemove = { actions.onRemove(current.id) },
+    )
+}
+
+@Composable
 private fun QueueList(
     state: QueueUiState.Content,
-    onPlay: (PodcastEpisode) -> Unit,
-    onRemove: (Long) -> Unit,
-    onMove: (Int, Int) -> Unit,
-    onCommit: () -> Unit,
+    actions: QueueActions,
     modifier: Modifier = Modifier,
 ) {
     val listState = rememberLazyListState()
@@ -212,13 +266,14 @@ private fun QueueList(
                 .testTag(TolochaTestTags.QUEUE_LIST)
                 .onGloballyPositioned { columnTop = it.positionInWindow().y },
     ) {
-        itemsIndexed(state.items, key = { _, item -> item.id }) { _, item ->
+        itemsIndexed(state.items, key = { _, item -> item.id }) { index, item ->
             val dragging = draggingId == item.id
             QueueCard(
                 episode = item,
+                number = index + 1,
                 dragging = dragging,
-                onPlay = { onPlay(item) },
-                onRemove = { onRemove(item.id) },
+                onPlay = { actions.onPlay(item) },
+                onRemove = { actions.onRemove(item.id) },
                 dragModifier =
                     Modifier.queueDragHandle(
                         id = item.id,
@@ -227,8 +282,8 @@ private fun QueueList(
                         indexOf = { state.items.indexOfFirst { it.id == item.id } },
                         callbacks =
                             QueueDragCallbacks(
-                                onMove = onMove,
-                                onCommit = onCommit,
+                                onMove = actions.onMove,
+                                onCommit = actions.onCommit,
                                 onAutoScroll = { dy ->
                                     if (scrollJob?.isActive != true) {
                                         scrollJob = scope.launch { listState.scrollBy(dy) }
@@ -247,6 +302,7 @@ private fun QueueList(
 @Composable
 private fun QueueCard(
     episode: PodcastEpisode,
+    number: Int,
     dragging: Boolean,
     onPlay: () -> Unit,
     onRemove: () -> Unit,
@@ -299,6 +355,12 @@ private fun QueueCard(
                     contentDescription = "Arrastrar para reordenar",
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = dragModifier.padding(end = 4.dp),
+                )
+                Text(
+                    number.toString(),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(end = 8.dp).testTag(TolochaTestTags.QUEUE_POSITION),
                 )
                 AsyncImage(
                     model = episode.imageUrl,

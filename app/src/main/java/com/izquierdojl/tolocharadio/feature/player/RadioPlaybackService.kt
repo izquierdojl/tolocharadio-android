@@ -27,6 +27,7 @@ import com.izquierdojl.tolocharadio.domain.playback.RecoveryState
 import com.izquierdojl.tolocharadio.domain.playback.SkipSource
 import com.izquierdojl.tolocharadio.domain.playback.isTransportBuffering
 import com.izquierdojl.tolocharadio.domain.podcasts.EpisodePlaybackController
+import com.izquierdojl.tolocharadio.domain.podcasts.EpisodeSessionCoordinator
 import com.tolocharadio.ui.notification.NotificationNavigation
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
@@ -78,6 +79,9 @@ class RadioPlaybackService : MediaSessionService() {
 
     @Inject
     lateinit var episodeController: EpisodePlaybackController
+
+    @Inject
+    lateinit var episodeSession: EpisodeSessionCoordinator
 
     @Inject
     lateinit var headsetControls: HeadsetControlsController
@@ -178,6 +182,8 @@ class RadioPlaybackService : MediaSessionService() {
             ): com.google.common.util.concurrent.ListenableFuture<SessionResult> {
                 when (customCommand.customAction) {
                     CUSTOM_COMMAND_STOP -> {
+                        // Parada externa: el episodio queda en pausa, sin liberarlo.
+                        if (episodeController.isEpisodeActive()) episodeSession.interrupt()
                         session.player.stop()
                         session.player.clearMediaItems()
                     }

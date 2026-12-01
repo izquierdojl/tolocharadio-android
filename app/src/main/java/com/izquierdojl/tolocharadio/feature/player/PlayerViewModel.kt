@@ -26,6 +26,7 @@ import com.izquierdojl.tolocharadio.domain.playback.RecoveryState
 import com.izquierdojl.tolocharadio.domain.playback.ResolvePlaybackSourceUseCase
 import com.izquierdojl.tolocharadio.domain.playback.StationAvailability
 import com.izquierdojl.tolocharadio.domain.podcasts.EpisodePlaybackController
+import com.izquierdojl.tolocharadio.domain.podcasts.EpisodeSessionCoordinator
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Job
@@ -34,6 +35,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import javax.inject.Inject
@@ -101,6 +103,7 @@ class PlayerViewModel
         private val recoveryManager: PlaybackRecoveryManager,
         private val profileController: PlaybackProfileController,
         private val episodes: EpisodePlaybackController,
+        private val episodeSession: EpisodeSessionCoordinator,
     ) : ViewModel() {
         private val _state = MutableStateFlow<PlayerState>(PlayerState.Idle)
         val state: StateFlow<PlayerState> = _state.asStateFlow()
@@ -184,6 +187,24 @@ class PlayerViewModel
             observeProfileApplying()
             observeCastNotices()
             observeCastReconnection()
+            observeEpisodeTakeover()
+        }
+
+        /** Cuando un episodio toma el reproductor, la radio deja de estar cargada. */
+        private fun observeEpisodeTakeover() {
+            viewModelScope.launch {
+                episodeSession.ownsPlayer.filter { it }.collect {
+                    loadJob?.cancel()
+                    availabilityJob?.cancel()
+                    _availability.value = null
+                    recoveryManager.cancel()
+                    lostStation = null
+                    lostDeviceName = null
+                    _fullPlayerVisible.value = false
+                    _state.value = PlayerState.Idle
+                    activeStationHolder.clear()
+                }
+            }
         }
 
         private fun attachListener(player: Player) {
@@ -356,7 +377,8 @@ class PlayerViewModel
         fun play(station: StationDto) {
             loadJob?.cancel()
             availabilityJob?.cancel()
-            episodes.stop()
+            // Guarda el episodio sin liberarlo antes de ocupar el reproductor.
+            episodeSession.handOverToRadio()
             lostStation = null
             lostDeviceName = null
             recoveryManager.onStationSelected(station)
@@ -543,7 +565,8 @@ class PlayerViewModel
         fun stop() {
             loadJob?.cancel()
             availabilityJob?.cancel()
-            episodes.stop()
+            // Parada ajena al episodio (radio o temporizador): queda en pausa.
+            episodeSession.interrupt()
             _availability.value = null
             recoveryManager.cancel()
             lostStation = null

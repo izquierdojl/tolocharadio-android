@@ -14,6 +14,7 @@ Configura **una o varias instancias** propias (URL, alias y credenciales): la ap
 
 - **Catálogo global**: búsqueda de emisoras por nombre, país, idioma y género a través de RadioBrowser.
 - **Podcasts**: descubre programas por país y género con la sección «Populares», suscríbete y escucha episodios en segundo plano.
+- **Episodio en reproducción sincronizado** (servidor 0.45.0 o posterior): el episodio que dejas a medias aparece en pausa, en su posición exacta, al abrir la app en otro dispositivo, y un reproductor parado se pone al día solo. La cola muestra «En reproducción» y «A continuación». Cerrar el reproductor lo devuelve a la cola; pasar a la radio, el temporizador o el botón «Stop» de la notificación lo conservan.
 - **Reproductor persistente**: la música no se interrumpe al navegar; controles de reproducir/pausar, silenciar y copiar enlace desde la barra flotante.
 - **Reproducción continua**: usa el flujo `/live` del servidor, reconecta solo ante cortes y conserva HLS únicamente como reserva para formatos no concatenables.
 - **Ficha de emisora**: carátula, país, idioma, género, códec, bitrate y estadísticas de cada emisora.

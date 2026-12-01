@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
@@ -67,7 +68,8 @@ class SleepTimerViewModel
          */
         fun start(duration: SleepTimerDuration) {
             sleepTimerUseCase.start(duration) {
-                onStopPlayer?.invoke()
+                // La cuenta atrás corre en segundo plano y el player exige Main.
+                viewModelScope.launch { onStopPlayer?.invoke() }
             }
         }
 

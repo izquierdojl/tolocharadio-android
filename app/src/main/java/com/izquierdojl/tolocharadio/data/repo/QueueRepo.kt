@@ -7,9 +7,9 @@ import com.izquierdojl.tolocharadio.data.remote.api.PodcastsApi
 import com.izquierdojl.tolocharadio.data.remote.dto.AddToQueueBody
 import com.izquierdojl.tolocharadio.data.remote.dto.PodcastEpisode
 import com.izquierdojl.tolocharadio.data.remote.dto.PodcastQueue
+import com.izquierdojl.tolocharadio.data.remote.dto.PodcastQueueCurrent
 import com.izquierdojl.tolocharadio.data.remote.dto.ReorderQueueBody
-import com.izquierdojl.tolocharadio.domain.podcasts.mergeQueueOrder
-import com.izquierdojl.tolocharadio.domain.podcasts.nextQueueEpisodeId
+import com.izquierdojl.tolocharadio.data.remote.dto.SetCurrentEpisodeBody
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -22,11 +22,15 @@ enum class QueuePosition(val apiValue: String) {
     END("end"),
 }
 
-/** Estado observado de la cola (FR-019–FR-022). */
+/**
+ * Estado observado de la cola (FR-019–FR-022): el episodio en
+ * reproducción [current] y los que vienen a continuación en [items].
+ */
 data class QueueState(
     val revision: Long = 0,
     val items: List<PodcastEpisode> = emptyList(),
     val limit: Int = 200,
+    val current: PodcastEpisode? = null,
 )
 
 /**
@@ -35,6 +39,7 @@ data class QueueState(
  * para avisar y reintentar (FR-022).
  */
 @Singleton
+@Suppress("TooManyFunctions")
 class QueueRepo
     @Inject
     constructor(private val api: PodcastsApi) {
@@ -82,8 +87,9 @@ class QueueRepo
             }
         }
 
-        suspend fun clear(keepEpisodeId: Long? = null): ApiResult<QueueState> {
-            return when (val r = safeCall { api.clearQueue(keepEpisodeId) }) {
+        /** Vacía «a continuación»; el episodio en reproducción se conserva. */
+        suspend fun clear(): ApiResult<QueueState> {
+            return when (val r = safeCall { api.clearQueue() }) {
                 is ApiResult.Ok -> {
                     publish(r.value.queue)
                     ApiResult.Ok(_queue.value)
@@ -93,16 +99,40 @@ class QueueRepo
         }
 
         /**
-         * Reordena con la revisión base del último GET, conservando el
-         * hueco del episodio en curso (research D6).
+         * Consulta solo el episodio en reproducción, sin tocar el estado
+         * observado. Un servidor anterior a 0.45.0 responde `NotFound`.
          */
-        suspend fun reorder(
-            visibleOrder: List<Long>,
-            hiddenEpisodeId: Long?,
-        ): ApiResult<QueueState> {
-            val current = _queue.value
-            val full = mergeQueueOrder(current.items.map { it.id }, visibleOrder, hiddenEpisodeId)
-            return when (val r = safeCall { api.reorderQueue(ReorderQueueBody(current.revision, full)) }) {
+        suspend fun loadCurrent(): ApiResult<PodcastQueueCurrent> = safeCall { api.queueCurrent() }
+
+        /** Registra [episodeId] como episodio en reproducción. */
+        suspend fun setCurrent(episodeId: Long): ApiResult<QueueState> {
+            return when (val r = safeCall { api.setCurrentEpisode(SetCurrentEpisodeBody(episodeId)) }) {
+                is ApiResult.Ok -> {
+                    publish(r.value.queue)
+                    ApiResult.Ok(_queue.value)
+                }
+                is ApiResult.Err -> r
+            }
+        }
+
+        /**
+         * Libera [episodeId] si sigue siendo el actual; el servidor lo
+         * devuelve al principio de «a continuación».
+         */
+        suspend fun releaseCurrent(episodeId: Long): ApiResult<QueueState> {
+            return when (val r = safeCall { api.releaseCurrentEpisode(episodeId) }) {
+                is ApiResult.Ok -> {
+                    publish(r.value.queue)
+                    ApiResult.Ok(_queue.value)
+                }
+                is ApiResult.Err -> r
+            }
+        }
+
+        /** Reordena «a continuación» con la revisión base del último GET. */
+        suspend fun reorder(order: List<Long>): ApiResult<QueueState> {
+            val body = ReorderQueueBody(_queue.value.revision, order)
+            return when (val r = safeCall { api.reorderQueue(body) }) {
                 is ApiResult.Ok -> {
                     publish(r.value.queue)
                     ApiResult.Ok(_queue.value)
@@ -114,11 +144,10 @@ class QueueRepo
             }
         }
 
-        /** Siguiente episodio tras terminar uno (auto-avance, FR-016). */
-        fun nextAfter(
-            items: List<PodcastEpisode>,
-            endedEpisodeId: Long,
-        ): Long? = nextQueueEpisodeId(items.map { it.id }, endedEpisodeId)
+        /** Descarta el estado de la cuenta anterior. */
+        fun reset() {
+            _queue.value = QueueState()
+        }
 
         private fun publish(queue: PodcastQueue) {
             _queue.value =
@@ -126,6 +155,7 @@ class QueueRepo
                     revision = queue.revision,
                     items = queue.items.distinctBy { it.id },
                     limit = queue.limit,
+                    current = queue.current,
                 )
         }
     }

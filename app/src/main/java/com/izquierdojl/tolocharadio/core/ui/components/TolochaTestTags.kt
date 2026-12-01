@@ -39,6 +39,9 @@ object TolochaTestTags {
     /** Lista desplazable de pendientes de la cola. */
     const val QUEUE_LIST = "tolocha_queue_list"
 
+    /** Número de posición de un episodio «a continuación». */
+    const val QUEUE_POSITION = "tolocha_queue_position"
+
     /** Fila de tiempo transcurrido/restante de la tarjeta inferior. */
     const val EPISODE_TIME_ROW = "tolocha_episode_time_row"
 

@@ -141,11 +141,8 @@ fun TolochaNavGraph(
     val podcastMode = modeUi.podcastsEnabled && modeUi.mode == ContentMode.PODCAST
     var episodeFullPlayer by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
-        sleepTimerVm.setStopPlayerCallback {
-            // El episodio reporta su posición antes de que la radio pare el player compartido.
-            episodeVm.stop()
-            playerVm.stop()
-        }
+        // Al dormirse no se libera nada: un episodio queda en pausa donde estaba.
+        sleepTimerVm.setStopPlayerCallback { playerVm.stop() }
     }
     LaunchedEffect(podcastMode) {
         if (podcastMode) queueBadgeVm.refresh()
@@ -153,12 +150,16 @@ fun TolochaNavGraph(
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         if (podcastMode) queueBadgeVm.refresh()
     }
-    LaunchedEffect(episodeUi.episode?.id) {
-        queueBadgeVm.setPlayingId(episodeUi.episode?.id)
+    // Sincronización del episodio en reproducción (spec 0063) y keepalive
+    // de progreso al pasar a segundo plano (research D4).
+    LifecycleEventEffect(Lifecycle.Event.ON_START) {
+        episodeVm.onForeground()
     }
-    // Keepalive de progreso al pasar a segundo plano (research D4).
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        episodeVm.onResume()
+    }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
-        episodeVm.onAppBackground()
+        episodeVm.onBackground()
     }
     val snackbar = remember { SnackbarHostState() }
 

@@ -43,12 +43,41 @@ private const val MS_PER_SEC = 1_000L
 /** Cadencia de comprobación del player durante una reconexión (ms). */
 private const val READY_POLL_MS = 100L
 
-/** Eventos del controlador VOD hacia el ViewModel. */
+/** Hueco de eventos pendientes sin bloquear al player. */
+private const val EVENT_BUFFER = 4
+
+/** Eventos del controlador VOD hacia el coordinador. */
 sealed interface EpisodePlayerEvent {
     data class Ended(val episodeId: Long, val durationSec: Long) : EpisodePlayerEvent
 
     data class Failed(val episodeId: Long, val message: String) : EpisodePlayerEvent
+
+    /** Alguien ajeno al controlador detuvo el player (mando externo, servicio). */
+    data class StoppedExternally(val episodeId: Long, val positionMs: Long) : EpisodePlayerEvent
 }
+
+/** Episodio del estado, o null si no hay ninguno. */
+fun EpisodePlaybackController.State.episodeId(): Long? =
+    when (this) {
+        EpisodePlaybackController.State.Idle -> null
+        is EpisodePlaybackController.State.Loading -> episode.id
+        is EpisodePlaybackController.State.Active -> episode.id
+        is EpisodePlaybackController.State.WaitingForNetwork -> episode.id
+        is EpisodePlaybackController.State.Reconnecting -> episode.id
+        is EpisodePlaybackController.State.Error -> episode.id
+        is EpisodePlaybackController.State.Cued -> episode.id
+    }
+
+/** Hay audio sonando, preparándose o recuperándose (local o Cast). */
+fun EpisodePlaybackController.State.isAudioActive(): Boolean =
+    when (this) {
+        is EpisodePlaybackController.State.Loading,
+        is EpisodePlaybackController.State.WaitingForNetwork,
+        is EpisodePlaybackController.State.Reconnecting,
+        -> true
+        is EpisodePlaybackController.State.Active -> playing
+        else -> false
+    }
 
 /**
  * Pilota el reproductor para episodios (research D10): fichero finito
@@ -117,12 +146,25 @@ class EpisodePlaybackController
                 val rate: Float,
                 val message: String,
             ) : State
+
+            /**
+             * Cargado en pausa sin fuente (spec 0063): restaurado de otro
+             * dispositivo o tras una parada que no lo libera. No ocupa el
+             * player ni crea notificación.
+             */
+            data class Cued(
+                val episode: PodcastEpisode,
+                val podcast: PodcastSummary?,
+                val positionMs: Long,
+                val durationMs: Long,
+                val rate: Float,
+            ) : State
         }
 
         private val _state = MutableStateFlow<State>(State.Idle)
         val state: StateFlow<State> = _state.asStateFlow()
 
-        private val _events = MutableSharedFlow<EpisodePlayerEvent>(extraBufferCapacity = 1)
+        private val _events = MutableSharedFlow<EpisodePlayerEvent>(extraBufferCapacity = EVENT_BUFFER)
         val events: SharedFlow<EpisodePlayerEvent> = _events.asSharedFlow()
 
         private val policy = RecoveryPolicy()
@@ -138,13 +180,25 @@ class EpisodePlaybackController
         private var lastPositionMs: Long = 0L
         private var pendingReload = false
 
-        /** `true` cuando hay un episodio cargado (la radio debe ignorar eventos). */
-        fun isEpisodeActive(): Boolean = _state.value !is State.Idle
+        /** `true` cuando un episodio ocupa el player (la radio debe ignorar eventos). */
+        fun isEpisodeActive(): Boolean = _state.value.let { it !is State.Idle && it !is State.Cued }
 
         private val listener =
             object : Player.Listener {
                 override fun onPlaybackStateChanged(playbackState: Int) {
-                    if (playbackState == Player.STATE_ENDED) onEnded()
+                    when (playbackState) {
+                        Player.STATE_ENDED -> onEnded()
+                        Player.STATE_IDLE -> onPlayerIdle()
+                        else -> Unit
+                    }
+                }
+
+                override fun onIsPlayingChanged(isPlaying: Boolean) {
+                    val failed = _state.value as? State.Error ?: return
+                    if (isPlaying) {
+                        userPaused = false
+                        recovered(failed.episode, failed.podcast, knownPosition())
+                    }
                 }
 
                 override fun onPlayerError(error: PlaybackException) {
@@ -167,7 +221,11 @@ class EpisodePlaybackController
                     playWhenReady: Boolean,
                     reason: Int,
                 ) {
-                    if (!playWhenReady && reason == Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST) {
+                    if (playWhenReady) {
+                        // Reanudado desde la notificación, los auriculares o el receptor.
+                        if ((_state.value as? State.Active)?.playing == false) this@EpisodePlaybackController.resume()
+                    } else if (reason != Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM) {
+                        // Usuario, pérdida de foco, auriculares desconectados o receptor.
                         userPaused = true
                         episodePrefetch.stop()
                         cancelRecovery()
@@ -228,7 +286,25 @@ class EpisodePlaybackController
             startTicker()
         }
 
+        /**
+         * Carga [episode] en pausa sin fuente ([State.Cued]), soltando antes
+         * la anterior para que ningún mando externo pueda reanudarla.
+         */
+        fun cue(
+            episode: PodcastEpisode,
+            podcast: PodcastSummary?,
+            positionMs: Long,
+            rate: Float,
+            durationMs: Long = knownDurationMs(episode),
+        ) {
+            if (isEpisodeActive()) releaseEngine()
+            finish(positionMs)
+            _state.value =
+                State.Cued(episode, podcast, positionMs.coerceAtLeast(0), durationMs, rate)
+        }
+
         fun pause() {
+            if (_state.value is State.Cued) return
             userPaused = true
             episodePrefetch.stop()
             cancelRecovery()
@@ -242,6 +318,8 @@ class EpisodePlaybackController
          * última posición conocida con la misma fuente (botón play = reintentar).
          */
         fun resume() {
+            // Sin fuente no hay nada que reanudar: la resuelve el coordinador.
+            if (_state.value is State.Cued) return
             userPaused = false
             val source = lastSource
             val episode = lastEpisode
@@ -253,23 +331,31 @@ class EpisodePlaybackController
                 return
             }
             reattach()
+            // El estado va antes que el player: su listener ya lo ve reproduciendo.
+            val paused = _state.value as? State.Active
+            if (paused != null) _state.value = paused.copy(playing = true)
             activePlayer().playWhenReady = true
-            (_state.value as? State.Active)?.let {
-                _state.value = it.copy(playing = true)
-                val source = lastSource
-                if (source != null) episodePrefetch.start(source, it.episode.id, knownPosition())
+            if (paused != null && !paused.playing) {
+                startTicker()
+                lastSource?.let { episodePrefetch.start(it, paused.episode.id, knownPosition()) }
             }
         }
 
         fun seekTo(positionMs: Long) {
             val position = positionMs.coerceAtLeast(0)
+            val cued = _state.value as? State.Cued
+            if (cued != null) {
+                _state.value = cued.copy(positionMs = clampTo(position, cued.durationMs))
+                return
+            }
             lastPositionMs = position
             activePlayer().seekTo(position)
             syncPosition()
         }
 
         fun skip(deltaMs: Long) {
-            seekTo(activePlayer().currentPosition + deltaMs)
+            val from = (_state.value as? State.Cued)?.positionMs ?: activePlayer().currentPosition
+            seekTo(from + deltaMs)
         }
 
         /**
@@ -279,6 +365,11 @@ class EpisodePlaybackController
         fun setRate(rate: Float) {
             val value = rate.coerceIn(1f, 2f)
             lastRate = value
+            val cued = _state.value as? State.Cued
+            if (cued != null) {
+                _state.value = cued.copy(rate = value)
+                return
+            }
             if (!((_state.value as? State.Active)?.casting == true)) {
                 engine.player.setPlaybackSpeed(value)
             }
@@ -287,10 +378,10 @@ class EpisodePlaybackController
 
         /** Posición actual validada (0 si no hay nada cargado). */
         fun positionMs(): Long =
-            if (isEpisodeActive()) {
-                knownPosition()
-            } else {
-                0
+            when (val current = _state.value) {
+                State.Idle -> 0
+                is State.Cued -> current.positionMs
+                else -> knownPosition()
             }
 
         /**
@@ -299,11 +390,25 @@ class EpisodePlaybackController
          */
         fun stopExternal(): Long = finish(positionMs())
 
-        /** Parada del usuario: detiene el motor activo y finaliza. */
+        /**
+         * Detiene el motor activo, descarta su contenido y finaliza. En
+         * [State.Cued] no hay motor que detener.
+         */
         fun stop(): Long {
             val position = positionMs()
-            activePlayer().stop()
+            if (_state.value !is State.Cued) releaseEngine()
             return finish(position)
+        }
+
+        /**
+         * Para el motor y descarta su contenido. La escucha se suelta antes
+         * para no tomarlo por una parada externa.
+         */
+        private fun releaseEngine() {
+            finalized = true
+            detach()
+            activePlayer().stop()
+            activePlayer().clearMediaItems()
         }
 
         private fun finish(position: Long): Long {
@@ -337,7 +442,7 @@ class EpisodePlaybackController
         }
 
         private fun reattach() {
-            if (_state.value is State.Idle) return
+            if (_state.value is State.Idle || _state.value is State.Cued) return
             if (cast.isCastConnected) attach(activePlayer()) else attach(engine.player)
         }
 
@@ -392,6 +497,25 @@ class EpisodePlaybackController
             lastPodcast = null
             voiceBoost.setEpisodeActive(false)
         }
+
+        /**
+         * El player quedó en reposo sin error y sin que lo pidiera el
+         * controlador. Emitiendo, el final de sesión lo gestiona Cast.
+         */
+        private fun onPlayerIdle() {
+            if (finalized || cast.isCastConnected || recoveryJob?.isActive == true) return
+            if (activePlayer().playerError != null) return
+            val current = _state.value as? State.Active ?: return
+            _events.tryEmit(EpisodePlayerEvent.StoppedExternally(current.episode.id, knownPosition()))
+        }
+
+        private fun knownDurationMs(episode: PodcastEpisode): Long =
+            (episode.progress?.durationSec ?: episode.durationSec ?: 0L) * MS_PER_SEC
+
+        private fun clampTo(
+            positionMs: Long,
+            durationMs: Long,
+        ): Long = if (durationMs > 0L) positionMs.coerceAtMost(durationMs) else positionMs
 
         private fun durationOf(): Long {
             val duration = activePlayer().duration
@@ -592,7 +716,7 @@ class EpisodePlaybackController
             episodePrefetch.stop()
             cancelRecovery()
             stopTicker()
-            detach()
+            // La escucha se conserva: un play externo puede recuperar la reproducción.
             _state.value = State.Error(episode, lastPodcast, position, lastRate, message)
             _events.tryEmit(EpisodePlayerEvent.Failed(episode.id, message))
             voiceBoost.setEpisodeActive(false)

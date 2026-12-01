@@ -10,6 +10,7 @@ import com.izquierdojl.tolocharadio.data.remote.dto.PodcastEpisodeSearchPage
 import com.izquierdojl.tolocharadio.data.remote.dto.PodcastHabitEntryDto
 import com.izquierdojl.tolocharadio.data.remote.dto.PodcastHome
 import com.izquierdojl.tolocharadio.data.remote.dto.PodcastQueue
+import com.izquierdojl.tolocharadio.data.remote.dto.PodcastQueueCurrent
 import com.izquierdojl.tolocharadio.data.remote.dto.PodcastRecentEntryDto
 import com.izquierdojl.tolocharadio.data.remote.dto.PodcastSearchResult
 import com.izquierdojl.tolocharadio.data.remote.dto.PodcastStatsSummaryDto
@@ -19,6 +20,7 @@ import com.izquierdojl.tolocharadio.data.remote.dto.PodcastTopEpisodeDto
 import com.izquierdojl.tolocharadio.data.remote.dto.PodcastTopPodcastDto
 import com.izquierdojl.tolocharadio.data.remote.dto.ReorderQueueBody
 import com.izquierdojl.tolocharadio.data.remote.dto.ReportEpisodeProgressBody
+import com.izquierdojl.tolocharadio.data.remote.dto.SetCurrentEpisodeBody
 import com.izquierdojl.tolocharadio.data.remote.dto.SubscribePodcastBody
 import kotlinx.serialization.Serializable
 import okhttp3.ResponseBody
@@ -172,8 +174,19 @@ interface PodcastsApi {
     ): Response<PodcastQueueWrapper>
 
     @DELETE("podcasts/queue")
-    suspend fun clearQueue(
-        @Query("keepEpisodeId") keepEpisodeId: Long? = null,
+    suspend fun clearQueue(): Response<PodcastQueueWrapper>
+
+    @GET("podcasts/queue/current")
+    suspend fun queueCurrent(): Response<PodcastQueueCurrent>
+
+    @PUT("podcasts/queue/current")
+    suspend fun setCurrentEpisode(
+        @Body body: SetCurrentEpisodeBody,
+    ): Response<PodcastQueueWrapper>
+
+    @DELETE("podcasts/queue/current")
+    suspend fun releaseCurrentEpisode(
+        @Query("episodeId") episodeId: Long,
     ): Response<PodcastQueueWrapper>
 
     @DELETE("podcasts/queue/{episodeId}")

@@ -90,6 +90,14 @@ class ProgressRepoTest {
         }
 
     @Test
+    fun `keepalive devuelve el progreso con su fecha de escritura`() =
+        runTest {
+            coEvery { api.keepaliveProgress(11L, any()) } returns Response.success(wrapper())
+            val r = repo.keepalive(11L, "s1", 1, 60, listenedMs = 1_000)
+            assertEquals(5L, (r as ApiResult.Ok).value.updatedAt)
+        }
+
+    @Test
     fun `dismiss devuelve el flag del servidor`() =
         runTest {
             coEvery { api.dismiss(11L) } returns Response.success(PodcastDismissResult(true))

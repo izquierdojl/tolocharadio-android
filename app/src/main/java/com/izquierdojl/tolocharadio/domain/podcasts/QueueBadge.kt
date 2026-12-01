@@ -3,8 +3,8 @@ package com.izquierdojl.tolocharadio.domain.podcasts
 import com.izquierdojl.tolocharadio.data.remote.dto.PodcastEpisode
 
 /**
- * Insignia de episodios pendientes de la cola (spec 0047, US5).
- * No cuenta el episodio en curso; con más de 99 se compacta.
+ * Insignia de episodios «a continuación» (spec 0047, US5; spec 0063,
+ * FR-031). Con más de 99 se compacta.
  */
 data class QueueBadge(val pendingCount: Int) {
     /** Texto de la insignia; `null` si no hay pendientes. */
@@ -31,8 +31,5 @@ data class QueueBadge(val pendingCount: Int) {
     }
 }
 
-/** Cuenta los pendientes excluyendo el episodio que está sonando. */
-fun queueBadgeFor(
-    items: List<PodcastEpisode>,
-    playingId: Long?,
-): QueueBadge = QueueBadge(items.count { it.id != playingId })
+/** El episodio en reproducción no forma parte de [items]. */
+fun queueBadgeFor(items: List<PodcastEpisode>): QueueBadge = QueueBadge(items.size)

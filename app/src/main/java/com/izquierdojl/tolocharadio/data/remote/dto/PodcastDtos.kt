@@ -96,14 +96,30 @@ data class PodcastEpisodeSearchPage(
     val pagination: PaginationDto = PaginationDto(),
 )
 
-/** Cola sincronizada por revisión optimista del servidor. */
+/**
+ * Cola sincronizada por revisión optimista del servidor: [current] es el
+ * episodio en reproducción (nulo en servidores anteriores a 0.45.0) e
+ * [items] lo que viene a continuación.
+ */
 @Serializable
 data class PodcastQueue(
     val revision: Long = 0,
     val updatedAt: Long? = null,
     val limit: Int = 200,
     val items: List<PodcastEpisode> = emptyList(),
+    val current: PodcastEpisode? = null,
 )
+
+/** Respuesta de `GET /podcasts/queue/current`. */
+@Serializable
+data class PodcastQueueCurrent(
+    val revision: Long = 0,
+    val current: PodcastEpisode? = null,
+)
+
+/** Cuerpo de `PUT /podcasts/queue/current`; el anterior vuelve al principio. */
+@Serializable
+data class SetCurrentEpisodeBody(val episodeId: Long)
 
 /** Resumen de cola para la portada. */
 @Serializable

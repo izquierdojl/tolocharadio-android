@@ -7,7 +7,6 @@ import com.izquierdojl.tolocharadio.data.remote.api.PodcastsApi
 import com.izquierdojl.tolocharadio.data.remote.dto.PodcastEpisode
 import com.izquierdojl.tolocharadio.data.repo.DownloadsRepo
 import com.izquierdojl.tolocharadio.data.repo.ProgressRepo
-import com.izquierdojl.tolocharadio.data.repo.QueueRepo
 import kotlinx.coroutines.flow.first
 import javax.inject.Inject
 
@@ -53,16 +52,6 @@ class ResolveEpisodePlaybackUseCase
             nowSec: Long,
             marginSec: Long = PLAYBACK_REFRESH_MARGIN_SEC,
         ): Boolean = !source.local && source.expiresAt - nowSec < marginSec
-    }
-
-/** Siguiente episodio tras terminar uno (auto-avance, FR-016). */
-class NextEpisodeUseCase
-    @Inject
-    constructor(private val queue: QueueRepo) {
-        suspend operator fun invoke(endedEpisodeId: Long): Long? {
-            val items = queue.queue.value.items
-            return queue.nextAfter(items, endedEpisodeId)
-        }
     }
 
 /** Descarta de "continuar escuchando" sin completar (FR-016). */

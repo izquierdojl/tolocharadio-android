@@ -4,13 +4,17 @@ import com.izquierdojl.tolocharadio.MainDispatcherRule
 import com.izquierdojl.tolocharadio.domain.SleepTimerDuration
 import com.izquierdojl.tolocharadio.domain.SleepTimerState
 import com.izquierdojl.tolocharadio.domain.SleepTimerUseCase
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -83,6 +87,22 @@ class SleepTimerViewModelTest {
 
             assertTrue(stopCalled)
             assertEquals(SleepTimerState.Inactive, viewModel.state.value)
+        }
+
+    @Test
+    fun `expiration stops the player on the main thread`() =
+        testScope.runTest {
+            val main = StandardTestDispatcher()
+            Dispatchers.setMain(main)
+            var stopCalled = false
+            viewModel.setStopPlayerCallback { stopCalled = true }
+
+            viewModel.start(SleepTimerDuration.MINUTES_15)
+            advanceTimeBy(15 * 60 * 1000L + 1000L)
+            assertFalse(stopCalled)
+
+            main.scheduler.runCurrent()
+            assertTrue(stopCalled)
         }
 
     @Test

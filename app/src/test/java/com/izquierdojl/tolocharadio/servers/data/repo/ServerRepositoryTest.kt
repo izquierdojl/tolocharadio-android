@@ -9,10 +9,14 @@ import com.izquierdojl.tolocharadio.data.local.servers.ServerDao
 import com.izquierdojl.tolocharadio.data.remote.api.SystemApi
 import com.izquierdojl.tolocharadio.data.repo.AuthRepo
 import com.izquierdojl.tolocharadio.data.repo.servers.ServerRepository
+import com.izquierdojl.tolocharadio.domain.servers.AccountChangeOutcome
+import com.izquierdojl.tolocharadio.domain.servers.ActiveAccountListener
 import com.izquierdojl.tolocharadio.domain.shortcuts.ShortcutClearer
 import com.izquierdojl.tolocharadio.feature.onboarding.InstanceValidator
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.coVerifyOrder
+import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
@@ -29,6 +33,7 @@ class ServerRepositoryTest {
     private val shortcutClearer = mockk<ShortcutClearer>(relaxed = true)
     private val tokens = mockk<TokenStore>(relaxed = true)
     private val authRepo = mockk<AuthRepo>(relaxed = true)
+    private val accountListener = mockk<ActiveAccountListener>(relaxed = true)
 
     private fun server(
         id: String,
@@ -44,8 +49,122 @@ class ServerRepositoryTest {
 
     @Before
     fun setup() {
-        repo = ServerRepository(dao, validator, systemApi, cacheManager, shortcutClearer, tokens, authRepo)
+        repo =
+            ServerRepository(
+                dao,
+                validator,
+                systemApi,
+                cacheManager,
+                shortcutClearer,
+                tokens,
+                authRepo,
+            ) { accountListener }
     }
+
+    private fun credentials(email: String) = TokenStore.ServerCredentials(email, "clave", "refresh")
+
+    @Test
+    fun `activar otro servidor avisa antes de tocar la sesion y despues`() =
+        runTest {
+            coEvery { dao.getById("b") } returns server("b")
+            coEvery { authRepo.ensureSession("b", any()) } returns ApiResult.Ok(Unit)
+
+            repo.switchTo("b")
+
+            coVerifyOrder {
+                accountListener.beforeAccountChange()
+                authRepo.ensureSession("b", any())
+                accountListener.afterAccountChange(AccountChangeOutcome.CHANGED)
+            }
+        }
+
+    @Test
+    fun `un cambio de servidor fallido avisa de que nada cambio`() =
+        runTest {
+            coEvery { dao.getById("b") } returns server("b")
+            coEvery { authRepo.ensureSession("b", any()) } returns ApiResult.Err(DomainError.Unauthorized("bad"))
+
+            repo.switchTo("b")
+
+            coVerify { accountListener.afterAccountChange(AccountChangeOutcome.UNCHANGED) }
+        }
+
+    @Test
+    fun `reactivar el servidor activo no avisa`() =
+        runTest {
+            coEvery { dao.getById("a") } returns server("a", isActive = true)
+            coEvery { authRepo.ensureSession("a", any()) } returns ApiResult.Ok(Unit)
+
+            repo.switchTo("a")
+
+            coVerify(exactly = 0) { accountListener.beforeAccountChange() }
+        }
+
+    @Test
+    fun `eliminar el activo avisa antes de borrar sus credenciales`() =
+        runTest {
+            coEvery { dao.getById("a") } returns server("a", isActive = true)
+            coEvery { dao.getAll() } returns flowOf(emptyList())
+
+            repo.delete("a")
+
+            coVerifyOrder {
+                accountListener.beforeAccountChange()
+                accountListener.afterAccountChange(AccountChangeOutcome.ACTIVE_REMOVED)
+                tokens.deleteCredentials("a")
+            }
+        }
+
+    @Test
+    fun `eliminar un servidor que no es el activo no avisa`() =
+        runTest {
+            coEvery { dao.getById("b") } returns server("b")
+
+            repo.delete("b")
+
+            coVerify(exactly = 0) { accountListener.beforeAccountChange() }
+        }
+
+    @Test
+    fun `cambiar el email del servidor activo es un cambio de cuenta`() =
+        runTest {
+            coEvery { dao.getById("a") } returns server("a", isActive = true)
+            every { tokens.getCredentials("a") } returns credentials("a@b.c")
+            coEvery { authRepo.login("a", any(), "otra@b.c", "clave") } returns ApiResult.Ok(Unit)
+
+            repo.update("a", "alias", "otra@b.c", "clave")
+
+            coVerifyOrder {
+                accountListener.beforeAccountChange()
+                authRepo.login("a", any(), "otra@b.c", "clave")
+                accountListener.afterAccountChange(AccountChangeOutcome.CHANGED)
+            }
+        }
+
+    @Test
+    fun `un login fallido al cambiar el email no cambia nada`() =
+        runTest {
+            coEvery { dao.getById("a") } returns server("a", isActive = true)
+            every { tokens.getCredentials("a") } returns credentials("a@b.c")
+            coEvery { authRepo.login("a", any(), any(), any()) } returns
+                ApiResult.Err(DomainError.Unauthorized("bad"))
+
+            repo.update("a", "alias", "otra@b.c", "mala")
+
+            coVerify { accountListener.afterAccountChange(AccountChangeOutcome.UNCHANGED) }
+        }
+
+    @Test
+    fun `cambiar solo la contrasena no es un cambio de cuenta`() =
+        runTest {
+            coEvery { dao.getById("a") } returns server("a", isActive = true)
+            every { tokens.getCredentials("a") } returns credentials("a@b.c")
+            coEvery { authRepo.login("a", any(), any(), any()) } returns ApiResult.Ok(Unit)
+
+            repo.update("a", "alias", "A@B.C", "nueva")
+
+            coVerify(exactly = 0) { accountListener.beforeAccountChange() }
+        }
 
     @Test
     fun `add con credenciales validas hace login y guarda activo+defecto (FR-001)`() =

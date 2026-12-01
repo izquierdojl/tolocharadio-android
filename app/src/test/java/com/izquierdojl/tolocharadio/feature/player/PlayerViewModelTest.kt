@@ -20,6 +20,7 @@ import com.izquierdojl.tolocharadio.domain.playback.PlayerErrorAction
 import com.izquierdojl.tolocharadio.domain.playback.RecoveryState
 import com.izquierdojl.tolocharadio.domain.playback.ResolvePlaybackSourceUseCase
 import com.izquierdojl.tolocharadio.domain.podcasts.EpisodePlaybackController
+import com.izquierdojl.tolocharadio.domain.podcasts.EpisodeSessionCoordinator
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -83,6 +84,11 @@ class PlayerViewModelTest {
     private val volumeController = PlaybackVolumeController(engine)
     private val resolveSource = ResolvePlaybackSourceUseCase()
     private val episodes: EpisodePlaybackController = mockk(relaxed = true)
+    private val episodeOwnsPlayer = MutableStateFlow(false)
+    private val episodeSession: EpisodeSessionCoordinator =
+        mockk(relaxed = true) {
+            every { ownsPlayer } returns episodeOwnsPlayer
+        }
     private val station = StationDto(id = "u1", name = "Tolocha")
 
     private fun vm() =
@@ -98,11 +104,40 @@ class PlayerViewModelTest {
             recoveryManager,
             profileController,
             episodes,
+            episodeSession,
         )
 
     @Before
     fun setup() {
         coEvery { playback.status(any()) } coAnswers { awaitCancellation() }
+    }
+
+    @Test
+    fun `reproducir una emisora entrega el reproductor sin liberar el episodio`() {
+        vm().play(station)
+
+        verify(exactly = 1) { episodeSession.handOverToRadio() }
+        verify(exactly = 0) { episodeSession.dismiss() }
+    }
+
+    @Test
+    fun `parar o dormirse interrumpe el episodio sin cerrarlo`() {
+        vm().stop()
+
+        verify(exactly = 1) { episodeSession.interrupt() }
+        verify(exactly = 0) { episodeSession.dismiss() }
+    }
+
+    @Test
+    fun `un episodio que toma el reproductor deja la radio sin emisora`() {
+        val viewModel = vm()
+        viewModel.play(station)
+
+        episodeOwnsPlayer.value = true
+
+        assertTrue(viewModel.state.value is PlayerState.Idle)
+        verify { recoveryManager.cancel() }
+        verify { activeStationHolder.clear() }
     }
 
     @Test
