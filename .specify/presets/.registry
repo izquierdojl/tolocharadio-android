@@ -12,9 +12,20 @@
           "speckit.specify",
           "speckit.git.feature",
           "speckit.bug.assess"
+        ],
+        "claude": [
+          "speckit.specify",
+          "speckit.git.feature",
+          "speckit.bug.assess"
         ]
       },
-      "registered_skills": {},
+      "registered_skills": {
+        "claude": [
+          "speckit-specify",
+          "speckit-git-feature",
+          "speckit-bug-assess"
+        ]
+      },
       "installed_at": "2026-10-31T00:23:23.373543+00:00"
     }
   }
