@@ -50,6 +50,17 @@
             </intent-filter>
         </service>
 
+        <!-- Pone a salvo cada episodio al terminar de descargarse (spec 0064). -->
+        <receiver
+            android:name=".data.repo.DownloadCompleteReceiver"
+            android:exported="true"
+            android:permission="android.permission.SEND_DOWNLOAD_COMPLETED_INTENTS"
+            tools:ignore="ExportedReceiver">
+            <intent-filter>
+                <action android:name="android.intent.action.DOWNLOAD_COMPLETE" />
+            </intent-filter>
+        </receiver>
+
         <meta-data
             android:name="com.google.android.gms.cast.framework.OPTIONS_PROVIDER_CLASS_NAME"
             android:value="com.izquierdojl.tolocharadio.cast.CastOptionsProvider" />

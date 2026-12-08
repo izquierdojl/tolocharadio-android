@@ -21,7 +21,7 @@ import com.izquierdojl.tolocharadio.data.local.servers.ServerDao
         SavedServerEntity::class,
         EpisodeDownloadEntity::class,
     ],
-    version = 8,
+    version = 9,
     exportSchema = false,
 )
 @TypeConverters(DownloadStatusConverter::class)
@@ -63,6 +63,53 @@ val MIGRATION_7_8 =
                 )
                 """.trimIndent(),
             )
+        }
+    }
+
+/**
+ * Migración v8 → v9 (spec 0064): `episode_downloads` pasa a identificarse
+ * por servidor y episodio, y guarda los datos para mostrarse sin conexión.
+ * Las filas existentes se atribuyen al servidor activo, si no al
+ * predeterminado y, sin servidores, a ninguno.
+ */
+val MIGRATION_8_9 =
+    object : Migration(8, 9) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS episode_downloads_new (
+                    serverId TEXT NOT NULL,
+                    episodeId INTEGER NOT NULL,
+                    downloadManagerId INTEGER NOT NULL,
+                    status TEXT NOT NULL,
+                    localUri TEXT,
+                    updatedAt INTEGER NOT NULL,
+                    podcastId INTEGER,
+                    title TEXT,
+                    podcastTitle TEXT,
+                    imageUrl TEXT,
+                    durationSec INTEGER,
+                    sizeBytes INTEGER,
+                    PRIMARY KEY(serverId, episodeId)
+                )
+                """.trimIndent(),
+            )
+            db.execSQL(
+                """
+                INSERT INTO episode_downloads_new
+                    (serverId, episodeId, downloadManagerId, status, localUri, updatedAt)
+                SELECT
+                    COALESCE(
+                        (SELECT id FROM saved_servers WHERE isActive = 1 LIMIT 1),
+                        (SELECT id FROM saved_servers WHERE isDefault = 1 LIMIT 1),
+                        ''
+                    ),
+                    episodeId, downloadManagerId, status, localUri, updatedAt
+                FROM episode_downloads
+                """.trimIndent(),
+            )
+            db.execSQL("DROP TABLE episode_downloads")
+            db.execSQL("ALTER TABLE episode_downloads_new RENAME TO episode_downloads")
         }
     }
 

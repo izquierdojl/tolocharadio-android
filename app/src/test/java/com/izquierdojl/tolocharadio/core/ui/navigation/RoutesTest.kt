@@ -18,4 +18,15 @@ class RoutesTest {
         assertEquals("settings", Routes.SETTINGS)
         assertEquals("servers", Routes.SERVERS)
     }
+
+    @Test
+    fun `cambiar de modo en descargas no navega`() {
+        assertEquals("downloads", Routes.DOWNLOADS)
+        listOf(true, false).forEach { podcastMode ->
+            assertEquals(
+                null,
+                Routes.routeAfterModeChange(Routes.DOWNLOADS, podcastMode, podcastsEnabled = podcastMode),
+            )
+        }
+    }
 }

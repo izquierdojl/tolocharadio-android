@@ -4,5 +4,7 @@
     <cloud-backup>
         <exclude domain="sharedpref" path="tolocha_tokens.xml" />
         <exclude domain="sharedpref" path="tolocha_tokens_preference.xml" />
+        <!-- Episodios descargados: agotarían la cuota del respaldo. -->
+        <exclude domain="external" path="Podcasts" />
     </cloud-backup>
 </data-extraction-rules>

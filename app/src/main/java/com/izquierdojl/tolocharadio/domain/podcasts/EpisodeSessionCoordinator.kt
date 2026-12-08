@@ -82,6 +82,11 @@ class EpisodeSessionCoordinator
             val session: ListenSession,
             val episode: PodcastEpisode,
             val podcast: PodcastSummary?,
+            /**
+             * `false` si la sesión empezó sin conocer la posición guardada:
+             * informar la pisaría (spec 0064, FR-015).
+             */
+            val reports: Boolean = true,
         )
 
         private val _loaded = MutableStateFlow<LoadedEpisode?>(null)
@@ -330,7 +335,8 @@ class EpisodeSessionCoordinator
             _loaded.value = LoadedEpisode(episode, podcast, resolving = true)
             startJob =
                 scope.launch(Dispatchers.Main.immediate) {
-                    val remote = (loadProgress(episode.id) as? ApiResult.Ok)?.value
+                    val lookup = loadProgress(episode.id)
+                    val remote = (lookup as? ApiResult.Ok)?.value
                     val saved = remote ?: episode.progress
                     val source =
                         when {
@@ -345,7 +351,9 @@ class EpisodeSessionCoordinator
                             forget()
                             val session =
                                 ListenSession(episode.id, resume.positionSec, saved?.updatedAt ?: 0L)
-                            current = Current(session, episode, podcast)
+                            val positionUnknown =
+                                r.value.local && lookup is ApiResult.Err && episode.progress == null
+                            current = Current(session, episode, podcast, reports = !positionUnknown)
                             _loaded.value = LoadedEpisode(episode, podcast)
                             takePlayer()
                             controller.play(r.value, episode, podcast, resume.positionMs, _rate.value)
@@ -455,7 +463,7 @@ class EpisodeSessionCoordinator
         /** Envía el progreso si cambió desde el último envío. */
         private fun flush(background: Boolean = false) {
             val playing = current ?: return
-            if (held) return
+            if (held || !playing.reports) return
             val state = controller.state.value
             val owns = owns(state)
             val report =
@@ -516,7 +524,7 @@ class EpisodeSessionCoordinator
         ) {
             val ended = current?.takeIf { it.episode.id == episodeId } ?: return
             val durationMs = durationSec * MS_PER_SEC
-            if (!held) {
+            if (!held && ended.reports) {
                 ended.session
                     .nextReport(durationMs, durationMs, playing = false, completed = true)
                     ?.let { send(ended.session, it, background = false) }

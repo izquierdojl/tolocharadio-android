@@ -69,4 +69,28 @@ class TolochaDrawerTest {
         compose.onNodeWithText("Cancelar temporizador").performClick()
         assertTrue(cancelled)
     }
+
+    @Test
+    fun descargasSoloApareceSiSePide() {
+        var downloads = false
+        var show by mutableStateOf(false)
+        compose.setContent {
+            TolochaTheme {
+                TolochaDrawerContent(
+                    sleepTimerUiState = SleepTimerUiState.Inactive,
+                    onStartTimer = { },
+                    onCancelTimer = { },
+                    onServers = { },
+                    onSettings = { },
+                    showDownloads = show,
+                    onDownloads = { downloads = true },
+                )
+            }
+        }
+
+        compose.onNodeWithText("Descargas").assertDoesNotExist()
+        show = true
+        compose.onNodeWithText("Descargas").assertIsDisplayed().performClick()
+        assertTrue(downloads)
+    }
 }

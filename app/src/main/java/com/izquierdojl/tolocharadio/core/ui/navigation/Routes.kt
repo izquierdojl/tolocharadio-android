@@ -20,6 +20,9 @@ object Routes {
     const val PODCAST_QUEUE = "podcasts/queue"
     const val PODCAST_FAVORITES = "podcasts/favorites"
     const val PODCAST_STATS = "podcasts/stats"
+
+    /** Fuera de las rutas de podcast: debe abrirse también sin conexión (spec 0064). */
+    const val DOWNLOADS = "downloads"
     const val PODCAST_SHOW = "podcasts/{podcastId}"
 
     fun podcastShow(podcastId: Long) = "podcasts/$podcastId"
