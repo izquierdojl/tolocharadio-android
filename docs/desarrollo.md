@@ -2,28 +2,28 @@
 
 > [← Volver al README](../README.md)
 
-## Comandos (Windows / PowerShell 7)
+## Comandos (Linux / bash)
 
-```powershell
-.\gradlew.bat assembleDebug
-.\gradlew.bat testDebugUnitTest
-.\gradlew.bat detekt ktlintCheck lintDebug
-.\gradlew.bat connectedDebugAndroidTest   # requiere dispositivo/emulador
+```bash
+./gradlew assembleDebug
+./gradlew testDebugUnitTest
+./gradlew detekt ktlintCheck lintDebug
+./gradlew connectedDebugAndroidTest   # requiere dispositivo/emulador
 ```
 
-En CI (Linux) los mismos con `./gradlew`.
+En CI se usan los mismos.
 
 ### Reproducción continua (spec 0044)
 
 La ruta principal es `GET /api/v1/playback/{stationId}/live`. Se controla con
 `BuildConfig.LIVE_PLAYBACK_ENABLED`:
 
-```powershell
+```bash
 # Fase 1/2: forzar la ruta legacy
-.\gradlew.bat assembleDebug -PlivePlayback=false
+./gradlew assembleDebug -PlivePlayback=false
 
 # Pruebas de la ruta continua (fase 1/2)
-.\gradlew.bat assembleDebug -PlivePlayback=true
+./gradlew assembleDebug -PlivePlayback=true
 ```
 
 La fase 3 deja la bandera activada por defecto; no hay ajuste visible para el
@@ -79,10 +79,10 @@ release. Los detalles (keystore, secrets y publicación) están en
 
 ## Entorno
 
-- **Windows + PowerShell 7**; usar `gradlew.bat`.
+- **Linux + bash**; usar `./gradlew`.
 - **JVM target 17** (CI: Temurin 17).
 - **Android SDK**: `compileSdk`/`targetSdk` 37, `minSdk` 26.
-- En Windows, el stub `python3` de Microsoft Store ya está parcheado en `.specify/scripts/powershell/common.ps1`.
+- spec-kit usa los scripts bash de `.specify/scripts/bash/`.
 
 ## Documentación relacionada
 

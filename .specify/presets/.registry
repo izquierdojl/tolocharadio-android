@@ -8,12 +8,12 @@
       "enabled": true,
       "priority": 10,
       "registered_commands": {
-        "opencode": [
+        "claude": [
           "speckit.specify",
           "speckit.git.feature",
           "speckit.bug.assess"
         ],
-        "claude": [
+        "opencode": [
           "speckit.specify",
           "speckit.git.feature",
           "speckit.bug.assess"
@@ -26,7 +26,7 @@
           "speckit-bug-assess"
         ]
       },
-      "installed_at": "2026-10-31T00:23:23.373543+00:00"
+      "installed_at": "2026-12-08T17:55:35.574592+00:00"
     }
   }
 }

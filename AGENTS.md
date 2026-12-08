@@ -14,16 +14,16 @@ la gobernanza del producto vive en la constitución.
 
 ## Comandos
 
-Windows (PowerShell 7):
+Linux (bash):
 
-```powershell
-.\gradlew.bat assembleDebug
-.\gradlew.bat testDebugUnitTest
-.\gradlew.bat detekt ktlintCheck lintDebug
-.\gradlew.bat connectedDebugAndroidTest   # requiere dispositivo/emulador
+```bash
+./gradlew assembleDebug
+./gradlew testDebugUnitTest
+./gradlew detekt ktlintCheck lintDebug
+./gradlew connectedDebugAndroidTest   # requiere dispositivo/emulador
 ```
 
-En CI (Linux) los mismos con `./gradlew`. `assembleDebug`, `testDebugUnitTest` y
+En CI se usan los mismos. `assembleDebug`, `testDebugUnitTest` y
 `detekt ktlintCheck lintDebug` son gates **obligatorios** (`.github/workflows/android.yml`).
 No mergear con gates en rojo.
 
@@ -59,7 +59,6 @@ No mergear con gates en rojo.
 
 ## Entorno
 
-- Windows + PowerShell 7; usar `gradlew.bat`. JVM target 17 (CI: Temurin 17).
+- Linux + bash; usar `./gradlew`. JVM target 17 (CI: Temurin 17).
 - Android SDK: `compileSdk`/`targetSdk` 37, `minSdk` 26.
-- spec-kit resuelve plantillas con PowerShell; en Windows el stub `python3` de la
-  Microsoft Store ya está parcheado en `.specify/scripts/powershell/common.ps1`.
+- spec-kit usa los scripts bash de `.specify/scripts/bash/`.

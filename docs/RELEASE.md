@@ -18,8 +18,8 @@
 
 ## 1. Crear el keystore (una sola vez)
 
-```powershell
-keytool -genkeypair -v -keystore release.keystore -alias tolocha `
+```bash
+keytool -genkeypair -v -keystore release.keystore -alias tolocha \
   -keyalg RSA -keysize 2048 -validity 10000
 ```
 
@@ -36,12 +36,12 @@ En GitHub → Settings → Secrets and variables → Actions → New repository 
 | `ANDROID_KEY_ALIAS` | Alias (ej. `tolocha`) |
 | `ANDROID_KEY_PASSWORD` | Contraseña de la clave |
 
-Generar el base64 en PowerShell:
+Generar el base64:
 
-```powershell
-[Convert]::ToBase64String([IO.File]::ReadAllBytes("release.keystore")) | Set-Content keystore.b64
+```bash
+base64 -w0 release.keystore > keystore.b64
 # copiar el contenido de keystore.b64 al secret ANDROID_KEYSTORE_BASE64 y borrar el fichero
-Remove-Item keystore.b64
+rm keystore.b64
 ```
 
 ## 3. Publicar una release
@@ -64,8 +64,8 @@ relanza el workflow **Release APK** desde la ejecución de la PR.
 La compilación release activa `LIVE_PLAYBACK_ENABLED` por defecto en la fase 3.
 Para publicar una release de las fases 1–2 con la ruta legacy:
 
-```powershell
-.\gradlew.bat assembleRelease -PlivePlayback=false
+```bash
+./gradlew assembleRelease -PlivePlayback=false
 ```
 
 También se puede usar `TOLOCHA_LIVE_PLAYBACK=false`. No es una preferencia de
@@ -76,7 +76,7 @@ usuario: no aparece en Configuración ni se persiste en DataStore.
 En `local.properties` (no commiteado):
 
 ```properties
-tolocha.keystore.path=C:\\ruta\\a\\release.keystore
+tolocha.keystore.path=/ruta/a/release.keystore
 tolocha.keystore.password=...
 tolocha.key.alias=tolocha
 tolocha.key.password=...

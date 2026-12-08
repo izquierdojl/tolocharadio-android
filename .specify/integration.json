@@ -1,5 +1,5 @@
 {
-  "version": "1.4.6",
+  "version": "1.4.9",
   "integration_state_schema": 1,
   "installed_integrations": [
     "opencode",
@@ -7,7 +7,7 @@
   ],
   "integration_settings": {
     "opencode": {
-      "script": "ps",
+      "script": "sh",
       "invoke_separator": "."
     },
     "claude": {
