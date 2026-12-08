@@ -1,28 +1,16 @@
 <!---
 ## Sync Impact Report
 
-- Version change: 3.0.0 → 3.1.0
-- Razón del bump (MAJOR/MINOR/PATCH): MINOR — se amplía y precisa
-  la guía de navegación. La barra inferior queda reservada a
-  destinos de contenido; Configuración y Servidores pasan al menú
-  de hamburguesa de la cabecera; se documentan las secciones de
-  podcast y el comportamiento de la cabecera en pantallas
-  estrechas.
-- Principios modificados: ninguno (I–V intactos).
-- Secciones modificadas:
-  - Development Workflow & Quality Gates → Paridad de secciones:
-    se enumeran las secciones de radio y podcast y se fija que
-    Configuración/Servidores se alcanzan desde el menú de
-    hamburguesa, no desde la barra inferior.
-  - Development Workflow & Quality Gates → Dirección UX: barra
-    inferior solo de contenido; cabecera con logotipo, selector
-    Radio | Podcasts, Cast y hamburguesa; temporizador, servidores
-    y configuración dentro del menú; logotipo adaptable a emblema.
-- Secciones añadidas: ninguna (estructura de 5 principios intacta).
-- Secciones eliminadas: ninguna.
-- Impacto de migración: las rutas de Configuración y Servidores se
-  conservan; cambia únicamente su punto de acceso. Sin migración
-  de datos, contrato ni credenciales.
+- Version change: 3.1.0 → 3.1.1
+- Razón del bump (MAJOR/MINOR/PATCH): PATCH — se corrige la
+  redacción sobre Chromecast para reflejar el comportamiento
+  vigente desde el bug 0026: el receptor no puede enviar cabeceras
+  y recibe la URL pública de la emisora.
+- Principios modificados: II (autenticación en Cast) y IV
+  (historial en Cast). Sin cambios de título.
+- Secciones modificadas: Technology Stack → modelo `Station`.
+- Secciones añadidas o eliminadas: ninguna.
+- Impacto de migración: ninguno; no cambia el código.
 - TODOs diferidos: ninguno.
 --->
 
@@ -80,8 +68,10 @@ interoperabilidad de librerías.
   (`POST /auth/login`) y renueva con refresh rotatorio
   (`POST /auth/refresh`), enviando `Authorization: Bearer` en
   todas las peticiones que lo requieran, incluida la reproducción
-  (proxy y subrecursos HLS) y Chromecast. PROHIBIDO poner la
-  credencial en la URL. NO existen pantallas de login/registro.
+  local (proxy y subrecursos HLS). El receptor Chromecast no puede
+  enviar cabeceras: para emisoras MUST recibir su URL pública, sin
+  `Authorization`. PROHIBIDO poner la credencial en la URL. NO
+  existen pantallas de login/registro.
 - Persistencia local: Room para la lista de servidores
   (`saved_servers`) y snapshot de favoritas/historial/
   custom-stations (caché offline de lectura), DataStore para
@@ -150,7 +140,8 @@ silencioso.
   `GET /playback/{stationId}/status` (`{id,playable,reason}`) para
   mostrar "no disponible" sin arrancar el player en vano.
   Escuchar vía proxy MUST registrar historial en servidor; el
-  historial local es solo caché de lectura.
+  historial local es solo caché de lectura. Las escuchas por Cast
+  no pasan por el proxy y no se registran en el historial.
 - Reintentos MUST usar backoff exponencial con límite y respetar
   `ConnectivityManager`; la app MUST reanudar o pausar según
   preferencia del usuario al recuperar red.
@@ -217,7 +208,8 @@ Stack canónico (verificado contra `izquierdojl/tolocharadio`):
     tags` para filtros.
   - Modelo `Station`: `{id,name,url,homepage,favicon,country,
     countryCode,language,tags[],codec,bitrate,isSsl,lastCheckOk,
-    votes,clickCount,isCustom}`. `url` solo se usa vía proxy.
+    votes,clickCount,isCustom}`.
+    En local, `url` solo se usa vía proxy; Cast la recibe directamente.
   - Favoritos (usuario autenticado): `GET/POST /favorites`, `DELETE
     /favorites/:stationId`, `PUT /favorites/order` (permutación
     exacta de ids para orden personalizado).
@@ -322,4 +314,4 @@ los 5 principios y de los Quality Gates.
   contrato OpenAPI del backend (`/api/v1/openapi.json`) es la
   fuente de verdad para DTOs y códigos de error.
 
-**Version**: 3.1.0 | **Ratified**: 2026-09-04 | **Last Amended**: 2026-11-19
+**Version**: 3.1.1 | **Ratified**: 2026-09-04 | **Last Amended**: 2026-12-08

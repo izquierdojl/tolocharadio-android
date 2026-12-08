@@ -36,7 +36,7 @@ Detalles relevantes:
 
 - La app habla exclusivamente con **instancias TolochaRadio propias** (`GET/POST /api/v1/**`).
 - **Autenticación por servidor**: cada servidor guarda email y contraseña (esta cifrada). Al activarlo, la app hace login automático (`POST /auth/login`) y renueva con refresh rotatorio (`POST /auth/refresh`).
-- Todas las peticiones que lo requieren (incluida la reproducción por proxy, los subrecursos HLS y Chromecast) llevan `Authorization: Bearer`. La credencial **nunca** viaja en la URL.
+- Todas las peticiones que lo requieren (incluidos la reproducción por proxy y los subrecursos HLS) llevan `Authorization: Bearer`. La credencial **nunca** viaja en la URL. Chromecast no puede enviar cabeceras: recibe la URL pública de la emisora.
 - Si una petición devuelve 401/403, se reintenta tras renovar el token; si falla, se solicita re-login con las credenciales guardadas y se ofrece editar el servidor activo.
 - **No existen pantallas de login/registro**: las credenciales se gestionan en el formulario unificado de servidor.
 

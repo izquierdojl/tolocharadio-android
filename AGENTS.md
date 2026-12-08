@@ -58,6 +58,7 @@ No mergear con gates en rojo.
 - `Authorization: Bearer` en las peticiones a la API y en el playback vía proxy
   `GET /playback/{stationId}`. NUNCA enviarlo a hosts externos (los episodios usan
   URL firmada sin Bearer).
+- Cast no puede enviar cabeceras: recibe la URL pública de la emisora.
 - Tests obligatorios para `domain`/`data`/`ViewModel` (regla Red-Green; JUnit +
   Turbine + MockK). Compose UI solo flujos críticos.
 - HTTPS-only; sin PII en logs (tag + causa + `code`/`status`, stationId anonimizado).
