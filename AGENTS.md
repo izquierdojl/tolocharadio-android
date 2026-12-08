@@ -50,8 +50,14 @@ No mergear con gates en rojo.
 - MVVM + Clean (`ui → domain → data`); ViewModel sin `Context` de Activity; Hilt.
 - Kotlin + Compose Material 3; prohibido XML/Views en pantallas nuevas.
 - Media3 (`ExoPlayer` + `MediaSessionService`); prohibido `MediaPlayer`/`VideoView`.
-- **Sin autenticación de usuario**: PROHIBIDO almacenar o enviar credenciales,
-  tokens o `Authorization`. Playback vía proxy `GET /playback/{stationId}`.
+- **Autenticación de usuario por servidor**: login automático
+  (`POST /auth/login`) y refresh rotatorio (`POST /auth/refresh`). Sin pantallas
+  de login/registro: las credenciales se gestionan en el formulario de servidor.
+- Email, contraseña y refresh token solo en `EncryptedSharedPreferences`; token de
+  acceso solo en memoria. PROHIBIDO ponerlos en claro, en logs o en URLs.
+- `Authorization: Bearer` en las peticiones a la API y en el playback vía proxy
+  `GET /playback/{stationId}`. NUNCA enviarlo a hosts externos (los episodios usan
+  URL firmada sin Bearer).
 - Tests obligatorios para `domain`/`data`/`ViewModel` (regla Red-Green; JUnit +
   Turbine + MockK). Compose UI solo flujos críticos.
 - HTTPS-only; sin PII en logs (tag + causa + `code`/`status`, stationId anonimizado).
