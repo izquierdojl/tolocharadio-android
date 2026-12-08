@@ -14,6 +14,7 @@ object TolochaTestTags {
 
     /** Cajón de navegación secundario. */
     const val DRAWER = "tolocha_drawer"
+    const val DOWNLOADS_LIST = "tolocha_downloads_list"
 
     /** Insignia de episodios pendientes sobre el destino Cola. */
     const val QUEUE_BADGE = "tolocha_queue_badge"

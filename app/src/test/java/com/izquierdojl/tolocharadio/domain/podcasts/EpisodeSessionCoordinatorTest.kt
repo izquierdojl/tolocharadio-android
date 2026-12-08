@@ -36,6 +36,7 @@ import org.junit.Test
 
 /** Episodio cargado: restauración, publicación, progreso, cierre y avance (spec 0063). */
 @OptIn(ExperimentalCoroutinesApi::class)
+@Suppress("LargeClass")
 class EpisodeSessionCoordinatorTest {
     @get:Rule
     val mainDispatcher = MainDispatcherRule()
@@ -724,5 +725,90 @@ class EpisodeSessionCoordinatorTest {
 
             assertNull(coordinator.loaded.value)
             verifyReports(exactly = 0)
+        }
+
+    // Reproducción local sin posición conocida (spec 0064, FR-015)
+
+    private fun localSource() {
+        coEvery { resolve(any()) } returns
+            ApiResult.Ok(EpisodePlaybackSource("file:///kept/s1-1", local = true, expiresAt = Long.MAX_VALUE))
+    }
+
+    private fun TestScope.listenPauseAndLeave(coordinator: EpisodeSessionCoordinator) {
+        listen(1, 5)
+        advanceTimeBy(60_000L)
+        coordinator.seekTo(90_000L)
+        coordinator.pause()
+        runCurrent()
+        coordinator.onBackground()
+        runCurrent()
+    }
+
+    @Test
+    fun `local sin posicion conocida no envia ningun progreso`() =
+        runTest {
+            localSource()
+            coEvery { loadProgress(any()) } returns offline
+            val coordinator = playing()
+
+            listenPauseAndLeave(coordinator)
+            coordinator.resume()
+            controller.end(first.id)
+            runCurrent()
+
+            verifyReports(exactly = 0)
+            verifyKeepalives(exactly = 0)
+        }
+
+    @Test
+    fun `local sin progreso en el servidor informa como siempre`() =
+        runTest {
+            localSource()
+            val coordinator = playing()
+
+            listenPauseAndLeave(coordinator)
+
+            coVerify(atLeast = 1) { progress.report(any(), any(), any(), any(), any(), any(), any()) }
+        }
+
+    @Test
+    fun `local con progreso embebido informa aunque falle la consulta`() =
+        runTest {
+            localSource()
+            coEvery { loadProgress(any()) } returns offline
+            val coordinator = playing(first.copy(progress = testProgress(positionSec = 3)))
+
+            listenPauseAndLeave(coordinator)
+
+            coVerify(atLeast = 1) { progress.report(any(), any(), any(), any(), any(), any(), any()) }
+        }
+
+    @Test
+    fun `en linea sin posicion conocida informa como antes`() =
+        runTest {
+            coEvery { loadProgress(any()) } returns offline
+            val coordinator = playing()
+
+            listenPauseAndLeave(coordinator)
+
+            coVerify(atLeast = 1) { progress.report(any(), any(), any(), any(), any(), any(), any()) }
+        }
+
+    @Test
+    fun `cargar otro episodio restablece el envio`() =
+        runTest {
+            localSource()
+            coEvery { loadProgress(first.id) } returns offline
+            val coordinator = playing()
+            listen(1, 5)
+
+            coordinator.play(second, podcast)
+            runCurrent()
+            listen(1, 5)
+            coordinator.pause()
+            runCurrent()
+
+            coVerify(exactly = 0) { progress.report(first.id, any(), any(), any(), any(), any(), any()) }
+            coVerify(atLeast = 1) { progress.report(second.id, any(), any(), any(), any(), any(), any()) }
         }
 }

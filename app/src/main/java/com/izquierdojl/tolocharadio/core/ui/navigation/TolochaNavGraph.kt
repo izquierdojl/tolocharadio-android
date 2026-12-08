@@ -79,6 +79,8 @@ import com.izquierdojl.tolocharadio.feature.player.SleepTimerViewModel
 import com.izquierdojl.tolocharadio.feature.podcasts.EpisodePlayerViewModel
 import com.izquierdojl.tolocharadio.feature.podcasts.ModeViewModel
 import com.izquierdojl.tolocharadio.feature.podcasts.discover.DiscoverScreen
+import com.izquierdojl.tolocharadio.feature.podcasts.downloads.DownloadsMenuViewModel
+import com.izquierdojl.tolocharadio.feature.podcasts.downloads.DownloadsScreen
 import com.izquierdojl.tolocharadio.feature.podcasts.favorites.PodcastFavoritesScreen
 import com.izquierdojl.tolocharadio.feature.podcasts.home.PodcastHomeScreen
 import com.izquierdojl.tolocharadio.feature.podcasts.player.EpisodeFullPlayerSheet
@@ -138,6 +140,8 @@ fun TolochaNavGraph(
     val episodeUi by episodeVm.ui.collectAsState()
     val queueBadgeVm: QueueBadgeViewModel = hiltViewModel(context)
     val queueBadge by queueBadgeVm.badge.collectAsState()
+    val downloadsMenuVm: DownloadsMenuViewModel = hiltViewModel(context)
+    val hasDownloads by downloadsMenuVm.hasDownloads.collectAsState()
     val podcastMode = modeUi.podcastsEnabled && modeUi.mode == ContentMode.PODCAST
     var episodeFullPlayer by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
@@ -220,6 +224,11 @@ fun TolochaNavGraph(
                 onSettings = {
                     closeMenu()
                     navController.navigate(Routes.SETTINGS) { launchSingleTop = true }
+                },
+                showDownloads = modeUi.podcastsEnabled || hasDownloads,
+                onDownloads = {
+                    closeMenu()
+                    navController.navigate(Routes.DOWNLOADS) { launchSingleTop = true }
                 },
             )
         },
@@ -353,7 +362,13 @@ fun TolochaNavGraph(
                     )
                 }
                 composable(Routes.SETTINGS) {
-                    SettingsScreen(onStats = { navController.navigate(Routes.statsRoute(podcastMode)) })
+                    SettingsScreen(
+                        onStats = { navController.navigate(Routes.statsRoute(podcastMode)) },
+                        onDownloads = { navController.navigate(Routes.DOWNLOADS) },
+                    )
+                }
+                composable(Routes.DOWNLOADS) {
+                    DownloadsScreen(snackbar = snackbar)
                 }
                 composable(Routes.STATS) {
                     StatsScreen(onEditServer = editActiveServer)

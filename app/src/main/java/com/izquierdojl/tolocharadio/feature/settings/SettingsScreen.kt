@@ -64,6 +64,7 @@ import java.util.Locale
 @Composable
 fun SettingsScreen(
     onStats: () -> Unit = {},
+    onDownloads: () -> Unit = {},
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val ui by viewModel.ui.collectAsState()
@@ -92,6 +93,7 @@ fun SettingsScreen(
                     onDownloadRetentionChange = viewModel::onDownloadRetentionChange,
                     onClearEpisodeCache = viewModel::onClearCache,
                     onStats = onStats,
+                    onDownloads = onDownloads,
                     onAbout = viewModel::showAppInfoDialog,
                 ),
             modifier = Modifier.weight(1f),
@@ -122,6 +124,7 @@ internal data class SettingsActions(
     val onDownloadRetentionChange: (Int) -> Unit = {},
     val onClearEpisodeCache: () -> Unit = {},
     val onStats: () -> Unit = {},
+    val onDownloads: () -> Unit = {},
     val onAbout: () -> Unit = {},
 )
 
@@ -258,6 +261,11 @@ internal fun SettingsContent(
         DownloadSettingsSection(
             retentionDays = ui.downloadRetentionDays,
             onRetentionChange = actions.onDownloadRetentionChange,
+        )
+        SettingsActionRow(
+            label = "Gestionar descargas",
+            description = "Ver y eliminar los episodios descargados",
+            onClick = actions.onDownloads,
         )
 
         Spacer(Modifier.height(16.dp))
