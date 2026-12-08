@@ -14,16 +14,16 @@ la gobernanza del producto vive en la constitución.
 
 ## Comandos
 
-Windows (PowerShell 7):
+Linux (bash):
 
-```powershell
-.\gradlew.bat assembleDebug
-.\gradlew.bat testDebugUnitTest
-.\gradlew.bat detekt ktlintCheck lintDebug
-.\gradlew.bat connectedDebugAndroidTest   # requiere dispositivo/emulador
+```bash
+./gradlew assembleDebug
+./gradlew testDebugUnitTest
+./gradlew detekt ktlintCheck lintDebug
+./gradlew connectedDebugAndroidTest   # requiere dispositivo/emulador
 ```
 
-En CI (Linux) los mismos con `./gradlew`. `assembleDebug`, `testDebugUnitTest` y
+En CI se usan los mismos. `assembleDebug`, `testDebugUnitTest` y
 `detekt ktlintCheck lintDebug` son gates **obligatorios** (`.github/workflows/android.yml`).
 No mergear con gates en rojo.
 
@@ -50,8 +50,15 @@ No mergear con gates en rojo.
 - MVVM + Clean (`ui → domain → data`); ViewModel sin `Context` de Activity; Hilt.
 - Kotlin + Compose Material 3; prohibido XML/Views en pantallas nuevas.
 - Media3 (`ExoPlayer` + `MediaSessionService`); prohibido `MediaPlayer`/`VideoView`.
-- **Sin autenticación de usuario**: PROHIBIDO almacenar o enviar credenciales,
-  tokens o `Authorization`. Playback vía proxy `GET /playback/{stationId}`.
+- **Autenticación de usuario por servidor**: login automático
+  (`POST /auth/login`) y refresh rotatorio (`POST /auth/refresh`). Sin pantallas
+  de login/registro: las credenciales se gestionan en el formulario de servidor.
+- Email, contraseña y refresh token solo en `EncryptedSharedPreferences`; token de
+  acceso solo en memoria. PROHIBIDO ponerlos en claro, en logs o en URLs.
+- `Authorization: Bearer` en las peticiones a la API y en el playback vía proxy
+  `GET /playback/{stationId}`. NUNCA enviarlo a hosts externos (los episodios usan
+  URL firmada sin Bearer).
+- Cast no puede enviar cabeceras: recibe la URL pública de la emisora.
 - Tests obligatorios para `domain`/`data`/`ViewModel` (regla Red-Green; JUnit +
   Turbine + MockK). Compose UI solo flujos críticos.
 - HTTPS-only; sin PII en logs (tag + causa + `code`/`status`, stationId anonimizado).
@@ -59,7 +66,6 @@ No mergear con gates en rojo.
 
 ## Entorno
 
-- Windows + PowerShell 7; usar `gradlew.bat`. JVM target 17 (CI: Temurin 17).
+- Linux + bash; usar `./gradlew`. JVM target 17 (CI: Temurin 17).
 - Android SDK: `compileSdk`/`targetSdk` 37, `minSdk` 26.
-- spec-kit resuelve plantillas con PowerShell; en Windows el stub `python3` de la
-  Microsoft Store ya está parcheado en `.specify/scripts/powershell/common.ps1`.
+- spec-kit usa los scripts bash de `.specify/scripts/bash/`.

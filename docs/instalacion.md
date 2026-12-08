@@ -20,16 +20,16 @@ Para publicar tus propias releases (firma con keystore, secrets de GitHub y vers
 
 ### Comandos
 
-Windows (PowerShell 7):
+Linux (bash):
 
-```powershell
-.\gradlew.bat assembleDebug
-.\gradlew.bat testDebugUnitTest
-.\gradlew.bat detekt ktlintCheck lintDebug
-.\gradlew.bat connectedDebugAndroidTest   # requiere dispositivo/emulador
+```bash
+./gradlew assembleDebug
+./gradlew testDebugUnitTest
+./gradlew detekt ktlintCheck lintDebug
+./gradlew connectedDebugAndroidTest   # requiere dispositivo/emulador
 ```
 
-En CI (Linux) los mismos con `./gradlew`. El APK de depuración queda en `app/build/outputs/apk/debug/`.
+En CI se usan los mismos. El APK de depuración queda en `app/build/outputs/apk/debug/`.
 
 ### URL por defecto (opcional)
 

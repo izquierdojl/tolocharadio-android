@@ -32,10 +32,9 @@ Ejemplo: `specs/0016-jlizquierdo-20260909-chromecast-retry/`
   No reutilizar numeros aunque se haya borrado un directorio.
 - **author**: `git config user.name` sanitizado (minusculas, `[^a-z0-9]` -> `-`,
   colapsar guiones multiples, recortar guiones extremos). Fallback en orden:
-  parte local de `user.email`, luego `$env:USER` / `$env:USERNAME`, luego `unknown`.
+  parte local de `user.email`, luego `$USER`, luego `unknown`.
   Ejemplo: `jlizquierdo`.
-- **fecha**: `YYYYMMDD` local (`Get-Date -Format 'yyyyMMdd'` en PowerShell,
-  `date +%Y%m%d` en bash). Ejemplo: `20260909`.
+- **fecha**: `YYYYMMDD` local (`date +%Y%m%d`). Ejemplo: `20260909`.
 - **slug**: 2–4 palabras kebab-case extraidas de la descripcion.
 
 ## Rama (DEBE incluir el mismo NNNN)
@@ -144,7 +143,7 @@ Given that feature description, do this:
       - If `branch_numbering` was used (and `feature_numbering` was absent), emit a one-line warning: "⚠️ `branch_numbering` in init-options.json is deprecated. Rename to `feature_numbering`."
 
    **Create the directory and spec file**:
-   - Run `.specify/scripts/powershell/resolve-template.ps1 spec-template -Json` from the repository root and parse `TEMPLATE_CONTENT` as the active `spec-template`. The shared resolver composes project overrides, preset layers, and extension layers over the core template, including `append`, `prepend`, and `wrap` strategies. If it fails, stop and report the resolution error; do not continue with only one contributing template layer.
+   - Run `.specify/scripts/bash/resolve-template.sh spec-template --json` from the repository root and parse `TEMPLATE_CONTENT` as the active `spec-template`. The shared resolver composes project overrides, preset layers, and extension layers over the core template, including `append`, `prepend`, and `wrap` strategies. If it fails, stop and report the resolution error; do not continue with only one contributing template layer.
    - `mkdir -p SPECIFY_FEATURE_DIRECTORY`
    - Write `TEMPLATE_CONTENT` to `SPECIFY_FEATURE_DIRECTORY/spec.md` as the starting point. Do not copy a template file from disk instead: when a preset composes `spec-template`, no single file holds the full template.
    - Set `SPEC_FILE` to `SPECIFY_FEATURE_DIRECTORY/spec.md`

@@ -8,7 +8,7 @@ description: Cierra una especificación verificada manualmente — marca tasks d
 $ARGUMENTS
 ```
 
-Si `$ARGUMENTS` trae un identificador de feature (p. ej. `002-web-look-and-feel`), úsalo. Si viene vacío, resuelve la feature actual con `.specify/scripts/powershell/check-prerequisites.ps1 -Json` y su `FEATURE_DIR`.
+Si `$ARGUMENTS` trae un identificador de feature (p. ej. `002-web-look-and-feel`), úsalo. Si viene vacío, resuelve la feature actual con `.specify/scripts/bash/check-prerequisites.sh --json` y su `FEATURE_DIR`.
 
 ## Goal
 
@@ -40,7 +40,7 @@ Este comando NO implementa código ni valida gates — eso es trabajo de `/speck
 ### 4. Commit + push (+ PR si procede)
 
 - Revierte ruido del IDE sin preguntar: `git checkout -- .idea/compiler.xml .idea/misc.xml` (solo si están modificados).
-- Stagea todo menos IDE u otros directorios relacionados.: `git add . ":!.idea"` (PowerShell: `git add . ':!.idea'`).
+- Stagea todo menos IDE u otros directorios relacionados.: `git add . ":!.idea"`.
 - Muestra el `git status` stageado de forma compacta para que quede constancia.
 - Commit: `git commit -m "feat: <feature> (<descripción corta>, spec cerrada)"`.
 - `git push`. Si la rama actual NO es la principal (`main`/`master`):

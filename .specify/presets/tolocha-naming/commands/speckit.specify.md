@@ -26,10 +26,9 @@ Ejemplo: `specs/0016-jlizquierdo-20260909-chromecast-retry/`
   No reutilizar numeros aunque se haya borrado un directorio.
 - **author**: `git config user.name` sanitizado (minusculas, `[^a-z0-9]` -> `-`,
   colapsar guiones multiples, recortar guiones extremos). Fallback en orden:
-  parte local de `user.email`, luego `$env:USER` / `$env:USERNAME`, luego `unknown`.
+  parte local de `user.email`, luego `$USER`, luego `unknown`.
   Ejemplo: `jlizquierdo`.
-- **fecha**: `YYYYMMDD` local (`Get-Date -Format 'yyyyMMdd'` en PowerShell,
-  `date +%Y%m%d` en bash). Ejemplo: `20260909`.
+- **fecha**: `YYYYMMDD` local (`date +%Y%m%d`). Ejemplo: `20260909`.
 - **slug**: 2–4 palabras kebab-case extraidas de la descripcion.
 
 ## Rama (DEBE incluir el mismo NNNN)
