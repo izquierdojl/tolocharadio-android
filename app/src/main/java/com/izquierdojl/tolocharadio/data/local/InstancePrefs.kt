@@ -55,7 +55,9 @@ class InstancePrefs
         val podcastStartScreen: Flow<PodcastStartScreen> =
             store.data.map {
                 it[KEY_PODCAST_START_SCREEN]?.let { name ->
-                    runCatching { PodcastStartScreen.valueOf(name) }.getOrDefault(PodcastStartScreen.HOME)
+                    // «FAVORITES» (anterior a la spec 0065) se lee como «Listas».
+                    val stored = if (name == "FAVORITES") PodcastStartScreen.LISTS.name else name
+                    runCatching { PodcastStartScreen.valueOf(stored) }.getOrDefault(PodcastStartScreen.HOME)
                 } ?: PodcastStartScreen.HOME
             }
 

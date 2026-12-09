@@ -139,6 +139,7 @@ fun testPodcastTopEpisodes(vararg entries: Pair<PodcastEpisode, Long>): PodcastT
     )
 
 /** Resultado de ranking de prueba con todos los campos del contrato. */
+@Suppress("LongParameterList")
 fun testPodcastSearchResult(
     title: String = "Podcast",
     author: String? = "Autor",
@@ -146,6 +147,9 @@ fun testPodcastSearchResult(
     imageUrl: String? = null,
     categories: List<String> = emptyList(),
     description: String? = null,
+    latestEpisodeAt: Long? = null,
+    episodeCount: Int? = null,
+    estimatedFrequency: String? = null,
 ): PodcastSearchResult =
     PodcastSearchResult(
         title = title,
@@ -154,4 +158,7 @@ fun testPodcastSearchResult(
         imageUrl = imageUrl,
         categories = categories,
         description = description,
+        latestEpisodeAt = latestEpisodeAt,
+        episodeCount = episodeCount,
+        estimatedFrequency = estimatedFrequency,
     )

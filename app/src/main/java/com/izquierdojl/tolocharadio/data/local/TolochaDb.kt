@@ -20,8 +20,9 @@ import com.izquierdojl.tolocharadio.data.local.servers.ServerDao
         CachedCustomStation::class,
         SavedServerEntity::class,
         EpisodeDownloadEntity::class,
+        CachedPodcastList::class,
     ],
-    version = 9,
+    version = 10,
     exportSchema = false,
 )
 @TypeConverters(DownloadStatusConverter::class)
@@ -37,6 +38,8 @@ abstract class TolochaDb : RoomDatabase() {
     abstract fun servers(): ServerDao
 
     abstract fun episodeDownloads(): EpisodeDownloadDao
+
+    abstract fun podcastListsCache(): PodcastListsCacheDao
 }
 
 /** Migración v5 → v6: isActive (servidor activo) y userEmail (FR-005). */

@@ -16,6 +16,7 @@ import com.izquierdojl.tolocharadio.domain.podcasts.LoadTopChartsUseCase
 import com.izquierdojl.tolocharadio.domain.podcasts.TopChartsLoad
 import com.izquierdojl.tolocharadio.domain.podcasts.TopCountry
 import com.izquierdojl.tolocharadio.domain.podcasts.TopGenre
+import com.izquierdojl.tolocharadio.support.testPodcastSearchResult
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
@@ -62,6 +63,26 @@ class TopChartsViewModelTest {
         coEvery { load(any(), any()) } returns loadResult
         return TopChartsViewModel(prefs, system, load)
     }
+
+    @Test
+    fun `el ranking conserva los datos de actividad sin pedidos adicionales`() =
+        runTest {
+            val withActivity =
+                testPodcastSearchResult(
+                    title = "Podcast B",
+                    latestEpisodeAt = 1_760_000_000_000L,
+                    episodeCount = 80,
+                    estimatedFrequency = "daily",
+                )
+            val v = vm(loadResult = ApiResult.Ok(TopChartsLoad(listOf(withActivity))))
+            val ui = v.ui.first { !it.loading && it.items.isNotEmpty() }
+
+            val shown = ui.items.single()
+            assertEquals(1_760_000_000_000L, shown.latestEpisodeAt)
+            assertEquals(80, shown.episodeCount)
+            assertEquals("daily", shown.estimatedFrequency)
+            coVerify(exactly = 1) { load(any(), any()) }
+        }
 
     @Test
     fun `carga inicial con Espana y todas`() =

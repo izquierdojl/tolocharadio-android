@@ -14,6 +14,8 @@ import com.izquierdojl.tolocharadio.data.local.MIGRATION_5_6
 import com.izquierdojl.tolocharadio.data.local.MIGRATION_6_7
 import com.izquierdojl.tolocharadio.data.local.MIGRATION_7_8
 import com.izquierdojl.tolocharadio.data.local.MIGRATION_8_9
+import com.izquierdojl.tolocharadio.data.local.MIGRATION_9_10
+import com.izquierdojl.tolocharadio.data.local.PodcastListsCacheDao
 import com.izquierdojl.tolocharadio.data.local.TolochaDb
 import com.izquierdojl.tolocharadio.data.local.servers.ServerDao
 import dagger.Module
@@ -50,12 +52,16 @@ object StorageModule {
                 MIGRATION_6_7,
                 MIGRATION_7_8,
                 MIGRATION_8_9,
+                MIGRATION_9_10,
             )
             .build()
 
     @Provides
     @Singleton
     fun serverDao(db: TolochaDb): ServerDao = db.servers()
+
+    @Provides
+    fun podcastListsCache(db: TolochaDb): PodcastListsCacheDao = db.podcastListsCache()
 
     @Provides
     @Singleton

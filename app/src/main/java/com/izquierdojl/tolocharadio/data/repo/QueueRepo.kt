@@ -149,6 +149,12 @@ class QueueRepo
             _queue.value = QueueState()
         }
 
+        /** Publica una cola recibida de otra llamada (p. ej. reproducir una lista). */
+        fun applyQueue(queue: PodcastQueue): QueueState {
+            publish(queue)
+            return _queue.value
+        }
+
         private fun publish(queue: PodcastQueue) {
             _queue.value =
                 QueueState(

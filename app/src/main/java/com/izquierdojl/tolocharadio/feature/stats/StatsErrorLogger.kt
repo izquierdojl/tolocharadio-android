@@ -22,6 +22,7 @@ class StatsErrorLogger
                 is DomainError.Unauthorized -> "unauthorized code=${error.code}"
                 is DomainError.NotFound -> "not_found code=${error.code}"
                 is DomainError.Conflict -> "conflict code=${error.code}"
+                is DomainError.Rejected -> "rejected code=${error.code}"
                 is DomainError.Validation ->
                     "validation fields=${error.details.joinToString(separator = ",") { it.field }}"
                 is DomainError.Unavailable -> "unavailable"

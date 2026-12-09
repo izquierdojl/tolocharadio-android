@@ -59,13 +59,16 @@ fun PodcastSearchRow(
         modifier = modifier,
         headlineContent = { Text(result.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         supportingContent = {
-            Text(
-                listOfNotNull(result.author, result.categories.firstOrNull())
-                    .joinToString(" · "),
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.bodySmall,
-            )
+            Column {
+                Text(
+                    listOfNotNull(result.author, result.categories.firstOrNull())
+                        .joinToString(" · "),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                PodcastActivityMeta(result = result)
+            }
         },
         leadingContent = {
             Row(verticalAlignment = Alignment.CenterVertically) {

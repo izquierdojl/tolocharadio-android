@@ -138,4 +138,17 @@ class QueueRepoTest {
             repo.reset()
             assertEquals(QueueState(), repo.queue.value)
         }
+
+    @Test
+    fun `applyQueue publica la cola recibida sin llamar a la red`() {
+        val received = queueOf(8, 1, 2, 3).copy(current = ep(5))
+
+        val state = repo.applyQueue(received)
+
+        assertEquals(8L, repo.queue.value.revision)
+        assertEquals(5L, repo.queue.value.current?.id)
+        assertEquals(listOf(1L, 2L, 3L), repo.queue.value.items.map { it.id })
+        assertEquals(repo.queue.value, state)
+        io.mockk.confirmVerified(api)
+    }
 }

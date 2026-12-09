@@ -27,6 +27,6 @@ class SettingsLabelsTest {
         assertEquals("Descubrir", PodcastStartScreen.DISCOVER.label())
         assertEquals("Suscripciones", PodcastStartScreen.SUBSCRIPTIONS.label())
         assertEquals("Cola", PodcastStartScreen.QUEUE.label())
-        assertEquals("Favoritos", PodcastStartScreen.FAVORITES.label())
+        assertEquals("Listas", PodcastStartScreen.LISTS.label())
     }
 }

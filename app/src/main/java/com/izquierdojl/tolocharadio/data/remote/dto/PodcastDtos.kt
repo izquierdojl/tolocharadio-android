@@ -53,7 +53,12 @@ data class PodcastEpisode(
     val isFavorite: Boolean = false,
 )
 
-/** Resultado de directorio (sin id de servidor). */
+/**
+ * Resultado de directorio (sin id de servidor). Los tres últimos campos son
+ * la actividad del programa (spec 0065): pueden faltar o ser `null` en
+ * servidores antiguos o sin datos suficientes. `estimatedFrequency` se
+ * conserva como texto para tolerar valores nuevos del servidor.
+ */
 @Serializable
 data class PodcastSearchResult(
     val title: String,
@@ -62,6 +67,9 @@ data class PodcastSearchResult(
     val imageUrl: String? = null,
     val categories: List<String> = emptyList(),
     val description: String? = null,
+    val latestEpisodeAt: Long? = null,
+    val episodeCount: Int? = null,
+    val estimatedFrequency: String? = null,
 )
 
 /** Página `{items,pagination}` de episodios. */

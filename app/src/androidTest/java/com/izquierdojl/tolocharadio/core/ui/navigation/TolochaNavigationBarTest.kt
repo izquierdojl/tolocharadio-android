@@ -65,7 +65,7 @@ class TolochaNavigationBarTest {
 
     @Test
     fun podcastMuestraLasCincoEtiquetas() {
-        val podcastLabels = listOf("Inicio", "Descubrir", "Suscripciones", "Cola", "Favoritos")
+        val podcastLabels = listOf("Inicio", "Descubrir", "Suscripciones", "Cola", "Listas")
         compose.setContent {
             TolochaTheme {
                 TolochaNavigationBar(

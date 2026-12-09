@@ -51,7 +51,7 @@ class StartDestinationTest {
                 PodcastStartScreen.DISCOVER to Routes.PODCAST_DISCOVER,
                 PodcastStartScreen.SUBSCRIPTIONS to Routes.PODCAST_SUBSCRIPTIONS,
                 PodcastStartScreen.QUEUE to Routes.PODCAST_QUEUE,
-                PodcastStartScreen.FAVORITES to Routes.PODCAST_FAVORITES,
+                PodcastStartScreen.LISTS to Routes.PODCAST_LISTS,
             )
         expected.forEach { (screen, route) ->
             assertEquals(

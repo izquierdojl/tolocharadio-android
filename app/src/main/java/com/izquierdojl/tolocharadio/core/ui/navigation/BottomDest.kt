@@ -8,6 +8,7 @@ import androidx.compose.material.icons.filled.QueueMusic
 import androidx.compose.material.icons.filled.Radio
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Subscriptions
+import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.ui.graphics.vector.ImageVector
 
 /** Destino de la barra inferior (spec 012, TolochaNavigationBar). */
@@ -22,14 +23,14 @@ internal val BOTTOM_DESTS =
         BottomDest(Routes.CUSTOM_STATIONS, "Mis emisoras", Icons.Filled.Radio),
     )
 
-/** Barra de podcast (clarify 2026-11-18): Inicio, Descubrir, Suscripciones, Cola, Favoritos. */
+/** Barra de podcast (spec 0065): Inicio, Descubrir, Suscripciones, Cola, Listas. */
 internal val PODCAST_DESTS =
     listOf(
         BottomDest(Routes.PODCAST_HOME, "Inicio", Icons.Filled.Home),
         BottomDest(Routes.PODCAST_DISCOVER, "Descubrir", Icons.Filled.Search),
         BottomDest(Routes.PODCAST_SUBSCRIPTIONS, "Suscripciones", Icons.Filled.Subscriptions),
         BottomDest(Routes.PODCAST_QUEUE, "Cola", Icons.Filled.QueueMusic),
-        BottomDest(Routes.PODCAST_FAVORITES, "Favoritos", Icons.Filled.Favorite),
+        BottomDest(Routes.PODCAST_LISTS, "Listas", Icons.Filled.VideoLibrary),
     )
 
 internal val PODCAST_ROUTES =
@@ -39,6 +40,8 @@ internal val PODCAST_ROUTES =
         Routes.PODCAST_SUBSCRIPTIONS,
         Routes.PODCAST_QUEUE,
         Routes.PODCAST_FAVORITES,
+        Routes.PODCAST_LISTS,
+        Routes.PODCAST_LIST_DETAIL,
         Routes.PODCAST_STATS,
         Routes.PODCAST_SHOW,
     )
@@ -51,3 +54,17 @@ internal val RADIO_CONTENT_ROUTES =
         Routes.HISTORY,
         Routes.CUSTOM_STATIONS,
     )
+
+/**
+ * Destino de la barra de podcast que se marca como seleccionado: «Listas»
+ * agrupa también Favoritos, Descargas y el detalle de una lista (spec 0065).
+ */
+internal fun selectedPodcastDest(route: String?): String? =
+    when (route) {
+        Routes.PODCAST_LISTS,
+        Routes.PODCAST_LIST_DETAIL,
+        Routes.PODCAST_FAVORITES,
+        Routes.DOWNLOADS,
+        -> Routes.PODCAST_LISTS
+        else -> route
+    }

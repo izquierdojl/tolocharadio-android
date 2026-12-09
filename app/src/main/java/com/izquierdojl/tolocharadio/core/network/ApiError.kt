@@ -11,6 +11,9 @@ sealed interface DomainError {
     /** 409: conflicto (email en uso, favorito duplicado…). */
     data class Conflict(val code: String, val message: String) : DomainError
 
+    /** 400 con código de negocio (límites, lista vacía…); solo en llamadas que lo piden. */
+    data class Rejected(val code: String, val message: String) : DomainError
+
     /** 422: validación con detalle por campo. */
     data class Validation(val details: List<FieldError>) : DomainError
 
@@ -41,6 +44,7 @@ fun DomainError.userMessage(): String =
         is DomainError.Unauthorized -> "No se pudo autenticar con el servidor. Revisa el email y la contraseña."
         is DomainError.NotFound -> "No se ha encontrado lo que buscabas."
         is DomainError.Conflict -> message.ifBlank { "Esa acción entra en conflicto con tus datos." }
+        is DomainError.Rejected -> "Algo ha fallado. Inténtalo de nuevo."
         is DomainError.Validation -> details.firstOrNull()?.message ?: "Revisa los datos introducidos."
         is DomainError.Unavailable ->
             message.ifBlank { "Servicio no disponible. Comprueba tu conexión e inténtalo de nuevo." }
