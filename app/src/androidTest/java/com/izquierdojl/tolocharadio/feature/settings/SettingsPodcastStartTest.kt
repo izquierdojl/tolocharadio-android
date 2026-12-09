@@ -36,11 +36,11 @@ class SettingsPodcastStartTest {
         }
 
         compose.onNodeWithTag(TolochaTestTags.PODCAST_START_SCREEN).performScrollTo().assertIsDisplayed()
-        listOf("Inicio", "Descubrir", "Suscripciones", "Cola").forEach { label ->
+        listOf("Inicio", "Descubrir", "Suscripciones", "Cola", "Listas").forEach { label ->
             compose.onNodeWithText(label).assertIsDisplayed()
         }
-        // "Favoritos" también existe en el selector de arranque de radio.
-        compose.onAllNodesWithText("Favoritos").assertCountEquals(2)
+        // «Listas» sustituye a «Favoritos» en el selector de podcast; el de radio conserva «Favoritos».
+        compose.onAllNodesWithText("Favoritos").assertCountEquals(1)
         compose.onNodeWithText("Inicio").assertIsSelected()
 
         compose.onNodeWithText("Suscripciones").performClick()

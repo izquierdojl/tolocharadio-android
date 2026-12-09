@@ -75,6 +75,7 @@ fun EpisodeRow(
     onDownload: (() -> Unit)? = null,
     onTogglePlayed: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
+    onAddToList: (() -> Unit)? = LocalAddToList.current?.let { open -> { open(episode) } },
 ) {
     val dateText =
         remember(episode.publishedAt) {
@@ -194,6 +195,7 @@ fun EpisodeRow(
             onTogglePlayed = onTogglePlayed,
             onOpenDetail = onOpenDetail,
             onDismiss = { showActions = false },
+            onAddToList = onAddToList,
         )
     }
 }

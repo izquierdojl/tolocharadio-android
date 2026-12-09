@@ -15,6 +15,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.OfflinePin
+import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -37,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import coil.compose.AsyncImage
 import com.izquierdojl.tolocharadio.core.ui.components.FavoriteButton
+import com.izquierdojl.tolocharadio.core.ui.components.LocalAddToList
 import com.izquierdojl.tolocharadio.core.ui.components.formatEpisodeDuration
 import com.izquierdojl.tolocharadio.feature.player.EpisodePlayerControls
 import com.izquierdojl.tolocharadio.feature.podcasts.EpisodeActionsViewModel
@@ -174,6 +176,7 @@ fun EpisodeFullPlayerSheet(
             EpisodeFullPlayerActions(
                 isFavorite = isFavorite,
                 onToggleFavorite = { actions.toggleFavorite(episode.id, isFavorite) },
+                onAddToList = LocalAddToList.current?.let { open -> { open(episode) } },
                 onStop = {
                     viewModel.stop()
                     closePlayer()
@@ -189,6 +192,7 @@ internal fun EpisodeFullPlayerActions(
     isFavorite: Boolean,
     onToggleFavorite: () -> Unit,
     onStop: () -> Unit,
+    onAddToList: (() -> Unit)? = null,
 ) {
     Row(
         modifier =
@@ -203,6 +207,11 @@ internal fun EpisodeFullPlayerActions(
             onToggle = onToggleFavorite,
             modifier = Modifier.size(44.dp),
         )
+        onAddToList?.let {
+            IconButton(onClick = it, modifier = Modifier.size(44.dp)) {
+                Icon(Icons.Filled.VideoLibrary, contentDescription = "Añadir a lista", modifier = Modifier.size(22.dp))
+            }
+        }
         IconButton(
             onClick = onStop,
             modifier = Modifier.size(44.dp),

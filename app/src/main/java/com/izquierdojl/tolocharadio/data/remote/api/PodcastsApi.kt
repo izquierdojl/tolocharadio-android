@@ -9,6 +9,8 @@ import com.izquierdojl.tolocharadio.data.remote.dto.PodcastEpisodePage
 import com.izquierdojl.tolocharadio.data.remote.dto.PodcastEpisodeSearchPage
 import com.izquierdojl.tolocharadio.data.remote.dto.PodcastHabitEntryDto
 import com.izquierdojl.tolocharadio.data.remote.dto.PodcastHome
+import com.izquierdojl.tolocharadio.data.remote.dto.PodcastList
+import com.izquierdojl.tolocharadio.data.remote.dto.PodcastListSummary
 import com.izquierdojl.tolocharadio.data.remote.dto.PodcastQueue
 import com.izquierdojl.tolocharadio.data.remote.dto.PodcastQueueCurrent
 import com.izquierdojl.tolocharadio.data.remote.dto.PodcastRecentEntryDto
@@ -28,6 +30,7 @@ import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
+import retrofit2.http.PATCH
 import retrofit2.http.POST
 import retrofit2.http.PUT
 import retrofit2.http.Path
@@ -41,6 +44,21 @@ data class PodcastResolveResult(
     val podcast: PodcastSummary,
     val episodes: PodcastEpisodePage,
 )
+
+@Serializable
+data class PodcastListsWrapper(val lists: List<PodcastListSummary> = emptyList())
+
+@Serializable
+data class PodcastListWrapper(val list: PodcastList)
+
+@Serializable
+data class CreateListBody(val name: String, val description: String? = null)
+
+@Serializable
+data class UpdateListBody(val name: String? = null, val description: String? = null)
+
+@Serializable
+data class ReorderListBody(val baseRevision: Int, val episodeIds: List<Long>)
 
 @Serializable
 data class PodcastQueueWrapper(val queue: PodcastQueue)
@@ -269,6 +287,55 @@ interface PodcastsApi {
     suspend fun recent(
         @Query("limit") limit: Int? = null,
     ): Response<PodcastRecents>
+
+    @GET("podcasts/lists")
+    suspend fun lists(
+        @Query("episodeId") episodeId: Long? = null,
+    ): Response<PodcastListsWrapper>
+
+    @POST("podcasts/lists")
+    suspend fun createList(
+        @Body body: CreateListBody,
+    ): Response<PodcastListWrapper>
+
+    @GET("podcasts/lists/{listId}")
+    suspend fun list(
+        @Path("listId") listId: Long,
+    ): Response<PodcastListWrapper>
+
+    @PATCH("podcasts/lists/{listId}")
+    suspend fun updateList(
+        @Path("listId") listId: Long,
+        @Body body: UpdateListBody,
+    ): Response<PodcastListWrapper>
+
+    @DELETE("podcasts/lists/{listId}")
+    suspend fun deleteList(
+        @Path("listId") listId: Long,
+    ): Response<OkResult>
+
+    @POST("podcasts/lists/{listId}/items")
+    suspend fun addListItem(
+        @Path("listId") listId: Long,
+        @Body body: EpisodeIdBody,
+    ): Response<PodcastListWrapper>
+
+    @DELETE("podcasts/lists/{listId}/items/{episodeId}")
+    suspend fun removeListItem(
+        @Path("listId") listId: Long,
+        @Path("episodeId") episodeId: Long,
+    ): Response<PodcastListWrapper>
+
+    @PUT("podcasts/lists/{listId}/order")
+    suspend fun reorderList(
+        @Path("listId") listId: Long,
+        @Body body: ReorderListBody,
+    ): Response<PodcastListWrapper>
+
+    @POST("podcasts/lists/{listId}/play")
+    suspend fun playList(
+        @Path("listId") listId: Long,
+    ): Response<PodcastQueueWrapper>
 }
 
 @Serializable

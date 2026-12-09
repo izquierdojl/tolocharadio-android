@@ -71,9 +71,7 @@ class TolochaDrawerTest {
     }
 
     @Test
-    fun descargasSoloApareceSiSePide() {
-        var downloads = false
-        var show by mutableStateOf(false)
+    fun elMenuYaNoOfreceDescargas() {
         compose.setContent {
             TolochaTheme {
                 TolochaDrawerContent(
@@ -82,15 +80,13 @@ class TolochaDrawerTest {
                     onCancelTimer = { },
                     onServers = { },
                     onSettings = { },
-                    showDownloads = show,
-                    onDownloads = { downloads = true },
                 )
             }
         }
 
+        // «Listas» es el único acceso a las descargas (spec 0065, FR-005).
         compose.onNodeWithText("Descargas").assertDoesNotExist()
-        show = true
-        compose.onNodeWithText("Descargas").assertIsDisplayed().performClick()
-        assertTrue(downloads)
+        compose.onNodeWithText("Servidores").assertIsDisplayed()
+        compose.onNodeWithText("Configuración").assertIsDisplayed()
     }
 }

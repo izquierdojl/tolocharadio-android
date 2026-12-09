@@ -1,19 +1,3 @@
-<!---
-## Sync Impact Report
-
-- Version change: 3.1.0 → 3.1.1
-- Razón del bump (MAJOR/MINOR/PATCH): PATCH — se corrige la
-  redacción sobre Chromecast para reflejar el comportamiento
-  vigente desde el bug 0026: el receptor no puede enviar cabeceras
-  y recibe la URL pública de la emisora.
-- Principios modificados: II (autenticación en Cast) y IV
-  (historial en Cast). Sin cambios de título.
-- Secciones modificadas: Technology Stack → modelo `Station`.
-- Secciones añadidas o eliminadas: ninguna.
-- Impacto de migración: ninguno; no cambia el código.
-- TODOs diferidos: ninguno.
---->
-
 # TolochaRadio Constitution
 
 ## Core Principles
@@ -74,7 +58,8 @@ interoperabilidad de librerías.
   existen pantallas de login/registro.
 - Persistencia local: Room para la lista de servidores
   (`saved_servers`) y snapshot de favoritas/historial/
-  custom-stations (caché offline de lectura), DataStore para
+  custom-stations y de las listas de episodios de podcast (caché
+  offline de lectura, vaciada al cambiar de servidor), DataStore para
   ajustes, tema, pantalla de arranque y `baseUrl`; las credenciales
   (email, contraseña, refresh) en `EncryptedSharedPreferences`.
   PROHIBIDO persistir credenciales en claro o registrarlas en logs.
@@ -220,6 +205,15 @@ Stack canónico (verificado contra `izquierdojl/tolocharadio`):
     /custom-stations/:id`.
   - Sugerencias de género (usuario autenticado): `GET/POST
     /suggestions` (`{genre}`), `DELETE /suggestions/:id`.
+  - Listas de episodios de podcast (usuario autenticado):
+    `GET/POST /podcasts/lists` (`{name(1–100),description?(≤500)}`),
+    `GET/PATCH/DELETE /podcasts/lists/:listId`, `POST
+    /podcasts/lists/:listId/items`, `DELETE
+    /podcasts/lists/:listId/items/:episodeId`, `PUT
+    /podcasts/lists/:listId/order` (`{baseRevision,episodeIds}`) y
+    `POST /podcasts/lists/:listId/play`. `GET /podcasts/search` y
+    `GET /podcasts/top` incluyen `latestEpisodeAt`, `episodeCount` y
+    `estimatedFrequency`, que pueden ser nulos.
   - Reproducción (usuario autenticado): `GET /playback/:stationId`
     (stream), `GET /playback/:stationId/status`
     (`{id,playable,reason}`).
@@ -252,7 +246,9 @@ Stack canónico (verificado contra `izquierdojl/tolocharadio`):
   App.tsx` + `pages/`): la navegación Android MUST ofrecer las
   mismas secciones de contenido. En radio: `Explorar`, `Favoritos`,
   `Historial` y `Mis emisoras`. En podcast: `Inicio`, `Descubrir`,
-  `Suscripciones`, `Cola` y `Favoritos`. `Configuración` y
+  `Suscripciones`, `Cola` y `Listas` (que agrupa las listas fijas
+  `Favoritos` y `Descargas` y las listas personalizadas de la
+  cuenta). `Configuración` y
   `Servidores` MUST seguir accesibles, pero desde el menú de
   hamburguesa de la cabecera, no desde la barra inferior. NO
   existen `Login`/`Registro`/`Perfil`: las credenciales se
@@ -265,7 +261,7 @@ Stack canónico (verificado contra `izquierdojl/tolocharadio`):
 - Dirección UX estilo Pocket Casts con M3: `NavigationBar`
   inferior reservada a destinos de contenido (radio: Explorar,
   Favoritos, Historial, Mis emisoras; podcast: Inicio, Descubrir,
-  Suscripciones, Cola, Favoritos), `StationCard`/`StationListItem`
+  Suscripciones, Cola, Listas), `StationCard`/`StationListItem`
   con favicon (Coil) + país/idioma/tags, toggle vista lista/grid,
   `EmptyState` dedicados, `FavoriteButton` omnipresente, y
   reproductor flotante persistente (mini-player sobre la bottom bar
@@ -276,7 +272,9 @@ Stack canónico (verificado contra `izquierdojl/tolocharadio`):
   selector `Radio | Podcasts` (si el servidor ofrece podcasts) y
   `Cast`, además del logotipo y el acceso al menú de hamburguesa.
   El temporizador de apagado, `Servidores` y `Configuración` MUST
-  agruparse en ese menú. La cabecera MUST adaptarse a anchos
+  agruparse en ese menú; `Descargas` MUST NOT figurar en él ni en
+  Configuración, porque se accede solo desde la lista fija de
+  `Listas`. La cabecera MUST adaptarse a anchos
   estrechos y tamaños de letra grandes sin solapar ni recortar
   elementos; si el logotipo completo no cabe, MUST reducirse al
   emblema sin perder el acceso a las acciones.
@@ -314,4 +312,4 @@ los 5 principios y de los Quality Gates.
   contrato OpenAPI del backend (`/api/v1/openapi.json`) es la
   fuente de verdad para DTOs y códigos de error.
 
-**Version**: 3.1.1 | **Ratified**: 2026-09-04 | **Last Amended**: 2026-12-08
+**Version**: 3.2.0 | **Ratified**: 2026-09-04 | **Last Amended**: 2026-12-09

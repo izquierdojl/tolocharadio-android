@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Dns
-import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalDrawerSheet
@@ -37,8 +36,6 @@ internal fun TolochaDrawerContent(
     onServers: () -> Unit,
     onSettings: () -> Unit,
     modifier: Modifier = Modifier,
-    showDownloads: Boolean = false,
-    onDownloads: () -> Unit = {},
 ) {
     ModalDrawerSheet(modifier = modifier.testTag(TolochaTestTags.DRAWER)) {
         Spacer(Modifier.height(12.dp))
@@ -47,15 +44,6 @@ internal fun TolochaDrawerContent(
             onStart = onStartTimer,
             onCancel = onCancelTimer,
         )
-        if (showDownloads) {
-            NavigationDrawerItem(
-                label = { Text(stringResource(R.string.menu_downloads)) },
-                icon = { Icon(Icons.Filled.Download, contentDescription = null) },
-                selected = false,
-                onClick = onDownloads,
-                modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding),
-            )
-        }
         NavigationDrawerItem(
             label = { Text(stringResource(R.string.menu_servers)) },
             icon = { Icon(Icons.Filled.Dns, contentDescription = null) },

@@ -9,6 +9,7 @@ import com.izquierdojl.tolocharadio.data.repo.PodcastSubscriptionsRepo
 import com.izquierdojl.tolocharadio.domain.podcasts.ImportOpmlUseCase
 import com.izquierdojl.tolocharadio.domain.podcasts.SubscribePodcastUseCase
 import com.izquierdojl.tolocharadio.domain.podcasts.UnsubscribePodcastUseCase
+import com.izquierdojl.tolocharadio.support.testPodcastSearchResult
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -50,6 +51,26 @@ class DiscoverViewModelTest {
             v.search()
             assertEquals(listOf(r1), v.ui.value.results)
             assertEquals(false, v.ui.value.searching)
+        }
+
+    @Test
+    fun `search conserva los datos de actividad de cada resultado`() =
+        runTest {
+            val v = vm()
+            val r1 =
+                testPodcastSearchResult(
+                    title = "A",
+                    latestEpisodeAt = 1_760_000_000_000L,
+                    episodeCount = 120,
+                    estimatedFrequency = "weekly",
+                )
+            coEvery { repo.search("tol") } returns ApiResult.Ok(listOf(r1))
+            v.onQueryChange("tol")
+            v.search()
+            val shown = v.ui.value.results.single()
+            assertEquals(1_760_000_000_000L, shown.latestEpisodeAt)
+            assertEquals(120, shown.episodeCount)
+            assertEquals("weekly", shown.estimatedFrequency)
         }
 
     @Test

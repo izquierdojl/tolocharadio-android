@@ -29,7 +29,7 @@ fun PodcastStartScreen.label(): String =
         PodcastStartScreen.DISCOVER -> "Descubrir"
         PodcastStartScreen.SUBSCRIPTIONS -> "Suscripciones"
         PodcastStartScreen.QUEUE -> "Cola"
-        PodcastStartScreen.FAVORITES -> "Favoritos"
+        PodcastStartScreen.LISTS -> "Listas"
     }
 
 /** Etiqueta legible de la sección inicial para el diálogo (spec 0046). */

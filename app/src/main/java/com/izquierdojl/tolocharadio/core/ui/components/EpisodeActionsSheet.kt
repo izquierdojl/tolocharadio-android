@@ -19,6 +19,7 @@ import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.OfflinePin
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
+import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -46,7 +47,7 @@ import com.izquierdojl.tolocharadio.data.remote.dto.PodcastSummary
  * larga en [EpisodeRow]. Mantiene toda la funcionalidad que antes ocupaba
  * una fila de iconos.
  */
-@Suppress("LongParameterList")
+@Suppress("LongParameterList", "CyclomaticComplexMethod")
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EpisodeActionsSheet(
@@ -61,6 +62,7 @@ fun EpisodeActionsSheet(
     onTogglePlayed: (() -> Unit)?,
     onOpenDetail: () -> Unit,
     onDismiss: () -> Unit,
+    onAddToList: (() -> Unit)? = null,
 ) {
     val downloaded = isDownloaded || downloadState is DownloadUiState.Downloaded
     val completed = episode.progress?.completed == true
@@ -146,6 +148,9 @@ fun EpisodeActionsSheet(
                 ) {
                     run(it)
                 }
+            }
+            onAddToList?.let {
+                ActionRow(Icons.Filled.VideoLibrary, "Añadir a lista") { run(it) }
             }
             ActionRow(Icons.Filled.Info, "Abrir ficha") { run(onOpenDetail) }
         }

@@ -38,13 +38,27 @@ Toca una emisora para abrir su **ficha**, con su carátula, país, idioma, etiqu
 
 El modo **Podcasts** (si tu instancia lo ofrece) añade el descubrimiento de programas:
 
-- **Descubrir**: busca podcasts por nombre o abre la sección **Populares** para ver el ranking por país y género. España y «Todas las categorías» son los valores por defecto; la selección se recuerda en el dispositivo.
+- **Descubrir**: busca podcasts por nombre o abre la sección **Populares** para ver el ranking por país y género. España y «Todas las categorías» son los valores por defecto; la selección se recuerda en el dispositivo. Cada resultado, tanto en la búsqueda como en el ranking, muestra la fecha del último episodio (con su antigüedad), cuántos episodios tiene y su frecuencia de publicación estimada (`~semanal`, `~mensual`…); si el último episodio tiene más de un año aparece «Sin actividad reciente». Los datos que el servidor no ofrece simplemente no se muestran.
 - **Suscripciones**: guarda tus programas y consulta sus últimos episodios.
 - **Inicio**: continúa la escucha, revisa los episodios recientes y accede a la cola.
-- **Cola y favoritos**: organiza episodios y guárdalos para después.
+- **Cola**: organiza lo que vas a escuchar a continuación.
+- **Listas**: reúne tus favoritos, tus descargas y tus listas de episodios (véase abajo).
 - **Estadísticas**: consulta tu tiempo de escucha y tus programas más escuchados.
 
 El ranking «Populares» requiere que la instancia tenga activado el descubrimiento de podcasts de Apple (`PODCAST_DISCOVERY_PROVIDER=itunes`). Si la instancia no lo ofrece, la sección se oculta y la búsqueda manual sigue disponible.
+
+### Listas
+
+La sección **Listas** de la barra inferior (en modo Podcasts) agrupa:
+
+- **Favoritos** y **Descargas**, siempre arriba y sin edición. «Descargas» ya no está en el menú de hamburguesa ni en Configuración: se entra desde aquí.
+- Tus **listas personalizadas**, las mismas que ves en la aplicación web: crea una con **+**, edítala o elimínala desde el menú «⋮» de su fila.
+- Dentro de una lista puedes **reproducir la lista** (sustituye la cola y empieza por el primer episodio), **reordenar** arrastrando el asa, **quitar** un episodio (no lo borra de favoritos, descargas ni cola) y editar o eliminar la lista.
+- Desde cualquier episodio, pulsación larga → **Añadir a lista** (también en la ficha y en el reproductor completo): marca o desmarca las listas y crea una nueva sin salir de la hoja.
+- Sin conexión ves la última versión guardada, marcada como «Puede estar desactualizado»; crear, editar, ordenar o reproducir exigen conexión.
+- Si dos dispositivos reordenan la misma lista a la vez, la app recarga la versión del servidor y te avisa.
+
+En **Configuración → Pantalla de arranque de podcast**, «Listas» sustituye a «Favoritos»; quien lo tuviera elegido pasa a «Listas».
 
 ## Escucha sin conexión
 
@@ -54,7 +68,7 @@ Los episodios se pueden seguir escuchando sin cobertura sin descargarlos a mano:
 - Con **datos móviles**, mantiene unos 5 minutos por delante para no gastar la tarifa.
 - La caché guarda hasta **500 MB en Wi-Fi** y **50 MB en datos móviles**; cuando se llena, descarta primero lo que hace más tiempo que no escuchas.
 - En **Configuración → Caché de episodios** puedes ver el espacio ocupado y liberarlo.
-- Las **descargas completas** siguen disponibles para viajes largos o para escuchar en modo avión sin haber reproducido antes el episodio.
+- Las **descargas completas** siguen disponibles para viajes largos o para escuchar en modo avión sin haber reproducido antes el episodio. Se gestionan desde **Listas → Descargas**.
 
 La caché vive en el almacenamiento interno de la app y solo contiene audio: no guarda credenciales ni URLs firmadas, porque la clave es el propio episodio.
 
