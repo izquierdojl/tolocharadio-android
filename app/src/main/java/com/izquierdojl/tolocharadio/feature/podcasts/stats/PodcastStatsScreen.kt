@@ -1,5 +1,4 @@
 package com.izquierdojl.tolocharadio.feature.podcasts.stats
-
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -18,6 +17,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import com.izquierdojl.tolocharadio.core.ui.components.EmptyState
 import com.izquierdojl.tolocharadio.core.ui.components.ErrorBanner
 import com.izquierdojl.tolocharadio.core.ui.components.SectionHeader
+import com.izquierdojl.tolocharadio.core.ui.theme.TolochaSpacing
 import com.izquierdojl.tolocharadio.feature.stats.blocks.HabitsHeatmap
 import com.izquierdojl.tolocharadio.feature.stats.blocks.RankingBars
 import com.izquierdojl.tolocharadio.feature.stats.blocks.RecentActivityList
@@ -55,7 +55,7 @@ internal fun PodcastStatsContent(
         SectionHeader(title = "Tus estadísticas de podcast", subtitle = "Solo tú puedes verlas.")
         when (state) {
             PodcastStatsUi.Loading ->
-                CircularProgressIndicator(modifier = Modifier.padding(32.dp))
+                CircularProgressIndicator(modifier = Modifier.padding(TolochaSpacing.xxl))
             PodcastStatsUi.Empty ->
                 EmptyState(
                     title = "Todavía no hay escucha de podcast. Reproduce un episodio y vuelve aquí.",

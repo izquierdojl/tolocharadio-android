@@ -1,5 +1,4 @@
 package com.izquierdojl.tolocharadio.feature.podcasts.lists
-
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Column
@@ -38,7 +37,6 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -50,6 +48,7 @@ import com.izquierdojl.tolocharadio.core.ui.components.PullToRefreshContent
 import com.izquierdojl.tolocharadio.core.ui.components.SectionHeader
 import com.izquierdojl.tolocharadio.core.ui.components.TolochaTestTags
 import com.izquierdojl.tolocharadio.core.ui.components.downloadUiState
+import com.izquierdojl.tolocharadio.core.ui.theme.TolochaSpacing
 import com.izquierdojl.tolocharadio.data.remote.dto.PodcastEpisode
 import com.izquierdojl.tolocharadio.data.remote.dto.PodcastList
 import com.izquierdojl.tolocharadio.data.remote.dto.PodcastSummary
@@ -127,12 +126,12 @@ fun PodcastListDetailScreen(
         )
         when (ui.status) {
             PodcastListDetailStatus.LOADING, PodcastListDetailStatus.GONE ->
-                CircularProgressIndicator(Modifier.padding(32.dp))
+                CircularProgressIndicator(Modifier.padding(TolochaSpacing.xxl))
             PodcastListDetailStatus.ERROR ->
                 Column {
                     Text(
                         ui.error.orEmpty(),
-                        modifier = Modifier.padding(16.dp),
+                        modifier = Modifier.padding(TolochaSpacing.large),
                         color = MaterialTheme.colorScheme.error,
                     )
                     TextButton(onClick = viewModel::load) { Text("Reintentar") }
@@ -150,7 +149,7 @@ fun PodcastListDetailScreen(
                         if (ui.offline) {
                             Text(
                                 "Sin conexión. Puede estar desactualizado.",
-                                modifier = Modifier.padding(horizontal = 16.dp),
+                                modifier = Modifier.padding(horizontal = TolochaSpacing.large),
                                 style = MaterialTheme.typography.bodySmall,
                             )
                         }
@@ -160,7 +159,7 @@ fun PodcastListDetailScreen(
                             TextButton(
                                 onClick = viewModel::play,
                                 enabled = !ui.offline,
-                                modifier = Modifier.padding(horizontal = 8.dp),
+                                modifier = Modifier.padding(horizontal = TolochaSpacing.small),
                             ) {
                                 Icon(Icons.Filled.PlayArrow, contentDescription = null)
                                 Text("Reproducir lista")
@@ -176,7 +175,7 @@ fun PodcastListDetailScreen(
                                             Icon(
                                                 Icons.Filled.DragHandle,
                                                 contentDescription = "Arrastrar para ordenar",
-                                                modifier = handle.padding(start = 8.dp),
+                                                modifier = handle.padding(start = TolochaSpacing.small),
                                             )
                                         }
                                         EpisodeRow(

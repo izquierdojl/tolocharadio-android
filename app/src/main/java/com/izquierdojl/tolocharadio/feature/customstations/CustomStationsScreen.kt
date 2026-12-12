@@ -1,5 +1,4 @@
 package com.izquierdojl.tolocharadio.feature.customstations
-
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -65,9 +64,11 @@ import com.izquierdojl.tolocharadio.core.ui.components.SectionHeader
 import com.izquierdojl.tolocharadio.core.ui.components.StationArtwork
 import com.izquierdojl.tolocharadio.core.ui.components.StationPlaybackBadge
 import com.izquierdojl.tolocharadio.core.ui.components.ViewModeToggle
+import com.izquierdojl.tolocharadio.core.ui.components.tolochaCardSurface
 import com.izquierdojl.tolocharadio.core.ui.playback.NowPlayingUi
 import com.izquierdojl.tolocharadio.core.ui.playback.StationPlaybackUiState
 import com.izquierdojl.tolocharadio.core.ui.theme.LocalTolochaColors
+import com.izquierdojl.tolocharadio.core.ui.theme.TolochaSpacing
 import com.izquierdojl.tolocharadio.data.remote.dto.StationDto
 import com.izquierdojl.tolocharadio.feature.ViewModeViewModel
 import com.izquierdojl.tolocharadio.feature.player.PlayerViewModel
@@ -156,8 +157,11 @@ private fun CustomStationForm(
     onUrlChange: (String) -> Unit,
     onSubmit: () -> Unit,
 ) {
-    Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Card(Modifier.fillMaxWidth().padding(horizontal = TolochaSpacing.large, vertical = TolochaSpacing.small)) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(TolochaSpacing.large),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             OutlinedTextField(
                 value = form.name,
                 onValueChange = onNameChange,
@@ -229,7 +233,7 @@ private fun CustomStationsContent(
                     Text(
                         "Mostrando caché sin conexión.",
                         style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                        modifier = Modifier.padding(horizontal = TolochaSpacing.large, vertical = TolochaSpacing.micro),
                     )
                 }
                 if (mode == ViewMode.GRID) {
@@ -272,7 +276,7 @@ private fun CustomStationsContent(
                     "Tus emisoras personalizadas usan el emblema de TolochaRadio al no disponer de imagen propia.",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                    modifier = Modifier.padding(horizontal = TolochaSpacing.large, vertical = TolochaSpacing.micro),
                 )
             }
     }
@@ -287,13 +291,17 @@ private fun CustomStationRow(
     onDelete: () -> Unit,
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
+        modifier =
+            Modifier.fillMaxWidth()
+                .padding(horizontal = TolochaSpacing.large, vertical = TolochaSpacing.micro)
+                .tolochaCardSurface()
+                .padding(horizontal = TolochaSpacing.small, vertical = TolochaSpacing.micro),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         StationArtwork(station, Modifier.size(48.dp), isCustom = true)
         Spacer(Modifier.width(8.dp))
         Column(
-            modifier = Modifier.weight(1f).clickable(onClick = onPlay).padding(vertical = 4.dp),
+            modifier = Modifier.weight(1f).clickable(onClick = onPlay).padding(vertical = TolochaSpacing.micro),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -307,7 +315,7 @@ private fun CustomStationRow(
                     StationPlaybackBadge(
                         state = playback,
                         compact = true,
-                        modifier = Modifier.padding(start = 4.dp),
+                        modifier = Modifier.padding(start = TolochaSpacing.micro),
                     )
                 }
             }
@@ -387,10 +395,16 @@ private fun CustomStationGridCard(
             if (playback != StationPlaybackUiState.Inactive) {
                 StationPlaybackBadge(
                     state = playback,
-                    modifier = Modifier.align(Alignment.TopStart).padding(8.dp),
+                    modifier = Modifier.align(Alignment.TopStart).padding(TolochaSpacing.small),
                 )
             }
-            IconButton(onClick = onPlay, modifier = Modifier.align(Alignment.BottomStart).padding(4.dp).size(48.dp)) {
+            IconButton(
+                onClick = onPlay,
+                modifier =
+                    Modifier.align(Alignment.BottomStart)
+                        .padding(TolochaSpacing.micro)
+                        .size(48.dp),
+            ) {
                 Icon(
                     when (playback) {
                         StationPlaybackUiState.Playing -> Icons.Filled.Pause
@@ -410,14 +424,14 @@ private fun CustomStationGridCard(
             IconButton(
                 onClick = onDelete,
                 enabled = !isDeleting,
-                modifier = Modifier.align(Alignment.BottomEnd).padding(4.dp).size(36.dp),
+                modifier = Modifier.align(Alignment.BottomEnd).padding(TolochaSpacing.micro).size(36.dp),
             ) {
                 val tint =
                     if (isDeleting) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.onSurfaceVariant
                 Icon(Icons.Filled.Delete, contentDescription = "Eliminar ${station.name}", tint = tint)
             }
         }
-        Column(Modifier.padding(12.dp)) {
+        Column(Modifier.padding(TolochaSpacing.medium)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     station.name.ifBlank { "Emisora sin nombre" },
@@ -430,7 +444,7 @@ private fun CustomStationGridCard(
                     StationPlaybackBadge(
                         state = playback,
                         compact = true,
-                        modifier = Modifier.padding(start = 4.dp),
+                        modifier = Modifier.padding(start = TolochaSpacing.micro),
                     )
                 }
             }

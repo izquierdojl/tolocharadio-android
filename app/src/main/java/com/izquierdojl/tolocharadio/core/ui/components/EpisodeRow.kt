@@ -1,6 +1,7 @@
 package com.izquierdojl.tolocharadio.core.ui.components
 
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,6 +16,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,12 +26,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import com.izquierdojl.tolocharadio.core.ui.theme.LocalTolochaColors
 import com.izquierdojl.tolocharadio.data.remote.dto.PodcastEpisode
 import com.izquierdojl.tolocharadio.data.remote.dto.PodcastSummary
 import java.text.SimpleDateFormat
@@ -102,9 +106,11 @@ fun EpisodeRow(
     var showActions by remember { mutableStateOf(false) }
     val haptics = LocalHapticFeedback.current
 
+    val colors = LocalTolochaColors.current
     ListItem(
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         modifier =
-            modifier.combinedClickable(
+            modifier.tolochaCardSurface().combinedClickable(
                 onClick = onOpenDetail,
                 onLongClickLabel = "Más acciones",
                 onLongClick = {
@@ -113,7 +119,12 @@ fun EpisodeRow(
                 },
             ),
         headlineContent = {
-            Text(episode.title, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(
+                episode.title,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.titleSmall,
+            )
         },
         supportingContent = {
             Column {
@@ -160,8 +171,12 @@ fun EpisodeRow(
             AsyncImage(
                 model = episode.imageUrl ?: podcast?.imageUrl,
                 contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.size(56.dp).clip(MaterialTheme.shapes.small),
+                contentScale = ContentScale.Fit,
+                modifier =
+                    Modifier
+                        .size(56.dp)
+                        .clip(MaterialTheme.shapes.small)
+                        .background(colors.cardPlaceholder),
             )
         },
         trailingContent = {

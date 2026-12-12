@@ -1,5 +1,4 @@
 package com.izquierdojl.tolocharadio.feature.settings
-
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -52,6 +51,7 @@ import com.izquierdojl.tolocharadio.core.ui.navigation.ContentMode
 import com.izquierdojl.tolocharadio.core.ui.navigation.PodcastStartScreen
 import com.izquierdojl.tolocharadio.core.ui.navigation.StartScreen
 import com.izquierdojl.tolocharadio.core.ui.theme.ThemeMode
+import com.izquierdojl.tolocharadio.core.ui.theme.TolochaSpacing
 import com.izquierdojl.tolocharadio.domain.playback.BufferProfile
 import com.izquierdojl.tolocharadio.domain.playback.HeadsetControlSettings
 import com.izquierdojl.tolocharadio.domain.podcasts.DownloadRetention
@@ -76,7 +76,7 @@ fun SettingsScreen(
     }
 
     Column(Modifier.fillMaxSize()) {
-        SectionHeader(title = "Configuración")
+        SectionHeader(title = "Configuración", subtitle = "Ajusta la app a tu manera.")
         SettingsContent(
             ui = ui,
             actions =
@@ -152,9 +152,14 @@ internal fun SettingsContent(
             modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp),
+                .padding(horizontal = TolochaSpacing.large),
     ) {
         Text("Tema", style = MaterialTheme.typography.titleSmall)
+        Text(
+            "Elige cómo se ve la app.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
         Spacer(Modifier.height(4.dp))
         SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
             ThemeMode.entries.forEachIndexed { index, mode ->
@@ -360,6 +365,11 @@ internal fun DownloadSettingsSection(
     var expanded by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth()) {
         Text("Descargas", style = MaterialTheme.typography.titleSmall)
+        Text(
+            "Tus episodios descargados y cuánto ocupan.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
         Spacer(Modifier.height(4.dp))
         Box {
             Row(
@@ -367,7 +377,7 @@ internal fun DownloadSettingsSection(
                     Modifier
                         .fillMaxWidth()
                         .clickable { expanded = true }
-                        .padding(vertical = 8.dp),
+                        .padding(vertical = TolochaSpacing.small),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f)) {
@@ -461,6 +471,11 @@ internal fun PlaybackSettingsSection(
 
     Column(Modifier.fillMaxWidth()) {
         Text("Reproducción", style = MaterialTheme.typography.titleSmall)
+        Text(
+            "Ajustes de sonido y reanudación.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
         Spacer(Modifier.height(4.dp))
         Row(
             modifier =
@@ -477,7 +492,7 @@ internal fun PlaybackSettingsSection(
                     .semantics {
                         stateDescription = if (bufferExpanded) "Expandido" else "Plegado"
                     }
-                    .padding(vertical = 8.dp),
+                    .padding(vertical = TolochaSpacing.small),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
@@ -507,14 +522,14 @@ internal fun PlaybackSettingsSection(
                                 contentDescription = "${profile.label()}. ${profile.description()}"
                             }
                             .clickable { onBufferProfileChange(profile) }
-                            .padding(vertical = 6.dp),
+                            .padding(vertical = TolochaSpacing.small),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     RadioButton(
                         selected = bufferProfile == profile,
                         onClick = { onBufferProfileChange(profile) },
                     )
-                    Column(Modifier.padding(start = 8.dp)) {
+                    Column(Modifier.padding(start = TolochaSpacing.small)) {
                         Text(profile.label(), style = MaterialTheme.typography.bodyLarge)
                         Text(profile.description(), style = MaterialTheme.typography.bodySmall)
                     }
@@ -528,7 +543,7 @@ internal fun PlaybackSettingsSection(
                 Modifier
                     .fillMaxWidth()
                     .semantics { contentDescription = "Reanudar al recuperar conexión" }
-                    .padding(vertical = 6.dp),
+                    .padding(vertical = TolochaSpacing.small),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
@@ -569,6 +584,11 @@ internal fun HeadsetControlsSection(
                 .testTag(TolochaTestTags.HEADSET_CONTROLS),
     ) {
         Text("Controles de auriculares", style = MaterialTheme.typography.titleSmall)
+        Text(
+            "Qué pasa cuando usas tus auriculares.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
         Spacer(Modifier.height(4.dp))
         HeadsetSkipSelector(
             label = "Saltar atrás",
@@ -589,7 +609,7 @@ internal fun HeadsetControlsSection(
                 Modifier
                     .fillMaxWidth()
                     .semantics { contentDescription = "Usar gestos de salto en el auricular" }
-                    .padding(vertical = 6.dp),
+                    .padding(vertical = TolochaSpacing.small),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
@@ -639,7 +659,7 @@ private fun HeadsetSkipSelector(
                     .fillMaxWidth()
                     .clickable { expanded = true }
                     .semantics { contentDescription = "$label: $seconds segundos" }
-                    .padding(vertical = 8.dp),
+                    .padding(vertical = TolochaSpacing.small),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
@@ -681,6 +701,6 @@ internal fun SettingsActionRow(
                 .fillMaxWidth()
                 .semantics { contentDescription = description }
                 .clickable(onClick = onClick)
-                .padding(vertical = 12.dp),
+                .padding(vertical = TolochaSpacing.medium),
     )
 }

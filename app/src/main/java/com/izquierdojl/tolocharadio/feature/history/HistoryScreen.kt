@@ -1,5 +1,4 @@
 package com.izquierdojl.tolocharadio.feature.history
-
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -66,9 +65,11 @@ import com.izquierdojl.tolocharadio.core.ui.components.StationArtwork
 import com.izquierdojl.tolocharadio.core.ui.components.StationPlaybackBadge
 import com.izquierdojl.tolocharadio.core.ui.components.TagChip
 import com.izquierdojl.tolocharadio.core.ui.components.ViewModeToggle
+import com.izquierdojl.tolocharadio.core.ui.components.tolochaCardSurface
 import com.izquierdojl.tolocharadio.core.ui.playback.NowPlayingUi
 import com.izquierdojl.tolocharadio.core.ui.playback.StationPlaybackUiState
 import com.izquierdojl.tolocharadio.core.ui.theme.LocalTolochaColors
+import com.izquierdojl.tolocharadio.core.ui.theme.TolochaSpacing
 import com.izquierdojl.tolocharadio.data.remote.dto.HistoryEntryDto
 import com.izquierdojl.tolocharadio.feature.ViewModeViewModel
 import com.izquierdojl.tolocharadio.feature.favorites.relativeTime
@@ -254,7 +255,7 @@ private fun HistoryList(
             if (items.isNotEmpty()) {
                 TextButton(
                     onClick = callbacks.onClearAll,
-                    modifier = Modifier.padding(end = 16.dp),
+                    modifier = Modifier.padding(end = TolochaSpacing.large),
                 ) {
                     Icon(
                         Icons.Filled.Delete,
@@ -271,7 +272,7 @@ private fun HistoryList(
             Text(
                 "Mostrando caché sin conexión.",
                 style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                modifier = Modifier.padding(horizontal = TolochaSpacing.large, vertical = TolochaSpacing.micro),
             )
         }
 
@@ -322,13 +323,17 @@ private fun HistoryRow(
     onRemove: () -> Unit,
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
+        modifier =
+            Modifier.fillMaxWidth()
+                .padding(horizontal = TolochaSpacing.large, vertical = TolochaSpacing.micro)
+                .tolochaCardSurface()
+                .padding(horizontal = TolochaSpacing.small, vertical = TolochaSpacing.micro),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         StationArtwork(entry.station, Modifier.size(48.dp))
         Spacer(Modifier.width(8.dp))
         Column(
-            modifier = Modifier.weight(1f).clickable(onClick = onOpen).padding(vertical = 4.dp),
+            modifier = Modifier.weight(1f).clickable(onClick = onOpen).padding(vertical = TolochaSpacing.micro),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -342,7 +347,7 @@ private fun HistoryRow(
                     StationPlaybackBadge(
                         state = playback,
                         compact = true,
-                        modifier = Modifier.padding(start = 4.dp),
+                        modifier = Modifier.padding(start = TolochaSpacing.micro),
                     )
                 }
             }
@@ -433,10 +438,16 @@ private fun HistoryGridCard(
             if (playback != StationPlaybackUiState.Inactive) {
                 StationPlaybackBadge(
                     state = playback,
-                    modifier = Modifier.align(Alignment.TopStart).padding(8.dp),
+                    modifier = Modifier.align(Alignment.TopStart).padding(TolochaSpacing.small),
                 )
             }
-            IconButton(onClick = onPlay, modifier = Modifier.align(Alignment.BottomStart).padding(4.dp).size(48.dp)) {
+            IconButton(
+                onClick = onPlay,
+                modifier =
+                    Modifier.align(Alignment.BottomStart)
+                        .padding(TolochaSpacing.micro)
+                        .size(48.dp),
+            ) {
                 Icon(
                     when (playback) {
                         StationPlaybackUiState.Playing -> Icons.Filled.Pause
@@ -456,14 +467,14 @@ private fun HistoryGridCard(
             IconButton(
                 onClick = onRemove,
                 enabled = !isDeleting,
-                modifier = Modifier.align(Alignment.BottomEnd).padding(4.dp).size(36.dp),
+                modifier = Modifier.align(Alignment.BottomEnd).padding(TolochaSpacing.micro).size(36.dp),
             ) {
                 val tint =
                     if (isDeleting) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.onSurfaceVariant
                 Icon(Icons.Filled.Delete, contentDescription = "Eliminar del historial", tint = tint)
             }
         }
-        Column(Modifier.padding(12.dp)) {
+        Column(Modifier.padding(TolochaSpacing.medium)) {
             Text(
                 entry.station.name.ifBlank { "Emisora sin nombre" },
                 maxLines = 1,

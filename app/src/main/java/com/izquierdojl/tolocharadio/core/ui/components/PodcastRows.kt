@@ -1,6 +1,7 @@
 package com.izquierdojl.tolocharadio.core.ui.components
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,6 +20,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -26,11 +28,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import com.izquierdojl.tolocharadio.core.ui.theme.LocalTolochaColors
 import com.izquierdojl.tolocharadio.data.remote.dto.PodcastSearchResult
 import com.izquierdojl.tolocharadio.data.remote.dto.PodcastSummary
 
@@ -55,9 +59,18 @@ fun PodcastSearchRow(
     modifier: Modifier = Modifier,
     position: Int? = null,
 ) {
+    val colors = LocalTolochaColors.current
     ListItem(
-        modifier = modifier,
-        headlineContent = { Text(result.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        modifier = modifier.tolochaCardSurface(),
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        headlineContent = {
+            Text(
+                result.title,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.titleSmall,
+            )
+        },
         supportingContent = {
             Column {
                 Text(
@@ -83,11 +96,12 @@ fun PodcastSearchRow(
                 AsyncImage(
                     model = result.imageUrl,
                     contentDescription = null,
-                    contentScale = ContentScale.Crop,
+                    contentScale = ContentScale.Fit,
                     modifier =
                         Modifier
                             .size(56.dp)
-                            .clip(MaterialTheme.shapes.small),
+                            .clip(MaterialTheme.shapes.small)
+                            .background(colors.cardPlaceholder),
                 )
             }
         },
@@ -109,9 +123,18 @@ fun PodcastRow(
     modifier: Modifier = Modifier,
     dragHandle: Modifier? = null,
 ) {
+    val colors = LocalTolochaColors.current
     ListItem(
-        modifier = modifier.clickable(onClick = onOpen),
-        headlineContent = { Text(summary.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        modifier = modifier.tolochaCardSurface().clickable(onClick = onOpen),
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        headlineContent = {
+            Text(
+                summary.title,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.titleSmall,
+            )
+        },
         supportingContent = {
             Text(
                 listOfNotNull(
@@ -136,11 +159,12 @@ fun PodcastRow(
                 AsyncImage(
                     model = summary.imageUrl,
                     contentDescription = null,
-                    contentScale = ContentScale.Crop,
+                    contentScale = ContentScale.Fit,
                     modifier =
                         Modifier
                             .size(56.dp)
-                            .clip(MaterialTheme.shapes.small),
+                            .clip(MaterialTheme.shapes.small)
+                            .background(colors.cardPlaceholder),
                 )
             }
         },
@@ -169,15 +193,13 @@ fun PodcastCard(
     modifier: Modifier = Modifier,
     onUnsubscribe: (() -> Unit)? = null,
 ) {
+    val colors = LocalTolochaColors.current
     Card(
         onClick = onOpen,
         modifier = modifier.fillMaxWidth().testTag(TolochaTestTags.PODCAST_CARD),
         shape = RoundedCornerShape(16.dp),
-        colors =
-            CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainer,
-            ),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        colors = CardDefaults.cardColors(containerColor = colors.cardContainer),
+        border = BorderStroke(1.dp, colors.cardBorder),
     ) {
         Column {
             Box(
@@ -216,10 +238,7 @@ fun PodcastCard(
                         modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
                         horizontalArrangement = Arrangement.End,
                     ) {
-                        IconButton(
-                            onClick = onUnsubscribe,
-                            modifier = Modifier.size(40.dp),
-                        ) {
+                        IconButton(onClick = onUnsubscribe) {
                             Icon(
                                 Icons.Filled.Delete,
                                 contentDescription = "Cancelar suscripción",

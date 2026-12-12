@@ -1,5 +1,4 @@
 package com.izquierdojl.tolocharadio.feature.podcasts.home
-
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -47,6 +46,7 @@ import com.izquierdojl.tolocharadio.core.ui.components.SectionHeader
 import com.izquierdojl.tolocharadio.core.ui.components.TolochaTestTags
 import com.izquierdojl.tolocharadio.core.ui.components.ViewModeToggle
 import com.izquierdojl.tolocharadio.core.ui.components.downloadUiState
+import com.izquierdojl.tolocharadio.core.ui.theme.TolochaSpacing
 import com.izquierdojl.tolocharadio.data.local.podcasts.DownloadRecord
 import com.izquierdojl.tolocharadio.data.remote.dto.PodcastEpisode
 import com.izquierdojl.tolocharadio.data.remote.dto.PodcastSummary
@@ -163,7 +163,7 @@ fun PodcastHomeScreen(
         )
         when (val state = ui) {
             is PodcastHomeUi.Loading ->
-                CircularProgressIndicator(modifier = Modifier.padding(32.dp))
+                CircularProgressIndicator(modifier = Modifier.padding(TolochaSpacing.xxl))
             is PodcastHomeUi.Empty ->
                 EmptyState(
                     title = "Aún no sigues ningún podcast",
@@ -172,7 +172,7 @@ fun PodcastHomeScreen(
                 )
             is PodcastHomeUi.Error ->
                 Column {
-                    Text(state.message, modifier = Modifier.padding(16.dp))
+                    Text(state.message, modifier = Modifier.padding(TolochaSpacing.large))
                     TextButton(onClick = viewModel::refresh) {
                         Text("Reintentar")
                     }
@@ -288,7 +288,7 @@ private fun HomeList(
         item {
             TextButton(
                 onClick = actions.onQueueScreen,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                modifier = Modifier.padding(horizontal = TolochaSpacing.large, vertical = TolochaSpacing.small),
             ) {
                 Text("Cola (${sections.queueCount}/${sections.queueLimit})")
             }
@@ -344,7 +344,7 @@ private fun HomeGrid(
         item(span = { GridItemSpan(maxLineSpan) }) {
             TextButton(
                 onClick = actions.onQueueScreen,
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
+                modifier = Modifier.padding(horizontal = TolochaSpacing.small, vertical = TolochaSpacing.small),
             ) {
                 Text("Cola (${sections.queueCount}/${sections.queueLimit})")
             }
@@ -359,7 +359,7 @@ private fun HomeSectionTitle(
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
 ) {
-    Row(Modifier.padding(horizontal = 8.dp, vertical = 8.dp)) {
+    Row(Modifier.padding(horizontal = TolochaSpacing.small, vertical = TolochaSpacing.small)) {
         Text(title, style = MaterialTheme.typography.titleSmall)
         Spacer(Modifier.weight(1f))
         if (actionLabel != null && onAction != null) {
@@ -382,7 +382,7 @@ private fun LazyListScope.homeEpisodeSection(
         Text(
             title,
             style = MaterialTheme.typography.titleSmall,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            modifier = Modifier.padding(horizontal = TolochaSpacing.large, vertical = TolochaSpacing.small),
         )
     }
     items(episodes, key = { "$keyPrefix-${it.id}" }) { episode ->
@@ -421,7 +421,7 @@ private fun LazyGridScope.homeEpisodeGrid(
         Text(
             title,
             style = MaterialTheme.typography.titleSmall,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
+            modifier = Modifier.padding(horizontal = TolochaSpacing.small, vertical = TolochaSpacing.small),
         )
     }
     gridItems(episodes, key = { "$keyPrefix-${it.id}" }) { episode ->

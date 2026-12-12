@@ -152,9 +152,27 @@ val TolochaShapes =
         extraLarge = androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
     )
 
-/** Jerarquía web con fuente del sistema (clarificación B): título semibold, meta pequeña, chip UPPER. */
+/**
+ * Jerarquía web con fuente del sistema (clarificación B): título semibold, meta pequeña,
+ * chip UPPER. Escala completa de los estilos en uso (spec 0068, D1): los que antes caían a
+ * los valores genéricos de la librería quedan fijados con la misma voz.
+ */
 val TolochaTypography =
     Typography(
+        headlineMedium =
+            TextStyle(
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 28.sp,
+                lineHeight = 36.sp,
+                letterSpacing = (-0.02).sp,
+            ),
+        headlineSmall =
+            TextStyle(
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 24.sp,
+                lineHeight = 32.sp,
+                letterSpacing = (-0.01).sp,
+            ),
         titleLarge =
             TextStyle(
                 fontWeight = FontWeight.SemiBold,
@@ -174,11 +192,37 @@ val TolochaTypography =
                 fontSize = 14.sp,
                 lineHeight = 20.sp,
             ),
+        bodyLarge =
+            TextStyle(
+                fontWeight = FontWeight.Normal,
+                fontSize = 16.sp,
+                lineHeight = 24.sp,
+            ),
+        bodyMedium =
+            TextStyle(
+                fontWeight = FontWeight.Normal,
+                fontSize = 14.sp,
+                lineHeight = 20.sp,
+            ),
         bodySmall =
             TextStyle(
                 fontWeight = FontWeight.Normal,
                 fontSize = 12.sp,
                 lineHeight = 16.sp,
+            ),
+        labelLarge =
+            TextStyle(
+                fontWeight = FontWeight.Medium,
+                fontSize = 14.sp,
+                lineHeight = 20.sp,
+                letterSpacing = 0.1.sp,
+            ),
+        labelMedium =
+            TextStyle(
+                fontWeight = FontWeight.Medium,
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
+                letterSpacing = 0.5.sp,
             ),
         // Chips web: 10px uppercase, tracking amplio.
         labelSmall =

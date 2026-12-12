@@ -1,6 +1,13 @@
 package com.izquierdojl.tolocharadio.feature.podcasts.player
 
 import androidx.activity.ComponentActivity
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -8,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Redo
 import androidx.compose.material.icons.automirrored.filled.Undo
@@ -20,10 +28,16 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -43,11 +57,19 @@ import coil.compose.AsyncImage
 import com.izquierdojl.tolocharadio.R
 import com.izquierdojl.tolocharadio.core.ui.components.NowPlayingContainer
 import com.izquierdojl.tolocharadio.core.ui.components.TolochaTestTags
+import com.izquierdojl.tolocharadio.core.ui.components.pressScale
+import com.izquierdojl.tolocharadio.core.ui.components.rememberReducedMotion
+import com.izquierdojl.tolocharadio.core.ui.components.rememberSeekHaptic
+import com.izquierdojl.tolocharadio.core.ui.theme.LocalTolochaColors
 import com.izquierdojl.tolocharadio.core.ui.theme.TolochaTheme
 import com.izquierdojl.tolocharadio.data.remote.dto.PodcastEpisode
 import com.izquierdojl.tolocharadio.domain.podcasts.remainingMs
 import com.izquierdojl.tolocharadio.feature.podcasts.EpisodePlayerUi
 import com.izquierdojl.tolocharadio.feature.podcasts.EpisodePlayerViewModel
+import kotlinx.coroutines.delay
+
+/** Cuánto permanece visible el indicador efímero de salto (spec 0068, FR-024). */
+private const val SKIP_HINT_VISIBLE_MS = 800L
 
 /**
  * Mini-player de episodio (spec 0062): con imagen, una barra compacta de
@@ -97,6 +119,16 @@ internal fun EpisodeMiniPlayerContent(
     // La barra de progreso comparte los mismos extremos que los tiempos.
     val timeStart = if (hasImage) 72.dp else 8.dp
     val timeEnd = 64.dp
+    // Indicador efímero de salto (spec 0068, FR-024): solo UI, no captura clics.
+    var skipHint by remember { mutableStateOf<String?>(null) }
+    var skipHintKey by remember { mutableIntStateOf(0) }
+    LaunchedEffect(skipHintKey) {
+        if (skipHintKey > 0) {
+            delay(SKIP_HINT_VISIBLE_MS)
+            skipHint = null
+        }
+    }
+    val cardColors = LocalTolochaColors.current
     NowPlayingContainer(onClick = onOpenFullPlayer) {
         Column {
             if (!hasImage) {
@@ -126,13 +158,14 @@ internal fun EpisodeMiniPlayerContent(
                     AsyncImage(
                         model = imageUrl,
                         contentDescription = imageDescription,
-                        contentScale = ContentScale.Crop,
+                        contentScale = ContentScale.Fit,
                         modifier =
                             Modifier
                                 .align(Alignment.CenterStart)
                                 .padding(start = 8.dp, bottom = 1.dp)
                                 .size(56.dp)
-                                .clip(MaterialTheme.shapes.small),
+                                .clip(MaterialTheme.shapes.small)
+                                .background(cardColors.cardPlaceholder),
                         error = painterResource(R.drawable.sierra_emblem),
                         fallback = painterResource(R.drawable.sierra_emblem),
                     )
@@ -140,8 +173,16 @@ internal fun EpisodeMiniPlayerContent(
                 MiniControlsRow(
                     ui = ui,
                     onToggle = onToggle,
-                    onSkipBack = onSkipBack,
-                    onSkipForward = onSkipForward,
+                    onSkipBack = {
+                        skipHint = "−${ui.skipBackSeconds} s"
+                        skipHintKey++
+                        onSkipBack()
+                    },
+                    onSkipForward = {
+                        skipHint = "+${ui.skipForwardSeconds} s"
+                        skipHintKey++
+                        onSkipForward()
+                    },
                     onStop = onStop,
                     modifier = Modifier.matchParentSize().padding(bottom = 1.dp).padding(horizontal = 8.dp),
                 )
@@ -188,6 +229,27 @@ internal fun EpisodeMiniPlayerContent(
                                 .height(3.dp),
                     )
                 }
+                Box(Modifier.align(Alignment.Center)) {
+                    AnimatedContent(
+                        targetState = skipHint,
+                        transitionSpec = { (fadeIn() + scaleIn()) togetherWith fadeOut() },
+                        label = "episode-mini-skip-hint",
+                    ) { hint ->
+                        if (hint != null) {
+                            Surface(
+                                shape = CircleShape,
+                                color = MaterialTheme.colorScheme.secondaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                            ) {
+                                Text(
+                                    hint,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                    style = MaterialTheme.typography.labelMedium,
+                                )
+                            }
+                        }
+                    }
+                }
             }
         }
     }
@@ -202,12 +264,22 @@ private fun MiniControlsRow(
     onStop: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val haptic = rememberSeekHaptic()
+    val reducedMotion = rememberReducedMotion()
     Box(modifier) {
         Row(
             modifier = Modifier.align(Alignment.Center),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton(onClick = onSkipBack, modifier = Modifier.size(48.dp)) {
+            val backInteraction = remember { MutableInteractionSource() }
+            IconButton(
+                onClick = {
+                    haptic()
+                    onSkipBack()
+                },
+                modifier = Modifier.size(48.dp).pressScale(backInteraction, reducedMotion),
+                interactionSource = backInteraction,
+            ) {
                 Icon(
                     Icons.AutoMirrored.Filled.Undo,
                     contentDescription =
@@ -215,22 +287,41 @@ private fun MiniControlsRow(
                     modifier = Modifier.size(24.dp),
                 )
             }
+            val playInteraction = remember { MutableInteractionSource() }
             FilledIconButton(
-                onClick = onToggle,
-                modifier = Modifier.size(56.dp),
+                onClick = {
+                    haptic()
+                    onToggle()
+                },
+                modifier = Modifier.size(56.dp).pressScale(playInteraction, reducedMotion),
+                interactionSource = playInteraction,
                 colors =
                     IconButtonDefaults.filledIconButtonColors(
                         containerColor = MaterialTheme.colorScheme.primary,
                         contentColor = MaterialTheme.colorScheme.onPrimary,
                     ),
             ) {
-                Icon(
-                    if (ui.playing) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                    contentDescription = if (ui.playing) "Pausar" else "Reproducir",
-                    modifier = Modifier.size(30.dp),
-                )
+                AnimatedContent(
+                    targetState = ui.playing,
+                    transitionSpec = { (fadeIn() + scaleIn()) togetherWith fadeOut() },
+                    label = "episode-mini-play-icon",
+                ) { playing ->
+                    Icon(
+                        if (playing) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                        contentDescription = if (playing) "Pausar" else "Reproducir",
+                        modifier = Modifier.size(30.dp),
+                    )
+                }
             }
-            IconButton(onClick = onSkipForward, modifier = Modifier.size(48.dp)) {
+            val forwardInteraction = remember { MutableInteractionSource() }
+            IconButton(
+                onClick = {
+                    haptic()
+                    onSkipForward()
+                },
+                modifier = Modifier.size(48.dp).pressScale(forwardInteraction, reducedMotion),
+                interactionSource = forwardInteraction,
+            ) {
                 Icon(
                     Icons.AutoMirrored.Filled.Redo,
                     contentDescription =

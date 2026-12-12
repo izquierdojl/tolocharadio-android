@@ -1,5 +1,4 @@
 package com.izquierdojl.tolocharadio.feature.favorites
-
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -54,7 +53,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -78,8 +76,10 @@ import com.izquierdojl.tolocharadio.core.ui.components.StationCard
 import com.izquierdojl.tolocharadio.core.ui.components.StationPlaybackBadge
 import com.izquierdojl.tolocharadio.core.ui.components.TagChip
 import com.izquierdojl.tolocharadio.core.ui.components.ViewModeToggle
+import com.izquierdojl.tolocharadio.core.ui.components.tolochaCardSurface
 import com.izquierdojl.tolocharadio.core.ui.playback.NowPlayingUi
 import com.izquierdojl.tolocharadio.core.ui.playback.StationPlaybackUiState
+import com.izquierdojl.tolocharadio.core.ui.theme.TolochaSpacing
 import com.izquierdojl.tolocharadio.data.remote.dto.FavoriteDto
 import com.izquierdojl.tolocharadio.feature.ViewModeViewModel
 import com.izquierdojl.tolocharadio.feature.player.PlayerViewModel
@@ -243,7 +243,7 @@ fun FavoritesScreenContent(
     nowPlaying: NowPlayingUi = NowPlayingUi(),
 ) {
     when (state) {
-        FavoritesUiState.Loading -> CircularProgressIndicator(Modifier.padding(32.dp))
+        FavoritesUiState.Loading -> CircularProgressIndicator(Modifier.padding(TolochaSpacing.xxl))
         FavoritesUiState.Empty ->
             EmptyState(
                 title = "Aún no tienes favoritas",
@@ -284,7 +284,7 @@ private fun FavoritesGrid(
         Text(
             "Mostrando caché sin conexión.",
             style = MaterialTheme.typography.bodySmall,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+            modifier = Modifier.padding(horizontal = TolochaSpacing.large, vertical = TolochaSpacing.micro),
         )
     }
     LazyVerticalGrid(
@@ -317,7 +317,7 @@ private fun FavoritesList(
         Text(
             "Mostrando caché sin conexión.",
             style = MaterialTheme.typography.bodySmall,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+            modifier = Modifier.padding(horizontal = TolochaSpacing.large, vertical = TolochaSpacing.micro),
         )
     }
     if (s.savingOrder) {
@@ -381,7 +381,7 @@ private fun FavoritesList(
             "Arrastra el asa para reordenar. El corazón quita la favorita (puedes deshacer).",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.padding(TolochaSpacing.large),
         )
     }
 }
@@ -398,14 +398,21 @@ private fun FavoriteRow(
     val rowModifier =
         modifier
             .fillMaxWidth()
-            .padding(horizontal = 8.dp, vertical = 4.dp)
+            .padding(horizontal = TolochaSpacing.large, vertical = TolochaSpacing.micro)
             .zIndex(if (state.isDragging) 1f else 0f)
             .graphicsLayer {
                 val scale = if (state.isDragging) DRAG_LIFT_SCALE else 1f
                 scaleX = scale
                 scaleY = scale
             }.shadow(lift, shape)
-            .background(if (state.isDragging) MaterialTheme.colorScheme.surface else Color.Transparent, shape)
+            .then(
+                if (state.isDragging) {
+                    Modifier.background(MaterialTheme.colorScheme.surface, shape)
+                } else {
+                    Modifier.tolochaCardSurface(shape)
+                },
+            )
+            .padding(horizontal = TolochaSpacing.small)
     Row(
         modifier = rowModifier,
         verticalAlignment = Alignment.CenterVertically,
@@ -415,13 +422,13 @@ private fun FavoriteRow(
                 Icons.Filled.DragHandle,
                 contentDescription = "Reordenar",
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = dragModifier.padding(8.dp),
+                modifier = dragModifier.padding(TolochaSpacing.small),
             )
         }
         StationArtwork(state.fav.station, Modifier.size(48.dp))
         Spacer(Modifier.width(8.dp))
         Column(
-            modifier = Modifier.weight(1f).clickable(onClick = actions.onOpen).padding(vertical = 4.dp),
+            modifier = Modifier.weight(1f).clickable(onClick = actions.onOpen).padding(vertical = TolochaSpacing.micro),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -435,7 +442,7 @@ private fun FavoriteRow(
                     StationPlaybackBadge(
                         state = state.playback,
                         compact = true,
-                        modifier = Modifier.padding(start = 4.dp),
+                        modifier = Modifier.padding(start = TolochaSpacing.micro),
                     )
                 }
             }

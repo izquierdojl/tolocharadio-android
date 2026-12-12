@@ -1,7 +1,6 @@
 package com.izquierdojl.tolocharadio.core.ui.components
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
@@ -17,22 +16,10 @@ import com.izquierdojl.tolocharadio.core.ui.theme.MountainLight
 /**
  * Franja decorativa de silueta de montañas (paridad con `MountainWall`
  * de `AppShell.tsx` web), tintada con el color de montaña del tema.
+ *
+ * Recibe el tema ya resuelto por la app ([darkTheme]): la sobrecarga anterior leía el
+ * tema del sistema y podía discordar del modo elegido en Ajustes (spec 0068, D9).
  */
-@Composable
-fun MountainWall(modifier: Modifier = Modifier) {
-    Image(
-        painter = painterResource(R.drawable.mountain_wall),
-        contentDescription = null,
-        modifier = modifier.fillMaxWidth().height(48.dp),
-        contentScale = ContentScale.FillBounds,
-        colorFilter =
-            ColorFilter.tint(
-                if (isSystemInDarkTheme()) MountainDark else MountainLight,
-            ),
-    )
-}
-
-/** Overload que respeta el modo resuelto (no solo el sistema). */
 @Composable
 fun MountainWall(
     darkTheme: Boolean,

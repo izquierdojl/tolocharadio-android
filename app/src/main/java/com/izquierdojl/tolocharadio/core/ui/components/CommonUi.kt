@@ -1,9 +1,16 @@
 package com.izquierdojl.tolocharadio.core.ui.components
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,7 +29,6 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Radio
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -33,16 +39,19 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -68,13 +77,19 @@ private const val CARD_SCRIM_COLOR = 0xCC08100B
 /** Nº máximo de etiquetas visibles en [StationCard] (paridad con `StationCard` web). */
 private const val MAX_VISIBLE_TAGS = 3
 
-/** Estado vacío con mensaje y acción (paridad con `EmptyState` web, tono muted). */
+/**
+ * Estado vacío con mensaje y acción (paridad con `EmptyState` web, tono muted).
+ *
+ * Patrón único de estados (spec 0068, FR-007): emblema, título breve, descripción
+ * opcional de una o dos frases y acción cuando existe.
+ */
 @Composable
 fun EmptyState(
     title: String,
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
+    description: String? = null,
 ) {
     Column(
         modifier =
@@ -95,6 +110,14 @@ fun EmptyState(
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        if (!description.isNullOrBlank()) {
+            Spacer(Modifier.height(4.dp))
+            Text(
+                description,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         if (actionLabel != null && onAction != null) {
             Spacer(Modifier.height(12.dp))
             OutlinedButton(onClick = onAction) { Text(actionLabel) }
@@ -110,44 +133,84 @@ fun ErrorBanner(
     modifier: Modifier = Modifier,
     retryLabel: String = "Reintentar",
 ) {
-    Row(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    Surface(
+        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.errorContainer,
+        contentColor = MaterialTheme.colorScheme.onErrorContainer,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
-        Text(
-            message,
-            modifier = Modifier.weight(1f),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.error,
-        )
-        Spacer(Modifier.width(8.dp))
-        OutlinedButton(onClick = onRetry) { Text(retryLabel) }
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                message,
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Spacer(Modifier.width(8.dp))
+            OutlinedButton(onClick = onRetry) { Text(retryLabel) }
+        }
     }
 }
 
-/** Botón de favorito omnipresente (paridad con `FavoriteButton` web). */
+/**
+ * Botón de favorito omnipresente (paridad con `FavoriteButton` web).
+ *
+ * Feedback de pulsación (spec 0068, FR-024): escala breve al pulsar y fundido del
+ * icono al cambiar el estado, sin háptica (confirmación solo visual fuera de
+ * play/pausa y saltos).
+ */
 @Composable
 fun FavoriteButton(
     isFavorite: Boolean,
     onToggle: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    IconButton(onClick = onToggle, modifier = modifier) {
-        Icon(
-            if (isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
-            contentDescription = if (isFavorite) "Quitar de favoritos" else "Añadir a favoritos",
-            tint = if (isFavorite) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurface,
-        )
+    val interactionSource = remember { MutableInteractionSource() }
+    IconButton(
+        onClick = onToggle,
+        modifier = modifier.pressScale(interactionSource, rememberReducedMotion()),
+        interactionSource = interactionSource,
+    ) {
+        AnimatedContent(
+            targetState = isFavorite,
+            transitionSpec = { (fadeIn() + scaleIn()) togetherWith fadeOut() },
+            label = "favorite-icon",
+        ) { favorite ->
+            Icon(
+                if (favorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+                contentDescription = if (favorite) "Quitar de favoritos" else "Añadir a favoritos",
+                tint =
+                    if (favorite) {
+                        MaterialTheme.colorScheme.secondary
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
+                    },
+            )
+        }
     }
 }
 
 /**
- * Logo de la emisora. Sin favicon muestra el emblema Sierra (paridad web:
- * las custom-stations usan `SierraEmblem` como placeholder); con favicon
- * usa Coil con fallback al emblema si falla la carga.
+ * Superficie de tarjeta/fila del tema (spec 0068, D3): mismo fondo, borde y radio
+ * que `StationCard` en ambos temas, para que las listas no se vean planas.
+ */
+@Composable
+fun Modifier.tolochaCardSurface(shape: Shape = MaterialTheme.shapes.medium): Modifier {
+    val colors = LocalTolochaColors.current
+    return clip(shape)
+        .background(colors.cardContainer)
+        .border(1.dp, colors.cardBorder, shape)
+}
+
+/**
+ * Logo de la emisora: única vía de imagen en fila, ficha y reproductor (spec 0068, D4).
+ *
+ * Sin favicon —o si es personalizada— muestra el emblema Sierra como placeholder único;
+ * con favicon se muestra entero sin recortar (`Fit`) sobre el fondo reservado, y el
+ * emblema cubre carga y error. La carátula de tarjeta es la única excepción con recorte.
  */
 @Composable
 fun StationArtwork(
@@ -155,26 +218,36 @@ fun StationArtwork(
     modifier: Modifier = Modifier,
     isCustom: Boolean = false,
 ) {
+    val colors = LocalTolochaColors.current
     if (station.favicon.isNullOrBlank() || isCustom) {
-        Image(
-            painter = painterResource(R.drawable.sierra_emblem),
-            contentDescription = station.name,
-            modifier = modifier.clip(RoundedCornerShape(12.dp)),
-            contentScale = ContentScale.Crop,
-        )
-    } else {
-        Box(modifier = modifier) {
+        Box(
+            modifier =
+                modifier
+                    .clip(CircleShape)
+                    .background(colors.cardPlaceholder),
+        ) {
             Image(
                 painter = painterResource(R.drawable.sierra_emblem),
-                contentDescription = null,
-                modifier = Modifier.matchParentSize().clip(CircleShape),
-                contentScale = ContentScale.Crop,
+                contentDescription = station.name,
+                modifier = Modifier.matchParentSize().padding(6.dp),
+                contentScale = ContentScale.Fit,
             )
+        }
+    } else {
+        Box(
+            modifier =
+                modifier
+                    .clip(CircleShape)
+                    .background(colors.cardPlaceholder),
+        ) {
             AsyncImage(
                 model = station.favicon,
                 contentDescription = station.name,
-                modifier = Modifier.matchParentSize().clip(CircleShape),
-                contentScale = ContentScale.Crop,
+                modifier = Modifier.matchParentSize(),
+                contentScale = ContentScale.Fit,
+                placeholder = painterResource(R.drawable.sierra_emblem),
+                error = painterResource(R.drawable.sierra_emblem),
+                fallback = painterResource(R.drawable.sierra_emblem),
             )
         }
     }
@@ -352,7 +425,10 @@ fun StationCard(
     }
 }
 
-/** Fila densa de emisora (lista) con placeholder Sierra. */
+/**
+ * Fila densa de emisora (lista) con la superficie de tarjeta (spec 0068, D3) y el
+ * placeholder único de [StationArtwork], para verse como la tarjeta en ambos temas.
+ */
 @Composable
 fun StationListItem(
     station: StationDto,
@@ -363,47 +439,49 @@ fun StationListItem(
     playback: StationPlaybackUiState = StationPlaybackUiState.Inactive,
     isCustom: Boolean = false,
 ) {
-    ListItem(
-        modifier = modifier.clickable(onClick = onOpen),
-        headlineContent = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+    Surface(
+        modifier = modifier.tolochaCardSurface(),
+        color = Color.Transparent,
+    ) {
+        ListItem(
+            modifier = Modifier.clickable(onClick = onOpen),
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+            headlineContent = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        station.name,
+                        modifier = Modifier.weight(1f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        style = MaterialTheme.typography.titleSmall,
+                    )
+                    if (playback != StationPlaybackUiState.Inactive) {
+                        StationPlaybackBadge(
+                            state = playback,
+                            compact = true,
+                            modifier = Modifier.padding(start = 4.dp),
+                        )
+                    }
+                }
+            },
+            supportingContent = {
                 Text(
-                    station.name,
-                    modifier = Modifier.weight(1f),
+                    listOfNotNull(station.country, station.language, station.tags.firstOrNull())
+                        .joinToString(" · "),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                if (playback != StationPlaybackUiState.Inactive) {
-                    StationPlaybackBadge(
-                        state = playback,
-                        compact = true,
-                        modifier = Modifier.padding(start = 4.dp),
-                    )
-                }
-            }
-        },
-        supportingContent = {
-            Text(
-                listOfNotNull(station.country, station.language, station.tags.firstOrNull())
-                    .joinToString(" · "),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        },
-        leadingContent = {
-            if (station.favicon.isNullOrBlank() || isCustom) {
-                Icon(
-                    Icons.Filled.Radio,
-                    contentDescription = null,
-                    modifier = Modifier.size(48.dp),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            } else {
-                StationArtwork(station, Modifier.size(48.dp))
-            }
-        },
-        trailingContent = { FavoriteButton(isFavorite = isFavorite, onToggle = onToggleFavorite) },
-    )
+            },
+            leadingContent = {
+                StationArtwork(station, Modifier.size(48.dp), isCustom = isCustom)
+            },
+            trailingContent = {
+                FavoriteButton(isFavorite = isFavorite, onToggle = onToggleFavorite)
+            },
+        )
+    }
 }
 
 @Preview(name = "StationCard dark", showBackground = true, backgroundColor = 0xFF08100B)

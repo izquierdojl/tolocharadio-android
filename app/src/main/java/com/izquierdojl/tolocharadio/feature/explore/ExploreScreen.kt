@@ -1,5 +1,4 @@
 package com.izquierdojl.tolocharadio.feature.explore
-
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -51,6 +50,7 @@ import com.izquierdojl.tolocharadio.core.ui.components.StationListItem
 import com.izquierdojl.tolocharadio.core.ui.components.ViewModeToggle
 import com.izquierdojl.tolocharadio.core.ui.playback.NowPlayingUi
 import com.izquierdojl.tolocharadio.core.ui.playback.StationPlaybackUiState
+import com.izquierdojl.tolocharadio.core.ui.theme.TolochaSpacing
 import com.izquierdojl.tolocharadio.data.remote.dto.StationDto
 import com.izquierdojl.tolocharadio.feature.ViewModeViewModel
 import com.izquierdojl.tolocharadio.feature.player.PlayerViewModel
@@ -106,11 +106,15 @@ fun ExploreScreen(
             onValueChange = { viewModel.setFilters(viewModel.filters.copy(name = it)) },
             label = { Text("Buscar por nombre") },
             singleLine = true,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = TolochaSpacing.large),
         )
         // Chips de filtro compactos
         FlowRow(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+            modifier =
+                Modifier.fillMaxWidth().padding(
+                    horizontal = TolochaSpacing.large,
+                    vertical = TolochaSpacing.micro,
+                ),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             FilterChip(
@@ -226,7 +230,7 @@ fun ExploreScreen(
             onDismissRequest = { sheetFilter = null },
             sheetState = sheetState,
         ) {
-            Column(Modifier.padding(16.dp)) {
+            Column(Modifier.padding(TolochaSpacing.large)) {
                 when (sheetFilter) {
                     ActiveFilter.COUNTRY -> {
                         Text("País", style = MaterialTheme.typography.titleMedium)
@@ -307,7 +311,7 @@ internal fun ExploreContent(
     onPlayStation: (StationDto) -> Unit = {},
 ) {
     when (val s = ui) {
-        ExploreUiState.Loading -> CircularProgressIndicator(Modifier.padding(32.dp))
+        ExploreUiState.Loading -> CircularProgressIndicator(Modifier.padding(TolochaSpacing.xxl))
         is ExploreUiState.Error -> ErrorBanner(s.message, onRetry = onRetry)
         is ExploreUiState.Content -> {
             if (s.items.isEmpty()) {
@@ -317,7 +321,7 @@ internal fun ExploreContent(
                     Text(
                         "Mostrando caché sin conexión.",
                         style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.padding(horizontal = 16.dp),
+                        modifier = Modifier.padding(horizontal = TolochaSpacing.large),
                     )
                 }
                 if (mode == ViewMode.GRID) {
@@ -367,7 +371,7 @@ private fun MoreButton(
     loading: Boolean,
     onMore: () -> Unit,
 ) {
-    Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.Center) {
+    Row(Modifier.fillMaxWidth().padding(TolochaSpacing.large), horizontalArrangement = Arrangement.Center) {
         if (loading) {
             CircularProgressIndicator()
         } else {

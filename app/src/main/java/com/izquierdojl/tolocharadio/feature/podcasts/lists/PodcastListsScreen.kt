@@ -1,5 +1,4 @@
 package com.izquierdojl.tolocharadio.feature.podcasts.lists
-
 import android.text.format.Formatter
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -40,12 +39,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.izquierdojl.tolocharadio.core.ui.components.EmptyState
 import com.izquierdojl.tolocharadio.core.ui.components.ErrorBanner
 import com.izquierdojl.tolocharadio.core.ui.components.SectionHeader
 import com.izquierdojl.tolocharadio.core.ui.components.TolochaTestTags
+import com.izquierdojl.tolocharadio.core.ui.theme.TolochaSpacing
 import com.izquierdojl.tolocharadio.data.remote.dto.PodcastListSummary
 import com.izquierdojl.tolocharadio.domain.podcasts.PodcastActivityFormat
 import com.izquierdojl.tolocharadio.domain.podcasts.SmartListRulesSummary
@@ -138,7 +137,9 @@ internal fun PodcastListsContent(
         if (ui.offline) {
             Text(
                 if (offlineHint) OFFLINE_ACTION else OFFLINE_NOTICE,
-                modifier = Modifier.padding(horizontal = 16.dp).testTag(TolochaTestTags.LISTS_OFFLINE_NOTICE),
+                modifier =
+                    Modifier.padding(horizontal = TolochaSpacing.large)
+                        .testTag(TolochaTestTags.LISTS_OFFLINE_NOTICE),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -165,10 +166,10 @@ internal fun PodcastListsContent(
                     leadingContent = { Icon(icon, contentDescription = null) },
                 )
             }
-            item { HorizontalDivider(Modifier.padding(vertical = 8.dp)) }
+            item { HorizontalDivider(Modifier.padding(vertical = TolochaSpacing.small)) }
             when (ui.status) {
                 PodcastListsStatus.LOADING ->
-                    item { CircularProgressIndicator(Modifier.padding(32.dp)) }
+                    item { CircularProgressIndicator(Modifier.padding(TolochaSpacing.xxl)) }
                 PodcastListsStatus.ERROR ->
                     item { ErrorBanner(message = ui.error.orEmpty(), onRetry = actions.onRetry) }
                 PodcastListsStatus.READY ->
