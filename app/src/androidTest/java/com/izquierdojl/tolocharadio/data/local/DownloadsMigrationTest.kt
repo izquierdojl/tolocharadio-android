@@ -103,7 +103,7 @@ class DownloadsMigrationTest {
 
     private fun migrateAndLoad() =
         Room.databaseBuilder(context, TolochaDb::class.java, NAME)
-            .addMigrations(MIGRATION_8_9)
+            .addMigrations(MIGRATION_8_9, MIGRATION_9_10)
             .build()
             .let { db ->
                 val rows = runBlocking { db.episodeDownloads().loadAll() }.sortedBy { it.episodeId }

@@ -65,6 +65,7 @@ class FavoritesMigrationTest {
                     MIGRATION_6_7,
                     MIGRATION_7_8,
                     MIGRATION_8_9,
+                    MIGRATION_9_10,
                 )
                 .build()
         val stations = runBlocking { db.stationsCache().search("", 10) }

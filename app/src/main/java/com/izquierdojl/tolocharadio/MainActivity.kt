@@ -36,6 +36,7 @@ import com.izquierdojl.tolocharadio.data.repo.servers.ServerRepository
 import com.izquierdojl.tolocharadio.domain.auth.AuthenticateServerUseCase
 import com.izquierdojl.tolocharadio.domain.servers.StartupGate
 import com.izquierdojl.tolocharadio.feature.player.HeadsetVolumeGestureHandler
+import com.izquierdojl.tolocharadio.feature.podcasts.lists.AddToListProvider
 import com.izquierdojl.tolocharadio.feature.updates.AppUpdateController
 import com.tolocharadio.domain.notification.AppState
 import com.tolocharadio.ui.notification.NotificationNavigation
@@ -147,14 +148,16 @@ class MainActivity : FragmentActivity() {
                         if (gate == StartupGate.Ready) authenticateServer()
                     }
 
-                    TolochaNavGraph(
-                        startupGate = gate,
-                        startupServerId = startupServer?.id,
-                        startScreen = loadedStartScreen,
-                        podcastStartScreen = loadedPodcastStartScreen,
-                        defaultSection = loadedDefaultSection,
-                        actualizaciones = appUpdateController,
-                    )
+                    AddToListProvider {
+                        TolochaNavGraph(
+                            startupGate = gate,
+                            startupServerId = startupServer?.id,
+                            startScreen = loadedStartScreen,
+                            podcastStartScreen = loadedPodcastStartScreen,
+                            defaultSection = loadedDefaultSection,
+                            actualizaciones = appUpdateController,
+                        )
+                    }
                 }
             }
         }

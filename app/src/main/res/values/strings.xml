@@ -10,7 +10,6 @@
     <string name="media_seek_forward_seconds">Avanzar %1$d segundos</string>
     <string name="menu_open">Abrir menú</string>
     <string name="menu_timer">Temporizador</string>
-    <string name="menu_downloads">Descargas</string>
     <string name="menu_servers">Servidores</string>
     <string name="menu_settings">Configuración</string>
     <string name="voice_boost">Potenciador de voz</string>

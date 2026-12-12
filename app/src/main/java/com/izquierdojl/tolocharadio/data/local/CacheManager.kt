@@ -5,7 +5,7 @@ import javax.inject.Singleton
 
 /**
  * Limpia la caché local de datos del servidor (favoritos, historial,
- * emisoras personalizadas) al cambiar de instancia.
+ * emisoras personalizadas, listas de episodios) al cambiar de instancia.
  *
  * La caché es de solo lectura (el servidor es la verdad), por lo que
  * limpiarla no causa pérdida de datos — se recargará del nuevo servidor.
@@ -22,5 +22,6 @@ class CacheManager
             db.historyCache().clear()
             db.customStationsCache().clear()
             db.stationsCache().clear()
+            db.podcastListsCache().clear()
         }
     }

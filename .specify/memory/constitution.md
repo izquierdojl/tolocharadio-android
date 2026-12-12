@@ -1,26 +1,3 @@
-<!---
-## Sync Impact Report
-
-- Version change: 3.1.1 → 3.2.0
-- Razón del bump (MAJOR/MINOR/PATCH): MINOR — guía materialmente
-  ampliada: se declara un segundo (y único) destino externo
-  permitido, la API pública de GitHub Releases, solo para
-  comprobar y descargar actualizaciones firmadas, y el permiso
-  `REQUEST_INSTALL_PACKAGES` con su único propósito. Sin
-  redefinición de principios existentes.
-- Principios modificados: II (red: excepción de actualización sin
-  autenticar en cliente separado). Sin cambios de título.
-- Secciones modificadas: Technology Stack → Seguridad (destinos
-  externos, frecuencia, integridad e instalación de
-  actualizaciones).
-- Secciones añadidas o eliminadas: ninguna.
-- Impacto de migración: ninguno por sí solo; habilita la spec de
-  actualización desde GitHub Releases (pendiente de
-  `/speckit-specify`). Las versiones anteriores a esa feature
-  deberán instalarse a mano una vez.
-- TODOs diferidos: ninguno.
---->
-
 # TolochaRadio Constitution
 
 ## Core Principles
@@ -93,7 +70,8 @@ interoperabilidad de librerías.
   instalación) vive en Technology Stack → Seguridad.
 - Persistencia local: Room para la lista de servidores
   (`saved_servers`) y snapshot de favoritas/historial/
-  custom-stations (caché offline de lectura), DataStore para
+  custom-stations y de las listas de episodios de podcast (caché
+  offline de lectura, vaciada al cambiar de servidor), DataStore para
   ajustes, tema, pantalla de arranque y `baseUrl`; las credenciales
   (email, contraseña, refresh) en `EncryptedSharedPreferences`.
   PROHIBIDO persistir credenciales en claro o registrarlas en logs.
@@ -239,6 +217,15 @@ Stack canónico (verificado contra `izquierdojl/tolocharadio`):
     /custom-stations/:id`.
   - Sugerencias de género (usuario autenticado): `GET/POST
     /suggestions` (`{genre}`), `DELETE /suggestions/:id`.
+  - Listas de episodios de podcast (usuario autenticado):
+    `GET/POST /podcasts/lists` (`{name(1–100),description?(≤500)}`),
+    `GET/PATCH/DELETE /podcasts/lists/:listId`, `POST
+    /podcasts/lists/:listId/items`, `DELETE
+    /podcasts/lists/:listId/items/:episodeId`, `PUT
+    /podcasts/lists/:listId/order` (`{baseRevision,episodeIds}`) y
+    `POST /podcasts/lists/:listId/play`. `GET /podcasts/search` y
+    `GET /podcasts/top` incluyen `latestEpisodeAt`, `episodeCount` y
+    `estimatedFrequency`, que pueden ser nulos.
   - Reproducción (usuario autenticado): `GET /playback/:stationId`
     (stream), `GET /playback/:stationId/status`
     (`{id,playable,reason}`).
@@ -302,7 +289,9 @@ Stack canónico (verificado contra `izquierdojl/tolocharadio`):
   App.tsx` + `pages/`): la navegación Android MUST ofrecer las
   mismas secciones de contenido. En radio: `Explorar`, `Favoritos`,
   `Historial` y `Mis emisoras`. En podcast: `Inicio`, `Descubrir`,
-  `Suscripciones`, `Cola` y `Favoritos`. `Configuración` y
+  `Suscripciones`, `Cola` y `Listas` (que agrupa las listas fijas
+  `Favoritos` y `Descargas` y las listas personalizadas de la
+  cuenta). `Configuración` y
   `Servidores` MUST seguir accesibles, pero desde el menú de
   hamburguesa de la cabecera, no desde la barra inferior. NO
   existen `Login`/`Registro`/`Perfil`: las credenciales se
@@ -315,7 +304,7 @@ Stack canónico (verificado contra `izquierdojl/tolocharadio`):
 - Dirección UX estilo Pocket Casts con M3: `NavigationBar`
   inferior reservada a destinos de contenido (radio: Explorar,
   Favoritos, Historial, Mis emisoras; podcast: Inicio, Descubrir,
-  Suscripciones, Cola, Favoritos), `StationCard`/`StationListItem`
+  Suscripciones, Cola, Listas), `StationCard`/`StationListItem`
   con favicon (Coil) + país/idioma/tags, toggle vista lista/grid,
   `EmptyState` dedicados, `FavoriteButton` omnipresente, y
   reproductor flotante persistente (mini-player sobre la bottom bar
@@ -326,7 +315,9 @@ Stack canónico (verificado contra `izquierdojl/tolocharadio`):
   selector `Radio | Podcasts` (si el servidor ofrece podcasts) y
   `Cast`, además del logotipo y el acceso al menú de hamburguesa.
   El temporizador de apagado, `Servidores` y `Configuración` MUST
-  agruparse en ese menú. La cabecera MUST adaptarse a anchos
+  agruparse en ese menú; `Descargas` MUST NOT figurar en él ni en
+  Configuración, porque se accede solo desde la lista fija de
+  `Listas`. La cabecera MUST adaptarse a anchos
   estrechos y tamaños de letra grandes sin solapar ni recortar
   elementos; si el logotipo completo no cabe, MUST reducirse al
   emblema sin perder el acceso a las acciones.
@@ -364,4 +355,4 @@ los 5 principios y de los Quality Gates.
   contrato OpenAPI del backend (`/api/v1/openapi.json`) es la
   fuente de verdad para DTOs y códigos de error.
 
-**Version**: 3.2.0 | **Ratified**: 2026-09-04 | **Last Amended**: 2026-12-12
+**Version**: 3.3.0 | **Ratified**: 2026-09-04 | **Last Amended**: 2026-12-12

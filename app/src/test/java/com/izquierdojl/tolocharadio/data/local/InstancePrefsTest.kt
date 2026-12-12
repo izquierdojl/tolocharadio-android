@@ -137,6 +137,24 @@ class InstancePrefsTest {
         }
 
     @Test
+    fun `podcastStartScreen FAVORITES guardado se lee como LISTS`() =
+        runTest {
+            val store = FakeDataStore()
+            store.state.value = mutablePreferencesOf(stringPreferencesKey("podcast_start_screen") to "FAVORITES")
+            val prefs = InstancePrefs(store)
+            assertEquals(PodcastStartScreen.LISTS, prefs.podcastStartScreen.first())
+            assertEquals("podcasts/lists", PodcastStartScreen.LISTS.route())
+        }
+
+    @Test
+    fun `podcastStartScreen LISTS persiste`() =
+        runTest {
+            val prefs = InstancePrefs(FakeDataStore())
+            prefs.setPodcastStartScreen(PodcastStartScreen.LISTS)
+            assertEquals(PodcastStartScreen.LISTS, prefs.podcastStartScreen.first())
+        }
+
+    @Test
     fun `top charts tiene defaults Espana y todas`() =
         runTest {
             val prefs = InstancePrefs(FakeDataStore())

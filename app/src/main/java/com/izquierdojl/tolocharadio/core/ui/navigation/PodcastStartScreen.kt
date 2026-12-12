@@ -6,7 +6,7 @@ enum class PodcastStartScreen {
     DISCOVER,
     SUBSCRIPTIONS,
     QUEUE,
-    FAVORITES,
+    LISTS,
     ;
 
     /** Ruta de navegación asociada al destino. */
@@ -16,6 +16,6 @@ enum class PodcastStartScreen {
             DISCOVER -> Routes.PODCAST_DISCOVER
             SUBSCRIPTIONS -> Routes.PODCAST_SUBSCRIPTIONS
             QUEUE -> Routes.PODCAST_QUEUE
-            FAVORITES -> Routes.PODCAST_FAVORITES
+            LISTS -> Routes.PODCAST_LISTS
         }
 }

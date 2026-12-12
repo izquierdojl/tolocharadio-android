@@ -126,4 +126,28 @@ object TolochaTestTags {
 
     /** Estado vacío del ranking. */
     const val TOP_CHARTS_EMPTY = "tolocha_top_charts_empty"
+
+    /** Contenedor del índice «Listas» (spec 0065). */
+    const val LISTS_INDEX = "tolocha_lists_index"
+
+    /** Fila fija «Favoritos» o «Descargas» del índice de listas. */
+    const val LISTS_FIXED_ROW = "tolocha_lists_fixed_row"
+
+    /** Fila de una lista personalizada. */
+    const val LISTS_CUSTOM_ROW = "tolocha_lists_custom_row"
+
+    /** Aviso de contenido sin conexión (solo lectura). */
+    const val LISTS_OFFLINE_NOTICE = "tolocha_lists_offline_notice"
+
+    /** Acción «Nueva lista» del índice. */
+    const val LISTS_NEW = "tolocha_lists_new"
+
+    /** Hoja «Añadir a lista» (spec 0065, US3). */
+    const val ADD_TO_LIST_SHEET = "tolocha_add_to_list_sheet"
+
+    /** Fila marcable de «Añadir a lista». */
+    const val ADD_TO_LIST_ROW = "tolocha_add_to_list_row"
+
+    /** Contenedor del detalle de lista. */
+    const val LIST_DETAIL = "tolocha_list_detail"
 }

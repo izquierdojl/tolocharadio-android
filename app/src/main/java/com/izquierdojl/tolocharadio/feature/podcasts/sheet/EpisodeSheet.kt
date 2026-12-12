@@ -22,6 +22,7 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.PlaylistAdd
 import androidx.compose.material.icons.filled.PlaylistPlay
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
+import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
@@ -48,6 +49,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import coil.compose.AsyncImage
 import com.izquierdojl.tolocharadio.core.ui.components.DownloadUiState
 import com.izquierdojl.tolocharadio.core.ui.components.FavoriteButton
+import com.izquierdojl.tolocharadio.core.ui.components.LocalAddToList
 import com.izquierdojl.tolocharadio.core.ui.components.downloadUiState
 import com.izquierdojl.tolocharadio.core.ui.components.formatEpisodeDuration
 import com.izquierdojl.tolocharadio.data.remote.dto.PodcastEpisode
@@ -181,6 +183,11 @@ fun EpisodeSheet(
                     modifier = Modifier.size(38.dp),
                 ) {
                     Icon(Icons.Filled.PlaylistAdd, contentDescription = "Al final")
+                }
+                LocalAddToList.current?.let { addToList ->
+                    IconButton(onClick = { addToList(episode) }, modifier = Modifier.size(38.dp)) {
+                        Icon(Icons.Filled.VideoLibrary, contentDescription = "Añadir a lista")
+                    }
                 }
                 IconButton(
                     onClick = {
