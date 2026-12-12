@@ -1,5 +1,4 @@
 package com.izquierdojl.tolocharadio.feature.podcasts.discover
-
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -30,6 +29,7 @@ import com.izquierdojl.tolocharadio.core.ui.components.EmptyState
 import com.izquierdojl.tolocharadio.core.ui.components.PodcastSearchRow
 import com.izquierdojl.tolocharadio.core.ui.components.SectionHeader
 import com.izquierdojl.tolocharadio.core.ui.components.TolochaTestTags
+import com.izquierdojl.tolocharadio.core.ui.theme.TolochaSpacing
 import com.izquierdojl.tolocharadio.data.remote.dto.PodcastSearchResult
 import com.izquierdojl.tolocharadio.domain.podcasts.TopCountry
 import com.izquierdojl.tolocharadio.domain.podcasts.TopGenre
@@ -94,7 +94,7 @@ fun DiscoverContent(
                 SectionHeader(title = "Descubrir", subtitle = "Busca programas o añade un RSS.")
             }
             item {
-                Column(Modifier.padding(horizontal = 16.dp)) {
+                Column(Modifier.padding(horizontal = TolochaSpacing.large)) {
                     OutlinedTextField(
                         value = ui.query,
                         onValueChange = onQueryChange,
@@ -146,7 +146,7 @@ fun DiscoverContent(
                         ui.searching -> {
                             item {
                                 Box(
-                                    modifier = Modifier.fillMaxWidth().padding(32.dp),
+                                    modifier = Modifier.fillMaxWidth().padding(TolochaSpacing.xxl),
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     CircularProgressIndicator()

@@ -1,5 +1,4 @@
 package com.izquierdojl.tolocharadio.feature.podcasts.discover
-
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import com.izquierdojl.tolocharadio.core.ui.components.EmptyState
 import com.izquierdojl.tolocharadio.core.ui.components.PodcastSearchRow
 import com.izquierdojl.tolocharadio.core.ui.components.TolochaTestTags
+import com.izquierdojl.tolocharadio.core.ui.theme.TolochaSpacing
 import com.izquierdojl.tolocharadio.data.remote.dto.PodcastSearchResult
 import com.izquierdojl.tolocharadio.domain.podcasts.TopCountry
 import com.izquierdojl.tolocharadio.domain.podcasts.TopGenre
@@ -109,7 +109,13 @@ fun LazyListScope.topChartsItems(
         Text(
             text = "Populares",
             style = MaterialTheme.typography.titleLarge,
-            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 4.dp),
+            modifier =
+                Modifier.padding(
+                    start = TolochaSpacing.large,
+                    end = TolochaSpacing.large,
+                    top = TolochaSpacing.small,
+                    bottom = TolochaSpacing.micro,
+                ),
         )
     }
     item {
@@ -117,7 +123,7 @@ fun LazyListScope.topChartsItems(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 4.dp),
+                    .padding(horizontal = TolochaSpacing.large, vertical = TolochaSpacing.micro),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             CountrySelector(
@@ -144,7 +150,7 @@ fun LazyListScope.topChartsItems(
                     modifier =
                         Modifier
                             .fillMaxWidth()
-                            .padding(32.dp)
+                            .padding(TolochaSpacing.xxl)
                             .semantics { liveRegion = LiveRegionMode.Polite },
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
@@ -176,7 +182,7 @@ fun LazyListScope.topChartsItems(
                     modifier =
                         Modifier
                             .fillMaxWidth()
-                            .padding(16.dp)
+                            .padding(TolochaSpacing.large)
                             .semantics { liveRegion = LiveRegionMode.Polite }
                             .testTag(TolochaTestTags.TOP_CHARTS_EMPTY),
                 ) {
@@ -282,7 +288,7 @@ private fun GenreUnavailableNotice(onRetry: () -> Unit) {
         modifier =
             Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 4.dp)
+                .padding(horizontal = TolochaSpacing.large, vertical = TolochaSpacing.micro)
                 .semantics { liveRegion = LiveRegionMode.Polite }
                 .testTag(TolochaTestTags.TOP_CHARTS_NOTICE),
         verticalAlignment = Alignment.CenterVertically,
@@ -314,7 +320,7 @@ private fun TopChartsError(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .padding(16.dp)
+                .padding(TolochaSpacing.large)
                 .semantics { liveRegion = LiveRegionMode.Polite }
                 .testTag(TolochaTestTags.TOP_CHARTS_STATUS),
         verticalAlignment = Alignment.CenterVertically,

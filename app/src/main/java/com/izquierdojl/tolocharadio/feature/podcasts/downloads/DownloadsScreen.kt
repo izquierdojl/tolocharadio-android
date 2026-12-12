@@ -1,5 +1,4 @@
 package com.izquierdojl.tolocharadio.feature.podcasts.downloads
-
 import android.text.format.Formatter
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -36,11 +35,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.izquierdojl.tolocharadio.core.ui.components.EmptyState
 import com.izquierdojl.tolocharadio.core.ui.components.SectionHeader
 import com.izquierdojl.tolocharadio.core.ui.components.TolochaTestTags
+import com.izquierdojl.tolocharadio.core.ui.theme.TolochaSpacing
 import com.izquierdojl.tolocharadio.data.local.podcasts.DownloadStatus
 import com.izquierdojl.tolocharadio.data.repo.DownloadKey
 import com.izquierdojl.tolocharadio.data.repo.key
@@ -129,7 +128,7 @@ internal fun DownloadsContent(
     Column(Modifier.fillMaxSize()) {
         DownloadsHeader(content, actions)
         when (state) {
-            DownloadsUiState.Loading -> CircularProgressIndicator(Modifier.padding(32.dp))
+            DownloadsUiState.Loading -> CircularProgressIndicator(Modifier.padding(TolochaSpacing.xxl))
             DownloadsUiState.Empty ->
                 EmptyState(title = "No tienes descargas. Usa «Descargar» en el menú de un episodio.")
             is DownloadsUiState.Content ->
@@ -238,7 +237,7 @@ private fun DownloadDetails(item: DownloadItem) {
         Text(listOfNotNull(size, status).joinToString(" · "))
         if (!item.onActiveServer) Text("Servidor: ${item.serverName}")
         if (item.record.status == DownloadStatus.RUNNING) {
-            val modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
+            val modifier = Modifier.fillMaxWidth().padding(top = TolochaSpacing.micro)
             if (fraction == null) {
                 LinearProgressIndicator(modifier)
             } else {

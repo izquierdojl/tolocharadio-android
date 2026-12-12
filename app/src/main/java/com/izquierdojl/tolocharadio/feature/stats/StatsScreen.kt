@@ -1,5 +1,4 @@
 package com.izquierdojl.tolocharadio.feature.stats
-
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,6 +27,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import com.izquierdojl.tolocharadio.core.ui.components.EmptyState
 import com.izquierdojl.tolocharadio.core.ui.components.ErrorBanner
 import com.izquierdojl.tolocharadio.core.ui.components.SectionHeader
+import com.izquierdojl.tolocharadio.core.ui.theme.TolochaSpacing
 import com.izquierdojl.tolocharadio.domain.stats.StatsPeriod
 import com.izquierdojl.tolocharadio.feature.stats.blocks.GenreCountryCharts
 import com.izquierdojl.tolocharadio.feature.stats.blocks.HabitsHeatmap
@@ -69,7 +69,7 @@ fun StatsScreenContent(
 ) {
     Column(modifier.fillMaxSize()) {
         SectionHeader(title = "Tus estadísticas de radio")
-        Column(Modifier.padding(horizontal = 16.dp)) {
+        Column(Modifier.padding(horizontal = TolochaSpacing.large)) {
             Text(
                 "Lo que escuchas, resumido en privado: solo tú puedes ver estos datos.",
                 style = MaterialTheme.typography.bodySmall,
@@ -120,7 +120,7 @@ private fun PeriodFilter(
 
 @Composable
 private fun LoadingBlock() {
-    Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxWidth().padding(TolochaSpacing.xxl), contentAlignment = Alignment.Center) {
         CircularProgressIndicator()
     }
 }

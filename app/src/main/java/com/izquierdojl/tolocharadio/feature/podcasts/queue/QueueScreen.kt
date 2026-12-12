@@ -1,5 +1,4 @@
 package com.izquierdojl.tolocharadio.feature.podcasts.queue
-
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -66,6 +65,7 @@ import com.izquierdojl.tolocharadio.core.ui.components.EmptyState
 import com.izquierdojl.tolocharadio.core.ui.components.SectionHeader
 import com.izquierdojl.tolocharadio.core.ui.components.TolochaTestTags
 import com.izquierdojl.tolocharadio.core.ui.components.formatEpisodeDuration
+import com.izquierdojl.tolocharadio.core.ui.theme.TolochaSpacing
 import com.izquierdojl.tolocharadio.data.remote.dto.PodcastEpisode
 import com.izquierdojl.tolocharadio.data.remote.dto.PodcastSummary
 import com.izquierdojl.tolocharadio.domain.podcasts.remainingLabel
@@ -164,12 +164,12 @@ internal fun QueueScreenContent(
         SectionHeader(title = "Cola", subtitle = "Arrastra las tarjetas para reordenar.")
         when (state) {
             is QueueUiState.Loading ->
-                CircularProgressIndicator(modifier = Modifier.padding(32.dp))
+                CircularProgressIndicator(modifier = Modifier.padding(TolochaSpacing.xxl))
             is QueueUiState.Empty ->
                 EmptyState(title = "Cola vacía", actionLabel = null, onAction = null)
             is QueueUiState.Error ->
                 Column {
-                    Text(state.message, modifier = Modifier.padding(16.dp))
+                    Text(state.message, modifier = Modifier.padding(TolochaSpacing.large))
                     TextButton(onClick = actions.onRetry) {
                         Text("Reintentar")
                     }
@@ -204,7 +204,12 @@ private fun QueueSectionTitle(
         title,
         style = MaterialTheme.typography.titleSmall,
         color = MaterialTheme.colorScheme.primary,
-        modifier = modifier.padding(horizontal = 16.dp, vertical = 4.dp).semantics { heading() },
+        modifier =
+            modifier.padding(
+                horizontal = TolochaSpacing.large,
+                vertical = TolochaSpacing.micro,
+            )
+                .semantics { heading() },
     )
 }
 
@@ -274,6 +279,7 @@ private fun QueueList(
                 dragging = dragging,
                 onPlay = { actions.onPlay(item) },
                 onRemove = { actions.onRemove(item.id) },
+                modifier = Modifier.animateItem(),
                 dragModifier =
                     Modifier.queueDragHandle(
                         id = item.id,
@@ -307,13 +313,14 @@ private fun QueueCard(
     onPlay: () -> Unit,
     onRemove: () -> Unit,
     dragModifier: Modifier,
+    modifier: Modifier = Modifier,
 ) {
     val shape = RoundedCornerShape(12.dp)
     ListItem(
         modifier =
-            Modifier
+            modifier
                 .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 4.dp)
+                .padding(horizontal = TolochaSpacing.small, vertical = TolochaSpacing.micro)
                 .zIndex(if (dragging) 1f else 0f)
                 .graphicsLayer {
                     val scale = if (dragging) QUEUE_DRAG_LIFT_SCALE else 1f
@@ -354,13 +361,13 @@ private fun QueueCard(
                     Icons.Filled.DragHandle,
                     contentDescription = "Arrastrar para reordenar",
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = dragModifier.padding(end = 4.dp),
+                    modifier = dragModifier.padding(end = TolochaSpacing.micro),
                 )
                 Text(
                     number.toString(),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(end = 8.dp).testTag(TolochaTestTags.QUEUE_POSITION),
+                    modifier = Modifier.padding(end = TolochaSpacing.small).testTag(TolochaTestTags.QUEUE_POSITION),
                 )
                 AsyncImage(
                     model = episode.imageUrl,

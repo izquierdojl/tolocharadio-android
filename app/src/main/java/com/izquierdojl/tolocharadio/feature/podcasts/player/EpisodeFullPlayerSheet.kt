@@ -1,7 +1,14 @@
 package com.izquierdojl.tolocharadio.feature.podcasts.player
 
 import androidx.activity.ComponentActivity
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -11,6 +18,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -22,28 +31,42 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import coil.compose.AsyncImage
+import com.izquierdojl.tolocharadio.R
 import com.izquierdojl.tolocharadio.core.ui.components.FavoriteButton
 import com.izquierdojl.tolocharadio.core.ui.components.LocalAddToList
 import com.izquierdojl.tolocharadio.core.ui.components.formatEpisodeDuration
+import com.izquierdojl.tolocharadio.core.ui.theme.LocalTolochaColors
 import com.izquierdojl.tolocharadio.feature.player.EpisodePlayerControls
 import com.izquierdojl.tolocharadio.feature.podcasts.EpisodeActionsViewModel
 import com.izquierdojl.tolocharadio.feature.podcasts.EpisodePlayerViewModel
 import com.izquierdojl.tolocharadio.feature.podcasts.FavoriteFailureBanner
+import kotlinx.coroutines.delay
+
+/** Cuánto permanece visible el indicador efímero de salto (spec 0068, FR-024). */
+private const val SKIP_HINT_VISIBLE_MS = 800L
 
 /**
  * Reproductor completo del episodio (US3, FR-014/FR-017): se abre como
@@ -73,6 +96,16 @@ fun EpisodeFullPlayerSheet(
     ) {
         if (episode == null) return@ModalBottomSheet
         val isFavorite = if (favoritesLoaded) episode.id in favoriteIds else episode.isFavorite
+        val cardColors = LocalTolochaColors.current
+        // Indicador efímero de salto (spec 0068, FR-024): solo UI, no captura clics.
+        var skipHint by remember { mutableStateOf<String?>(null) }
+        var skipHintKey by remember { mutableIntStateOf(0) }
+        LaunchedEffect(skipHintKey) {
+            if (skipHintKey > 0) {
+                delay(SKIP_HINT_VISIBLE_MS)
+                skipHint = null
+            }
+        }
         Column(
             Modifier
                 .fillMaxWidth()
@@ -80,15 +113,42 @@ fun EpisodeFullPlayerSheet(
                 .padding(horizontal = 24.dp, vertical = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            AsyncImage(
-                model = episode.imageUrl ?: ui.podcast?.imageUrl,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier =
-                    Modifier
-                        .size(240.dp)
-                        .clip(MaterialTheme.shapes.medium),
-            )
+            Box(Modifier.size(240.dp)) {
+                AsyncImage(
+                    model = episode.imageUrl ?: ui.podcast?.imageUrl,
+                    contentDescription = null,
+                    contentScale = ContentScale.Fit,
+                    modifier =
+                        Modifier
+                            .matchParentSize()
+                            .shadow(12.dp, RoundedCornerShape(24.dp))
+                            .clip(RoundedCornerShape(24.dp))
+                            .background(cardColors.cardPlaceholder),
+                    error = painterResource(R.drawable.sierra_emblem),
+                    fallback = painterResource(R.drawable.sierra_emblem),
+                )
+                Box(Modifier.align(Alignment.Center)) {
+                    AnimatedContent(
+                        targetState = skipHint,
+                        transitionSpec = { (fadeIn() + scaleIn()) togetherWith fadeOut() },
+                        label = "episode-full-skip-hint",
+                    ) { hint ->
+                        if (hint != null) {
+                            Surface(
+                                shape = CircleShape,
+                                color = MaterialTheme.colorScheme.secondaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                            ) {
+                                Text(
+                                    hint,
+                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                                    style = MaterialTheme.typography.labelMedium,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
             Spacer(Modifier.height(16.dp))
             Text(
                 episode.title,
@@ -148,8 +208,16 @@ fun EpisodeFullPlayerSheet(
                 skipBackSeconds = ui.skipBackSeconds,
                 skipForwardSeconds = ui.skipForwardSeconds,
                 onToggle = viewModel::toggle,
-                onSkipBack = viewModel::skipBack,
-                onSkipForward = viewModel::skipForward,
+                onSkipBack = {
+                    skipHint = "−${ui.skipBackSeconds} s"
+                    skipHintKey++
+                    viewModel.skipBack()
+                },
+                onSkipForward = {
+                    skipHint = "+${ui.skipForwardSeconds} s"
+                    skipHintKey++
+                    viewModel.skipForward()
+                },
                 onCycleRate = viewModel::cycleRate,
             )
             VoiceBoostToggle(
@@ -205,16 +273,14 @@ internal fun EpisodeFullPlayerActions(
         FavoriteButton(
             isFavorite = isFavorite,
             onToggle = onToggleFavorite,
-            modifier = Modifier.size(44.dp),
         )
         onAddToList?.let {
-            IconButton(onClick = it, modifier = Modifier.size(44.dp)) {
+            IconButton(onClick = it) {
                 Icon(Icons.Filled.VideoLibrary, contentDescription = "Añadir a lista", modifier = Modifier.size(22.dp))
             }
         }
         IconButton(
             onClick = onStop,
-            modifier = Modifier.size(44.dp),
         ) {
             Icon(
                 Icons.Filled.Close,

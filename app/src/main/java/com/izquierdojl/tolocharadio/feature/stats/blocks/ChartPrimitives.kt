@@ -16,9 +16,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.izquierdojl.tolocharadio.core.ui.theme.Moss300
+import com.izquierdojl.tolocharadio.core.ui.theme.Moss400
+import com.izquierdojl.tolocharadio.core.ui.theme.Ochre300
+import com.izquierdojl.tolocharadio.core.ui.theme.Ochre400
+import com.izquierdojl.tolocharadio.core.ui.theme.Ochre500
+import com.izquierdojl.tolocharadio.core.ui.theme.Ochre600
+import com.izquierdojl.tolocharadio.core.ui.theme.Ochre800
+import com.izquierdojl.tolocharadio.core.ui.theme.Pine300
+import com.izquierdojl.tolocharadio.core.ui.theme.Pine400
+import com.izquierdojl.tolocharadio.core.ui.theme.Pine500
 import com.izquierdojl.tolocharadio.feature.favorites.relativeTime
 import com.izquierdojl.tolocharadio.feature.stats.StatsFormat
 
@@ -223,17 +232,17 @@ fun RecentActivityList(
     }
 }
 
-/** Paleta de repartos, espejo de la web y del tema Tolocha. */
+/** Paleta de repartos, espejo de la web: los tonos del tema, sin literales propios. */
 private val SHARE_COLORS =
     listOf(
-        Color(0xFFC0883E),
-        Color(0xFF5F8F73),
-        Color(0xFFB4C47E),
-        Color(0xFFD3A568),
-        Color(0xFF8CB29A),
-        Color(0xFFA67430),
-        Color(0xFF3C6A4D),
-        Color(0xFFE2C091),
-        Color(0xFFCFDAA2),
-        Color(0xFF6B4A1D),
+        Ochre500,
+        Pine400,
+        Moss400,
+        Ochre400,
+        Pine300,
+        Ochre600,
+        Pine500,
+        Ochre300,
+        Moss300,
+        Ochre800,
     )

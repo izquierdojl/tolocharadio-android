@@ -1,5 +1,4 @@
 package com.izquierdojl.tolocharadio.feature.podcasts.favorites
-
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -35,6 +34,7 @@ import com.izquierdojl.tolocharadio.core.ui.components.EpisodeRow
 import com.izquierdojl.tolocharadio.core.ui.components.SectionHeader
 import com.izquierdojl.tolocharadio.core.ui.components.ViewModeToggle
 import com.izquierdojl.tolocharadio.core.ui.components.downloadUiState
+import com.izquierdojl.tolocharadio.core.ui.theme.TolochaSpacing
 import com.izquierdojl.tolocharadio.data.local.podcasts.DownloadRecord
 import com.izquierdojl.tolocharadio.data.remote.dto.PodcastEpisode
 import com.izquierdojl.tolocharadio.data.remote.dto.PodcastSummary
@@ -106,12 +106,12 @@ fun PodcastFavoritesScreen(
         )
         when (val state = ui) {
             is EpisodeFavoritesUi.Loading ->
-                CircularProgressIndicator(modifier = Modifier.padding(32.dp))
+                CircularProgressIndicator(modifier = Modifier.padding(TolochaSpacing.xxl))
             is EpisodeFavoritesUi.Empty ->
                 EmptyState(title = "Sin episodios favoritos")
             is EpisodeFavoritesUi.Error ->
                 Column {
-                    Text(state.message, modifier = Modifier.padding(16.dp))
+                    Text(state.message, modifier = Modifier.padding(TolochaSpacing.large))
                     TextButton(onClick = viewModel::refresh) {
                         Text("Reintentar")
                     }

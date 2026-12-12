@@ -1,23 +1,32 @@
 package com.izquierdojl.tolocharadio.feature.player
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
@@ -47,16 +56,25 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.izquierdojl.tolocharadio.cast.CastConnectionState
 import com.izquierdojl.tolocharadio.cast.CastPlayerState
+import com.izquierdojl.tolocharadio.core.ui.components.MountainWall
 import com.izquierdojl.tolocharadio.core.ui.components.NowPlayingContainer
 import com.izquierdojl.tolocharadio.core.ui.components.StationArtwork
+import com.izquierdojl.tolocharadio.core.ui.components.pressScale
+import com.izquierdojl.tolocharadio.core.ui.components.rememberReducedMotion
+import com.izquierdojl.tolocharadio.core.ui.components.rememberSeekHaptic
+import com.izquierdojl.tolocharadio.core.ui.theme.LocalTolochaColors
 import com.izquierdojl.tolocharadio.data.remote.dto.StationDto
 import com.izquierdojl.tolocharadio.domain.playback.PlayerErrorAction
 import kotlinx.coroutines.launch
@@ -310,6 +328,9 @@ private fun PanelMainAction(
     onRetry: () -> Unit,
     onEditServer: () -> Unit,
 ) {
+    val haptic = rememberSeekHaptic()
+    val reducedMotion = rememberReducedMotion()
+    val playInteraction = remember { MutableInteractionSource() }
     Crossfade(
         targetState = state,
         label = "panel-action-crossfade",
@@ -330,8 +351,12 @@ private fun PanelMainAction(
             }
             is PlayerState.Playing -> {
                 FilledIconButton(
-                    onClick = onToggle,
-                    modifier = Modifier.size(56.dp),
+                    onClick = {
+                        haptic()
+                        onToggle()
+                    },
+                    modifier = Modifier.size(56.dp).pressScale(playInteraction, reducedMotion),
+                    interactionSource = playInteraction,
                     colors =
                         IconButtonDefaults.filledIconButtonColors(
                             containerColor = MaterialTheme.colorScheme.primary,
@@ -343,8 +368,12 @@ private fun PanelMainAction(
             }
             is PlayerState.Paused -> {
                 FilledIconButton(
-                    onClick = onToggle,
-                    modifier = Modifier.size(56.dp),
+                    onClick = {
+                        haptic()
+                        onToggle()
+                    },
+                    modifier = Modifier.size(56.dp).pressScale(playInteraction, reducedMotion),
+                    interactionSource = playInteraction,
                     colors =
                         IconButtonDefaults.filledIconButtonColors(
                             containerColor = MaterialTheme.colorScheme.primary,
@@ -376,18 +405,29 @@ private fun PanelMainAction(
     }
 }
 
-/** Silencio local sin detener la emisión (FR-005). */
+/** Silencio local sin detener la emisión (FR-005): fundido del icono, sin háptica. */
 @Composable
 private fun PanelMuteButton(
     muted: Boolean,
     onToggleMute: () -> Unit,
 ) {
-    IconButton(onClick = onToggleMute, modifier = Modifier.size(48.dp)) {
-        Icon(
-            if (muted) Icons.Filled.VolumeOff else Icons.Filled.VolumeUp,
-            contentDescription = if (muted) "Activar sonido" else "Silenciar",
-            modifier = Modifier.size(24.dp),
-        )
+    val interactionSource = remember { MutableInteractionSource() }
+    IconButton(
+        onClick = onToggleMute,
+        modifier = Modifier.size(48.dp).pressScale(interactionSource, rememberReducedMotion()),
+        interactionSource = interactionSource,
+    ) {
+        AnimatedContent(
+            targetState = muted,
+            transitionSpec = { (fadeIn() + scaleIn()) togetherWith fadeOut() },
+            label = "mute-icon",
+        ) { isMuted ->
+            Icon(
+                if (isMuted) Icons.Filled.VolumeOff else Icons.Filled.VolumeUp,
+                contentDescription = if (isMuted) "Activar sonido" else "Silenciar",
+                modifier = Modifier.size(24.dp),
+            )
+        }
     }
 }
 
@@ -403,11 +443,15 @@ fun FullPlayerSheet(
 ) {
     val state by viewModel.state.collectAsState()
     val castState by viewModel.castState.collectAsState()
+    val muted by viewModel.isMuted.collectAsState()
     val isCastConnected = castState is CastPlayerState.Cast
     val effectiveState = (castState as? CastPlayerState.Cast)?.playerState ?: state
     var showStationInfo by remember { mutableStateOf(false) }
 
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState()) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    ) {
         FullPlayerContent(
             state = effectiveState,
             stationName = stationName,
@@ -422,6 +466,8 @@ fun FullPlayerSheet(
             onRetry = viewModel::retry,
             onEditServer = onEditServer,
             onOpenInfo = { showStationInfo = true },
+            muted = muted,
+            onToggleMute = viewModel::toggleMute,
         )
     }
     if (showStationInfo && station != null) {
@@ -431,9 +477,14 @@ fun FullPlayerSheet(
     }
 }
 
-/** Contenido sin estado del reproductor completo (testeable sin Hilt). */
+/**
+ * Contenido sin estado del reproductor completo de radio (testeable sin Hilt).
+ *
+ * Hoja protagonista (spec 0068, FR-011): carátula grande, insignia de estado,
+ * play/pausa dominante y plataforma de acciones secundarias con etiqueta.
+ */
 @Composable
-@Suppress("LongParameterList", "CyclomaticComplexMethod")
+@Suppress("LongParameterList", "CyclomaticComplexMethod", "LongMethod")
 internal fun FullPlayerContent(
     state: PlayerState,
     stationName: String,
@@ -445,29 +496,60 @@ internal fun FullPlayerContent(
     onRetry: () -> Unit,
     onEditServer: () -> Unit,
     onOpenInfo: () -> Unit,
+    muted: Boolean = false,
+    onToggleMute: () -> Unit = {},
 ) {
-    Column(Modifier.fillMaxWidth().padding(24.dp)) {
-        Row(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .clickable(enabled = station != null) { onOpenInfo() },
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (station != null) {
-                StationArtwork(station = station, modifier = Modifier.size(48.dp))
-                Spacer(Modifier.width(12.dp))
+    val reducedMotion = rememberReducedMotion()
+    val haptic = rememberSeekHaptic()
+    val tolochaColors = LocalTolochaColors.current
+    Column(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .background(
+                    Brush.verticalGradient(
+                        listOf(
+                            MaterialTheme.colorScheme.surfaceContainerHigh,
+                            MaterialTheme.colorScheme.surface,
+                        ),
+                    ),
+                )
+                .padding(horizontal = 24.dp, vertical = 16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        if (station != null) {
+            Box(
+                modifier =
+                    Modifier
+                        .size(200.dp)
+                        .shadow(12.dp, CircleShape)
+                        .clip(CircleShape)
+                        .clickable { onOpenInfo() },
+                contentAlignment = Alignment.Center,
+            ) {
+                StationArtwork(station = station, modifier = Modifier.matchParentSize())
             }
-            Column {
-                Text(stationName, style = MaterialTheme.typography.headlineSmall)
-                if (isCastConnected) {
-                    Text(
-                        castDeviceName,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                }
-            }
+            Spacer(Modifier.height(16.dp))
+        }
+        Text(
+            stationName,
+            style = MaterialTheme.typography.headlineSmall,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        if (isCastConnected) {
+            Text(
+                castDeviceName,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+        }
+        if (state is PlayerState.Playing || state is PlayerState.Paused) {
+            Spacer(Modifier.height(12.dp))
+            LivePill(live = state is PlayerState.Playing, reducedMotion = reducedMotion)
         }
         when (state) {
             is PlayerState.Buffering -> {
@@ -501,15 +583,74 @@ internal fun FullPlayerContent(
             }
             else -> Unit
         }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onToggle) {
-                Icon(
-                    if (state is PlayerState.Playing) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                    contentDescription = if (state is PlayerState.Playing) "Pausar" else "Reanudar",
+        Spacer(Modifier.height(20.dp))
+        val playInteraction = remember { MutableInteractionSource() }
+        FilledIconButton(
+            onClick = {
+                haptic()
+                onToggle()
+            },
+            modifier = Modifier.size(64.dp).pressScale(playInteraction, reducedMotion),
+            interactionSource = playInteraction,
+        ) {
+            if (state is PlayerState.Buffering || state is PlayerState.Reconnecting) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(30.dp),
+                    strokeWidth = 3.dp,
+                    color = MaterialTheme.colorScheme.onPrimary,
                 )
+            } else {
+                AnimatedContent(
+                    targetState = state is PlayerState.Playing,
+                    transitionSpec = { (fadeIn() + scaleIn()) togetherWith fadeOut() },
+                    label = "full-play-icon",
+                ) { playing ->
+                    Icon(
+                        if (playing) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                        contentDescription = if (playing) "Pausar" else "Reanudar",
+                        modifier = Modifier.size(36.dp),
+                    )
+                }
             }
-            IconButton(onClick = onStop) {
-                Icon(Icons.Filled.Close, contentDescription = "Detener")
+        }
+        Spacer(Modifier.height(16.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            PlayerSecondaryAction(
+                label = "Detener",
+                description = "Detener",
+                onClick = onStop,
+            ) {
+                Icon(Icons.Filled.Close, contentDescription = null, modifier = Modifier.size(20.dp))
+            }
+            PlayerSecondaryAction(
+                label = if (muted) "Activar" else "Silencio",
+                description = if (muted) "Activar sonido" else "Silenciar",
+                onClick = onToggleMute,
+            ) {
+                AnimatedContent(
+                    targetState = muted,
+                    transitionSpec = { (fadeIn() + scaleIn()) togetherWith fadeOut() },
+                    label = "full-mute-icon",
+                ) { isMuted ->
+                    Icon(
+                        if (isMuted) Icons.Filled.VolumeOff else Icons.Filled.VolumeUp,
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+            }
+            if (station != null) {
+                PlayerSecondaryAction(
+                    label = "Info",
+                    description = "Ver información de la emisora",
+                    onClick = onOpenInfo,
+                ) {
+                    Icon(Icons.Filled.Info, contentDescription = null, modifier = Modifier.size(20.dp))
+                }
             }
             if (state is PlayerState.Error) {
                 if (state.action == PlayerErrorAction.EDIT_SERVER) {
@@ -523,5 +664,7 @@ internal fun FullPlayerContent(
                 }
             }
         }
+        Spacer(Modifier.height(20.dp))
+        MountainWall(darkTheme = tolochaColors.isDark)
     }
 }

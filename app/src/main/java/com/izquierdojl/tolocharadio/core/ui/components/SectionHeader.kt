@@ -10,7 +10,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import com.izquierdojl.tolocharadio.core.ui.theme.TolochaSpacing
 
 /**
  * Encabezado de sección reutilizable con título, subtítulo opcional y
@@ -35,7 +35,7 @@ fun SectionHeader(
         modifier =
             modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp),
+                .padding(horizontal = TolochaSpacing.large, vertical = TolochaSpacing.small),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {

@@ -1,5 +1,4 @@
 package com.izquierdojl.tolocharadio.feature.podcasts.show
-
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -52,6 +51,7 @@ import com.izquierdojl.tolocharadio.core.ui.components.EmptyState
 import com.izquierdojl.tolocharadio.core.ui.components.EpisodeRow
 import com.izquierdojl.tolocharadio.core.ui.components.SubscribeButton
 import com.izquierdojl.tolocharadio.core.ui.components.downloadUiState
+import com.izquierdojl.tolocharadio.core.ui.theme.TolochaSpacing
 import com.izquierdojl.tolocharadio.data.remote.dto.PodcastEpisode
 import com.izquierdojl.tolocharadio.data.remote.dto.PodcastSummary
 import com.izquierdojl.tolocharadio.data.repo.QueuePosition
@@ -123,14 +123,14 @@ fun PodcastShowScreen(
     if (podcast == null) {
         Column(Modifier.fillMaxSize()) {
             TextButton(onClick = onBack) { Text("Volver") }
-            Text(ui.message ?: "No se pudo cargar el programa.", modifier = Modifier.padding(16.dp))
+            Text(ui.message ?: "No se pudo cargar el programa.", modifier = Modifier.padding(TolochaSpacing.large))
         }
         return
     }
 
     LazyColumn(Modifier.fillMaxSize()) {
         item {
-            TextButton(onClick = onBack, modifier = Modifier.padding(horizontal = 8.dp)) {
+            TextButton(onClick = onBack, modifier = Modifier.padding(horizontal = TolochaSpacing.small)) {
                 Text("Volver")
             }
         }
@@ -142,7 +142,7 @@ fun PodcastShowScreen(
                 Text(
                     it,
                     style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    modifier = Modifier.padding(horizontal = TolochaSpacing.large, vertical = TolochaSpacing.small),
                 )
             }
         }
@@ -171,7 +171,7 @@ fun PodcastShowScreen(
                         }
                     }
                 },
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = TolochaSpacing.large),
             )
         }
         item {
@@ -229,7 +229,7 @@ fun PodcastShowScreen(
                     TextButton(
                         onClick = viewModel::loadMore,
                         enabled = !ui.loadingMore,
-                        modifier = Modifier.padding(16.dp),
+                        modifier = Modifier.padding(TolochaSpacing.large),
                     ) {
                         Text(if (ui.loadingMore) "Cargando…" else "Mostrar más")
                     }
@@ -254,7 +254,7 @@ private fun ShowHeader(
     podcast: PodcastSummary,
     onToggleSubscribe: () -> Unit,
 ) {
-    Row(Modifier.padding(horizontal = 16.dp)) {
+    Row(Modifier.padding(horizontal = TolochaSpacing.large)) {
         AsyncImage(
             model = podcast.imageUrl,
             contentDescription = null,
@@ -288,7 +288,7 @@ private fun ShowChips(content: @Composable RowScope.() -> Unit) {
         Modifier
             .fillMaxWidth()
             .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = TolochaSpacing.large),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         content = content,
     )

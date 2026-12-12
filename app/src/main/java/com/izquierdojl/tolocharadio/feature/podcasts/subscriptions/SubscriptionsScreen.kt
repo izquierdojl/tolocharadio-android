@@ -1,5 +1,4 @@
 package com.izquierdojl.tolocharadio.feature.podcasts.subscriptions
-
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
@@ -64,6 +63,7 @@ import com.izquierdojl.tolocharadio.core.ui.components.PullToRefreshContent
 import com.izquierdojl.tolocharadio.core.ui.components.SectionHeader
 import com.izquierdojl.tolocharadio.core.ui.components.TolochaTestTags
 import com.izquierdojl.tolocharadio.core.ui.components.ViewModeToggle
+import com.izquierdojl.tolocharadio.core.ui.theme.TolochaSpacing
 import com.izquierdojl.tolocharadio.data.remote.dto.PodcastSummary
 import com.izquierdojl.tolocharadio.domain.podcasts.filterSubscriptionsByTitle
 import com.izquierdojl.tolocharadio.feature.podcasts.SubscriptionSearchScope
@@ -188,7 +188,7 @@ fun SubscriptionsScreen(
         }
         when (val state = ui) {
             is SubscriptionsUiState.Loading ->
-                CircularProgressIndicator(modifier = Modifier.padding(32.dp))
+                CircularProgressIndicator(modifier = Modifier.padding(TolochaSpacing.xxl))
             is SubscriptionsUiState.Empty ->
                 EmptyState(
                     title = "Aún no sigues ningún podcast",
@@ -197,7 +197,7 @@ fun SubscriptionsScreen(
                 )
             is SubscriptionsUiState.Error ->
                 Column {
-                    Text(state.message, modifier = Modifier.padding(16.dp))
+                    Text(state.message, modifier = Modifier.padding(TolochaSpacing.large))
                     TextButton(onClick = viewModel::refresh) {
                         Text("Reintentar")
                     }
@@ -229,7 +229,7 @@ fun SubscriptionsScreen(
                                 ),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(16.dp),
+                                modifier = Modifier.padding(TolochaSpacing.large),
                             )
                         } else {
                             if (order == SubscriptionSort.MANUAL &&
@@ -240,7 +240,11 @@ fun SubscriptionsScreen(
                                     "Arrastra el asa para ordenar. El orden se guarda en este dispositivo.",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                                    modifier =
+                                        Modifier.padding(
+                                            horizontal = TolochaSpacing.large,
+                                            vertical = TolochaSpacing.micro,
+                                        ),
                                 )
                             }
                             if (viewMode == ViewMode.GRID) {
@@ -350,7 +354,8 @@ private fun SubscriptionsList(
                 summary = summary,
                 onOpen = { onOpenShow(summary.id) },
                 onUnsubscribe = { onUnsubscribe(summary) },
-                modifier = Modifier.zIndex(if (draggingId == summary.id) 1f else 0f),
+                modifier =
+                    Modifier.animateItem().zIndex(if (draggingId == summary.id) 1f else 0f),
                 dragHandle = dragHandle,
             )
         }

@@ -6,6 +6,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
@@ -63,6 +65,7 @@ import androidx.navigation.navArgument
 import com.google.android.gms.cast.framework.CastButtonFactory
 import com.izquierdojl.tolocharadio.cast.CastPlayerState
 import com.izquierdojl.tolocharadio.core.ui.components.TolochaTestTags
+import com.izquierdojl.tolocharadio.core.ui.components.rememberReducedMotion
 import com.izquierdojl.tolocharadio.core.ui.theme.LocalTolochaColors
 import com.izquierdojl.tolocharadio.core.util.CastPermissions
 import com.izquierdojl.tolocharadio.domain.podcasts.QueueBadge
@@ -294,6 +297,7 @@ fun TolochaNavGraph(
                 }
             },
         ) { padding ->
+            val reducedMotion = rememberReducedMotion()
             val startDestination =
                 when (startupGate) {
                     StartupGate.NoServers -> Routes.serverForm(null)
@@ -304,10 +308,38 @@ fun TolochaNavGraph(
                 navController = navController,
                 startDestination = startDestination,
                 modifier = Modifier.padding(padding),
-                enterTransition = { fadeIn(tween(NAV_ENTER_DURATION_MS)) },
-                exitTransition = { fadeOut(tween(NAV_EXIT_DURATION_MS)) },
-                popEnterTransition = { fadeIn(tween(NAV_ENTER_DURATION_MS)) },
-                popExitTransition = { fadeOut(tween(NAV_EXIT_DURATION_MS)) },
+                enterTransition = {
+                    if (reducedMotion) {
+                        fadeIn(tween(NAV_ENTER_DURATION_MS))
+                    } else {
+                        fadeIn(tween(NAV_ENTER_DURATION_MS)) +
+                            slideInVertically(tween(NAV_ENTER_DURATION_MS)) { it / 24 }
+                    }
+                },
+                exitTransition = {
+                    if (reducedMotion) {
+                        fadeOut(tween(NAV_EXIT_DURATION_MS))
+                    } else {
+                        fadeOut(tween(NAV_EXIT_DURATION_MS)) +
+                            slideOutVertically(tween(NAV_EXIT_DURATION_MS)) { it / 24 }
+                    }
+                },
+                popEnterTransition = {
+                    if (reducedMotion) {
+                        fadeIn(tween(NAV_ENTER_DURATION_MS))
+                    } else {
+                        fadeIn(tween(NAV_ENTER_DURATION_MS)) +
+                            slideInVertically(tween(NAV_ENTER_DURATION_MS)) { it / 24 }
+                    }
+                },
+                popExitTransition = {
+                    if (reducedMotion) {
+                        fadeOut(tween(NAV_EXIT_DURATION_MS))
+                    } else {
+                        fadeOut(tween(NAV_EXIT_DURATION_MS)) +
+                            slideOutVertically(tween(NAV_EXIT_DURATION_MS)) { it / 24 }
+                    }
+                },
             ) {
                 composable(
                     route = Routes.SERVER_FORM,

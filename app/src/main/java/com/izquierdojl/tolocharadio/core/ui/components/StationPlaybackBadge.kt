@@ -1,12 +1,22 @@
 package com.izquierdojl.tolocharadio.core.ui.components
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.GraphicEq
@@ -17,13 +27,21 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.izquierdojl.tolocharadio.core.ui.playback.StationPlaybackUiState
+
+/** Barras del ecualizador de «sonando» (spec 0068, FR-026). */
+private const val EQUALIZER_BAR_COUNT = 3
+private const val EQUALIZER_BAR_MIN_DP = 5f
+private const val EQUALIZER_BAR_RANGE_DP = 8f
+private const val EQUALIZER_BAR_STATIC_DP = 10f
 
 /**
  * Indicador de estado de una emisora en tarjetas y filas.
@@ -58,6 +76,8 @@ fun StationPlaybackBadge(
                         strokeWidth = 1.5.dp,
                         color = colors.onSurface,
                     )
+                } else if (state == StationPlaybackUiState.Playing) {
+                    EqualizerBars(color = colors.onSurface)
                 } else {
                     Icon(icon!!, contentDescription = null, modifier = Modifier.size(14.dp))
                 }
@@ -73,6 +93,8 @@ fun StationPlaybackBadge(
                         strokeWidth = 1.5.dp,
                         color = colors.onSurface,
                     )
+                } else if (state == StationPlaybackUiState.Playing) {
+                    EqualizerBars(color = colors.onSurface)
                 } else {
                     Icon(icon!!, contentDescription = null, modifier = Modifier.size(14.dp))
                 }
@@ -108,3 +130,49 @@ private fun badgeIcon(state: StationPlaybackUiState): ImageVector? =
         StationPlaybackUiState.Error -> Icons.Filled.Error
         StationPlaybackUiState.Loading, StationPlaybackUiState.Inactive -> null
     }
+
+/**
+ * Barras de ecualización del estado «sonando» (spec 0068, FR-026): tres barras con
+ * transición infinita declarativa. Con reducción de movimiento quedan estáticas.
+ * Es el único elemento animado en bucle del catálogo (la reproducción activa).
+ */
+@Composable
+private fun EqualizerBars(color: Color) {
+    val reducedMotion = rememberReducedMotion()
+    val transition = rememberInfiniteTransition(label = "equalizer")
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        repeat(EQUALIZER_BAR_COUNT) { index ->
+            val fraction by
+                transition.animateFloat(
+                    initialValue = 0.45f,
+                    targetValue = 1f,
+                    animationSpec =
+                        infiniteRepeatable(
+                            animation =
+                                tween(
+                                    durationMillis = 420,
+                                    delayMillis = index * 130,
+                                    easing = LinearEasing,
+                                ),
+                            repeatMode = RepeatMode.Reverse,
+                        ),
+                    label = "equalizer-bar-$index",
+                )
+            val heightDp =
+                if (reducedMotion) {
+                    EQUALIZER_BAR_STATIC_DP
+                } else {
+                    EQUALIZER_BAR_MIN_DP + EQUALIZER_BAR_RANGE_DP * fraction
+                }
+            Box(
+                Modifier
+                    .width(3.dp)
+                    .height(heightDp.dp)
+                    .background(color, RoundedCornerShape(2.dp)),
+            )
+        }
+    }
+}

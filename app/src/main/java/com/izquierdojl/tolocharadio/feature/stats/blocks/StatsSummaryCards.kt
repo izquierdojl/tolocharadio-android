@@ -1,16 +1,19 @@
 package com.izquierdojl.tolocharadio.feature.stats.blocks
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.izquierdojl.tolocharadio.core.ui.theme.LocalTolochaColors
 import com.izquierdojl.tolocharadio.domain.stats.StatsSummary
 import com.izquierdojl.tolocharadio.feature.stats.StatsFormat
 
@@ -48,7 +51,12 @@ internal fun SummaryCard(
     value: String,
     hint: String? = null,
 ) {
-    Card(Modifier.fillMaxWidth()) {
+    val colors = LocalTolochaColors.current
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = colors.cardContainer),
+        border = BorderStroke(1.dp, colors.cardBorder),
+    ) {
         Column(Modifier.padding(16.dp)) {
             Text(
                 label,

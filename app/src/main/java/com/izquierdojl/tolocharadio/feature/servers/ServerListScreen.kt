@@ -1,5 +1,5 @@
 package com.izquierdojl.tolocharadio.feature.servers
-
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -33,6 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.izquierdojl.tolocharadio.core.ui.theme.TolochaSpacing
 import com.izquierdojl.tolocharadio.domain.servers.SavedServer
 
 /**
@@ -57,7 +58,7 @@ fun ServerListScreen(
                 Text(
                     "Servidores",
                     style = MaterialTheme.typography.headlineMedium,
-                    modifier = Modifier.padding(16.dp),
+                    modifier = Modifier.padding(TolochaSpacing.large),
                 )
             }
         },
@@ -72,13 +73,13 @@ fun ServerListScreen(
                 Modifier
                     .fillMaxSize()
                     .padding(padding)
-                    .padding(16.dp),
+                    .padding(TolochaSpacing.large),
         ) {
             if (servers.isEmpty()) {
                 Text(
                     "No hay servidores guardados. Añade uno para acceder al contenido.",
                     style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier.padding(top = 32.dp),
+                    modifier = Modifier.padding(top = TolochaSpacing.xxl),
                 )
             } else {
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -128,12 +129,21 @@ internal fun ServerCard(
             } else {
                 CardDefaults.cardColors()
             },
+        border =
+            BorderStroke(
+                1.dp,
+                if (server.isActive) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.outlineVariant
+                },
+            ),
     ) {
         Row(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .padding(16.dp),
+                    .padding(TolochaSpacing.large),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {

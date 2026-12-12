@@ -1,5 +1,4 @@
 package com.izquierdojl.tolocharadio.feature.podcasts.lists
-
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -46,6 +45,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.izquierdojl.tolocharadio.core.ui.components.EpisodeRow
 import com.izquierdojl.tolocharadio.core.ui.components.SectionHeader
 import com.izquierdojl.tolocharadio.core.ui.components.TolochaTestTags
+import com.izquierdojl.tolocharadio.core.ui.theme.TolochaSpacing
 import com.izquierdojl.tolocharadio.domain.podcasts.SmartListRulesValidation
 
 private const val NAME_LIMIT = 100
@@ -155,7 +155,7 @@ internal fun SmartListEditorContent(
                 }
             },
         )
-        Column(Modifier.padding(horizontal = 16.dp)) {
+        Column(Modifier.padding(horizontal = TolochaSpacing.large)) {
             OutlinedTextField(
                 value = ui.name,
                 onValueChange = actions.onNameChange,
@@ -190,7 +190,7 @@ internal fun SmartListEditorContent(
                     label = { Text("Novedades de la semana") },
                     modifier = Modifier.testTag(TolochaTestTags.SMART_TEMPLATE_NOVEDADES),
                 )
-                Spacer(Modifier.padding(horizontal = 4.dp))
+                Spacer(Modifier.padding(horizontal = TolochaSpacing.micro))
                 FilterChip(
                     selected = ui.template == SmartTemplate.SIN_ESCUCHAR,
                     onClick = { actions.onTemplate(SmartTemplate.SIN_ESCUCHAR) },
@@ -202,7 +202,7 @@ internal fun SmartListEditorContent(
 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Switch(checked = rules.subscribedOnly, onCheckedChange = actions.onSubscribedOnly)
-                Spacer(Modifier.padding(horizontal = 6.dp))
+                Spacer(Modifier.padding(horizontal = TolochaSpacing.small))
                 Text("Solo mis suscripciones")
             }
             Text(
@@ -233,7 +233,7 @@ internal fun SmartListEditorContent(
                 Column(
                     Modifier
                         .fillMaxWidth()
-                        .padding(top = 4.dp),
+                        .padding(top = TolochaSpacing.micro),
                 ) {
                     ui.suggestions.forEach { podcast ->
                         ListItem(
@@ -250,7 +250,11 @@ internal fun SmartListEditorContent(
                             "y ${ui.suggestionsMoreCount} más",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                            modifier =
+                                Modifier.padding(
+                                    horizontal = TolochaSpacing.large,
+                                    vertical = TolochaSpacing.small,
+                                ),
                         )
                     }
                 }
@@ -268,7 +272,7 @@ internal fun SmartListEditorContent(
                                 Icon(Icons.Filled.Close, contentDescription = "Quitar $title")
                             },
                         )
-                        Spacer(Modifier.padding(horizontal = 4.dp))
+                        Spacer(Modifier.padding(horizontal = TolochaSpacing.micro))
                     }
                 }
             }
@@ -308,12 +312,12 @@ internal fun SmartListEditorContent(
                         onClick = { actions.onStatus(value) },
                         label = { Text(label) },
                     )
-                    Spacer(Modifier.padding(horizontal = 4.dp))
+                    Spacer(Modifier.padding(horizontal = TolochaSpacing.micro))
                 }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Switch(checked = rules.favoritesOnly, onCheckedChange = actions.onFavoritesOnly)
-                Spacer(Modifier.padding(horizontal = 6.dp))
+                Spacer(Modifier.padding(horizontal = TolochaSpacing.small))
                 Text("Solo favoritos")
             }
             SmartNumberField(
@@ -335,7 +339,7 @@ internal fun SmartListEditorContent(
                         onClick = { actions.onSort(value) },
                         label = { Text(label) },
                     )
-                    Spacer(Modifier.padding(horizontal = 4.dp))
+                    Spacer(Modifier.padding(horizontal = TolochaSpacing.micro))
                 }
             }
             OutlinedTextField(
@@ -362,7 +366,7 @@ internal fun SmartListEditorContent(
             Column(Modifier.testTag(TolochaTestTags.SMART_EDITOR_PREVIEW)) {
                 when (val preview = ui.preview) {
                     SmartPreviewState.Idle, SmartPreviewState.Loading ->
-                        CircularProgressIndicator(Modifier.padding(16.dp))
+                        CircularProgressIndicator(Modifier.padding(TolochaSpacing.large))
                     is SmartPreviewState.Failed ->
                         Text(preview.message, color = MaterialTheme.colorScheme.error)
                     is SmartPreviewState.Ready -> {
