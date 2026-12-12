@@ -15,8 +15,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -39,9 +42,22 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.izquierdojl.tolocharadio.feature.settings.AppInfo
 import com.izquierdojl.tolocharadio.feature.settings.toClipboardText
+import com.izquierdojl.tolocharadio.feature.updates.UpdateUiState
 
 /** Opacidad del scrim que separa el diálogo del contenido de fondo. */
 private const val SCRIM_ALPHA = 0.32f
+
+/**
+ * Sección de actualizaciones del diálogo «Acerca de» (spec 0066), agrupada
+ * para no inflar la firma del diálogo: estado de la comprobación, acciones
+ * «Comprobar ahora»/«Actualizar» y visibilidad (oculta en builds debug).
+ */
+data class ActualizacionSeccionUi(
+    val estado: UpdateUiState = UpdateUiState.Idle,
+    val onComprobarAhora: () -> Unit = {},
+    val onActualizar: () -> Unit = {},
+    val mostrar: Boolean = false,
+)
 
 /**
  * Diálogo modal con la información general de la aplicación.
@@ -54,6 +70,8 @@ private const val SCRIM_ALPHA = 0.32f
  * @param onDismiss Callback para cerrar el diálogo.
  * @param onCopyResult Resultado del copiado (true = éxito) para avisar al usuario.
  * @param snackbar Host del aviso de copiado, anclado a la parte inferior.
+ * @param actualizaciones Sección de actualizaciones (spec 0066); oculta en
+ * builds de depuración (FR-011) vía `ActualizacionSeccionUi.mostrar`.
  */
 @Composable
 fun AppInfoDialog(
@@ -61,6 +79,7 @@ fun AppInfoDialog(
     onDismiss: () -> Unit,
     onCopyResult: (Boolean) -> Unit,
     snackbar: SnackbarHostState,
+    actualizaciones: ActualizacionSeccionUi = ActualizacionSeccionUi(),
 ) {
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
@@ -125,6 +144,62 @@ fun AppInfoDialog(
                                     }
                                     .clickable { openUrl(context, info.repositoryUrl) },
                         )
+                        if (actualizaciones.mostrar) {
+                            Spacer(Modifier.height(16.dp))
+                            Text(
+                                text = "Actualizaciones",
+                                style = MaterialTheme.typography.titleSmall,
+                            )
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                text =
+                                    "La app puede consultar GitHub Releases para avisar de una " +
+                                        "versión nueva (como mucho una vez al día al abrirla). Es una " +
+                                        "consulta pública, sin iniciar sesión, que no envía datos " +
+                                        "personales. Puedes desactivarla en Ajustes.",
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                            Spacer(Modifier.height(4.dp))
+                            if (actualizaciones.estado is UpdateUiState.CheckingManual) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    CircularProgressIndicator(Modifier.size(16.dp))
+                                    Spacer(Modifier.width(8.dp))
+                                    Text("Comprobando…", style = MaterialTheme.typography.bodyMedium)
+                                }
+                            } else {
+                                TextButton(onClick = actualizaciones.onComprobarAhora) {
+                                    Text("Comprobar ahora")
+                                }
+                            }
+                            when (val estado = actualizaciones.estado) {
+                                UpdateUiState.UpToDate ->
+                                    Text(
+                                        "Ya estás en la última versión",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                    )
+
+                                is UpdateUiState.Available -> {
+                                    Text(
+                                        "Versión ${estado.release.version} disponible",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                    )
+                                    TextButton(onClick = actualizaciones.onActualizar) {
+                                        Text("Actualizar")
+                                    }
+                                }
+
+                                is UpdateUiState.Error ->
+                                    if (!estado.desdeDescarga) {
+                                        Text(
+                                            estado.mensaje,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.error,
+                                        )
+                                    }
+
+                                else -> Unit
+                            }
+                        }
                     }
                     Spacer(Modifier.height(16.dp))
                     Row(

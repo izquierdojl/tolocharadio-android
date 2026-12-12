@@ -16,4 +16,11 @@ data class AppBuildInfo(
     val repositoryUrl: String,
     val developer: String,
     val license: String,
+    /**
+     * `true` en builds de depuración (spec 0066, FR-011): esas builds no
+     * pueden instalar la APK publicada (firma distinta), así que la
+     * comprobación de actualizaciones queda suprimida. Defecto `false`
+     * para no romper construcciones existentes en tests.
+     */
+    val isDebug: Boolean = false,
 )

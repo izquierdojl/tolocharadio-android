@@ -16,6 +16,8 @@ import com.izquierdojl.tolocharadio.domain.podcasts.EpisodeCacheStats
 import com.izquierdojl.tolocharadio.domain.servers.GetServersUseCase
 import com.izquierdojl.tolocharadio.domain.servers.SavedServer
 import com.izquierdojl.tolocharadio.feature.player.PlaybackProfileController
+import com.izquierdojl.tolocharadio.feature.updates.AppUpdateController
+import com.izquierdojl.tolocharadio.feature.updates.UpdateUiState
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
@@ -43,6 +45,10 @@ class SettingsViewModelTest {
     private val headsetSettingsCache: HeadsetControlSettingsCache =
         mockk {
             every { settings } returns headsetSettings
+        }
+    private val updateController: AppUpdateController =
+        mockk(relaxed = true) {
+            every { state } returns MutableStateFlow(UpdateUiState.Idle)
         }
 
     private val buildInfo =
@@ -81,6 +87,7 @@ class SettingsViewModelTest {
         every { prefs.bufferProfile } returns flowOf(BufferProfile.BALANCED)
         every { prefs.resumeOnConnectivity } returns flowOf(true)
         every { prefs.downloadRetentionDays } returns flowOf(30)
+        every { prefs.autoCheckUpdates } returns flowOf(true)
         every { getServers() } returns flowOf(servers)
         return SettingsViewModel(
             prefs,
@@ -90,6 +97,7 @@ class SettingsViewModelTest {
             cleanupDownloads,
             episodeCache,
             headsetSettingsCache,
+            updateController,
         )
     }
 

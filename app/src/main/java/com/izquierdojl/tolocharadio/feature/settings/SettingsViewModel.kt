@@ -17,6 +17,8 @@ import com.izquierdojl.tolocharadio.domain.podcasts.EpisodeCache
 import com.izquierdojl.tolocharadio.domain.podcasts.EpisodeCachePolicy
 import com.izquierdojl.tolocharadio.domain.servers.GetServersUseCase
 import com.izquierdojl.tolocharadio.feature.player.PlaybackProfileController
+import com.izquierdojl.tolocharadio.feature.updates.AppUpdateController
+import com.izquierdojl.tolocharadio.feature.updates.UpdateUiState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -42,6 +44,8 @@ data class SettingsUi(
     val headsetSkipBackSeconds: Int = HeadsetControlSettings.DEFAULT_SKIP_BACK_SECONDS,
     val headsetSkipForwardSeconds: Int = HeadsetControlSettings.DEFAULT_SKIP_FORWARD_SECONDS,
     val headsetSkipGesturesEnabled: Boolean = true,
+    /** Comprobación automática de actualizaciones al abrir (spec 0066, FR-009). */
+    val autoCheckUpdates: Boolean = true,
     val activeServerAlias: String? = null,
     val message: String? = null,
 )
@@ -81,6 +85,7 @@ class SettingsViewModel
         private val cleanupDownloads: CleanupDownloadsUseCase,
         private val episodeCache: EpisodeCache,
         private val headsetSettingsCache: HeadsetControlSettingsCache,
+        private val updateController: AppUpdateController,
     ) : ViewModel() {
         private val _ui = MutableStateFlow(SettingsUi())
         val ui: StateFlow<SettingsUi> = _ui.asStateFlow()
@@ -136,6 +141,11 @@ class SettingsViewModel
             viewModelScope.launch {
                 episodeCache.stats.collect { stats ->
                     _ui.value = _ui.value.copy(cacheSizeBytes = stats.sizeBytes)
+                }
+            }
+            viewModelScope.launch {
+                prefs.autoCheckUpdates.collect { enabled ->
+                    _ui.value = _ui.value.copy(autoCheckUpdates = enabled)
                 }
             }
             viewModelScope.launch {
@@ -224,6 +234,28 @@ class SettingsViewModel
                 episodeCache.clear()
                 _messages.tryEmit("Caché de episodios liberada")
             }
+        }
+
+        /** Estado de actualizaciones para «Acerca de» (spec 0066, FR-002). */
+        val updateState: StateFlow<UpdateUiState> = updateController.state
+
+        /** Las builds de depuración no ofrecen actualización (spec 0066, FR-011). */
+        val mostrarActualizaciones: Boolean = !buildInfo.isDebug
+
+        /** Comprobación manual de versión nueva desde «Acerca de» (spec 0066). */
+        fun checkUpdatesNow() {
+            viewModelScope.launch { updateController.checkManual() }
+        }
+
+        /** Descarga e instala la versión disponible desde «Acerca de» (spec 0066). */
+        fun updateNow() {
+            updateController.actualizar()
+        }
+
+        /** Interruptor de comprobación automática de actualizaciones (spec 0066, FR-009). */
+        fun onAutoCheckUpdatesChange(enabled: Boolean) {
+            _ui.value = _ui.value.copy(autoCheckUpdates = enabled)
+            viewModelScope.launch { updateController.setAutoCheckUpdates(enabled) }
         }
 
         /** Muestra el diálogo con la versión real del build y la configuración vigente (FR-001/FR-002). */

@@ -61,6 +61,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.google.android.gms.cast.framework.CastButtonFactory
+import com.izquierdojl.tolocharadio.cast.CastPlayerState
 import com.izquierdojl.tolocharadio.core.ui.components.TolochaTestTags
 import com.izquierdojl.tolocharadio.core.ui.theme.LocalTolochaColors
 import com.izquierdojl.tolocharadio.core.util.CastPermissions
@@ -95,6 +96,8 @@ import com.izquierdojl.tolocharadio.feature.servers.ServerListScreen
 import com.izquierdojl.tolocharadio.feature.settings.SettingsScreen
 import com.izquierdojl.tolocharadio.feature.shortcuts.ShortcutLaunchViewModel
 import com.izquierdojl.tolocharadio.feature.stats.StatsScreen
+import com.izquierdojl.tolocharadio.feature.updates.AppUpdateController
+import com.izquierdojl.tolocharadio.feature.updates.UpdateBannerHost
 import com.tolocharadio.domain.notification.NotificationAction
 import com.tolocharadio.domain.notification.NotificationLogger
 import com.tolocharadio.ui.notification.NotificationState
@@ -123,6 +126,7 @@ fun TolochaNavGraph(
     startScreen: StartScreen = StartScreen.EXPLORE,
     podcastStartScreen: PodcastStartScreen = PodcastStartScreen.HOME,
     defaultSection: ContentMode = ContentMode.RADIO,
+    actualizaciones: AppUpdateController? = null,
 ) {
     val navController = rememberNavController()
     val backStack by navController.currentBackStackEntryAsState()
@@ -258,6 +262,19 @@ fun TolochaNavGraph(
             bottomBar = {
                 if (chromeVisible) {
                     Column {
+                        // Aviso de actualización (spec 0066): diferido con el
+                        // full-player abierto o Cast activo; visible con el
+                        // mini-player sonando (FR-004).
+                        if (actualizaciones != null) {
+                            val fullPlayerVisible by playerVm.fullPlayerVisible.collectAsState()
+                            val castState by playerVm.castState.collectAsState()
+                            UpdateBannerHost(
+                                controller = actualizaciones,
+                                diferido =
+                                    fullPlayerVisible || episodeFullPlayer ||
+                                        castState is CastPlayerState.Cast,
+                            )
+                        }
                         TolochaMiniPlayer(
                             episodeUi = episodeUi,
                             playerVm = playerVm,

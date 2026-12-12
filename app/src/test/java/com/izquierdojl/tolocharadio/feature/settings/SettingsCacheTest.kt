@@ -15,10 +15,12 @@ import com.izquierdojl.tolocharadio.domain.podcasts.EpisodeCache
 import com.izquierdojl.tolocharadio.domain.podcasts.EpisodeCacheStats
 import com.izquierdojl.tolocharadio.domain.servers.GetServersUseCase
 import com.izquierdojl.tolocharadio.feature.player.PlaybackProfileController
+import com.izquierdojl.tolocharadio.feature.updates.UpdateUiState
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -63,6 +65,10 @@ class SettingsCacheTest {
             cleanupDownloads = cleanupDownloads,
             episodeCache = episodeCache,
             headsetSettingsCache = headsetSettingsCache,
+            updateController =
+                mockk(relaxed = true) {
+                    every { state } returns MutableStateFlow(UpdateUiState.Idle)
+                },
         )
 
     @Test

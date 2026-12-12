@@ -8,6 +8,10 @@ La forma más rápida de probar la app es descargar el APK firmado desde [Releas
 
 Para publicar tus propias releases (firma con keystore, secrets de GitHub y versionado por tag) consulta [docs/RELEASE.md](RELEASE.md).
 
+### Actualizaciones
+
+Las versiones recientes se actualizan solas desde dentro de la app: al arrancar en frío (como mucho una vez al día) se consulta GitHub Releases y, si hay una versión más nueva, aparece un aviso para descargar e instalar sin navegador. La descarga solo empieza al pulsar «Actualizar», se verifica su SHA-256 antes de abrir el instalador del sistema y nunca se instala en silencio. Puedes desactivar la comprobación automática en **Configuración → Actualizaciones** y comprobar manualmente desde **Acerca de → Comprobar ahora**. La consulta es pública y sin credenciales: no envía el token de tu servidor ni datos personales a GitHub. Si tu versión es anterior a la que estrenó el actualizador, instala esa primera versión manualmente una vez.
+
 ## Opción 2: compilar desde el código
 
 ### Requisitos

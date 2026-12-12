@@ -1,16 +1,23 @@
 <!---
 ## Sync Impact Report
 
-- Version change: 3.1.0 → 3.1.1
-- Razón del bump (MAJOR/MINOR/PATCH): PATCH — se corrige la
-  redacción sobre Chromecast para reflejar el comportamiento
-  vigente desde el bug 0026: el receptor no puede enviar cabeceras
-  y recibe la URL pública de la emisora.
-- Principios modificados: II (autenticación en Cast) y IV
-  (historial en Cast). Sin cambios de título.
-- Secciones modificadas: Technology Stack → modelo `Station`.
+- Version change: 3.1.1 → 3.2.0
+- Razón del bump (MAJOR/MINOR/PATCH): MINOR — guía materialmente
+  ampliada: se declara un segundo (y único) destino externo
+  permitido, la API pública de GitHub Releases, solo para
+  comprobar y descargar actualizaciones firmadas, y el permiso
+  `REQUEST_INSTALL_PACKAGES` con su único propósito. Sin
+  redefinición de principios existentes.
+- Principios modificados: II (red: excepción de actualización sin
+  autenticar en cliente separado). Sin cambios de título.
+- Secciones modificadas: Technology Stack → Seguridad (destinos
+  externos, frecuencia, integridad e instalación de
+  actualizaciones).
 - Secciones añadidas o eliminadas: ninguna.
-- Impacto de migración: ninguno; no cambia el código.
+- Impacto de migración: ninguno por sí solo; habilita la spec de
+  actualización desde GitHub Releases (pendiente de
+  `/speckit-specify`). Las versiones anteriores a esa feature
+  deberán instalarse a mano una vez.
 - TODOs diferidos: ninguno.
 --->
 
@@ -72,6 +79,18 @@ interoperabilidad de librerías.
   enviar cabeceras: para emisoras MUST recibir su URL pública, sin
   `Authorization`. PROHIBIDO poner la credencial en la URL. NO
   existen pantallas de login/registro.
+- Actualizaciones desde GitHub Releases (única excepción al
+  destino anterior): la app MAY consultar la API pública de
+  GitHub (`GET /repos/izquierdojl/tolocharadio-android/releases/latest`)
+  y descargar el APK firmado de la release estable para
+  auto-actualizarse, por estar distribuida fuera de Play Store.
+  Esta consulta MUST hacerse con un cliente de red separado del
+  autenticado por servidor y MUST NOT enviar nunca
+  `Authorization`, credenciales del servidor ni identificadores
+  del usuario o del dispositivo a GitHub ni a ningún otro host
+  externo; MUST NOT reutilizar el `OkHttpClient`/interceptor que
+  adjunta el `Bearer`. El detalle (frecuencia, integridad e
+  instalación) vive en Technology Stack → Seguridad.
 - Persistencia local: Room para la lista de servidores
   (`saved_servers`) y snapshot de favoritas/historial/
   custom-stations (caché offline de lectura), DataStore para
@@ -235,6 +254,37 @@ Stack canónico (verificado contra `izquierdojl/tolocharadio`):
   memoria; PROHIBIDO credenciales en logs, URLs o almacenamiento no
   cifrado; `tolocha_tokens` excluido de backup; validación de URL
   de servidor y de custom-station (solo http/https). Sin DRM.
+- Destinos externos y actualizaciones: hay exactamente dos
+  destinos de red autorizados: (1) la instancia TolochaRadio
+  configurada por el usuario (con su autenticación por servidor)
+  y (2), solo para comprobar/descargar actualizaciones, la API
+  pública de GitHub Releases del repositorio oficial y el enlace
+  de descarga de su asset APK, sin token, sin `Authorization` y
+  sin datos personales. Ningún otro destino externo está
+  autorizado sin enmendar esta constitución. La comprobación de
+  actualizaciones MUST limitarse al arranque en frío (como mucho
+  una vez al día, y solo si la preferencia en Ajustes está
+  activada) y a la acción manual del usuario desde «Acerca de»;
+  MUST NOT hacerse en segundo plano con la app cerrada. Ante
+  fallo de red, respuesta mal formada o límite de la API, la
+  comprobación automática MUST ser silenciosa y la manual MUST
+  mostrar un error accionable en español. La descarga del APK
+  MUST arrancar solo tras una acción explícita del usuario (que
+  MUST ver antes el tamaño), con progreso y cancelación;
+  MUST NOT precargarse ni instalarse nunca de forma silenciosa:
+  la confirmación final es siempre la del instalador del sistema
+  Android. Antes de abrir el instalador la app MUST verificar el
+  SHA-256 del APK descargado contra el `digest` publicado por
+  GitHub para ese asset; si el digest falta o no coincide, MUST
+  NOT instalar (borrar la descarga y avisar). El único permiso
+  adicional autorizado es `REQUEST_INSTALL_PACKAGES`, con el
+  único propósito de instalar esas actualizaciones firmadas;
+  si falta, la app MUST guiar al usuario a concederlo en los
+  ajustes de Android una sola vez. Los textos de privacidad de
+  Ajustes y «Acerca de» MUST describir esta consulta a GitHub.
+  Solo cuentan las releases estables (no pre-releases ni
+  borradores) y solo se ofrece una versión estrictamente mayor
+  que la instalada.
 - Rendimiento: arranque en frío < 2s en gama media, paginación
   con `hasMore` (no cargar 100 de golpe salvo caso justificado),
   StrictMode en debug, liberar player al detener la reproducción.
@@ -314,4 +364,4 @@ los 5 principios y de los Quality Gates.
   contrato OpenAPI del backend (`/api/v1/openapi.json`) es la
   fuente de verdad para DTOs y códigos de error.
 
-**Version**: 3.1.1 | **Ratified**: 2026-09-04 | **Last Amended**: 2026-12-08
+**Version**: 3.2.0 | **Ratified**: 2026-09-04 | **Last Amended**: 2026-12-12

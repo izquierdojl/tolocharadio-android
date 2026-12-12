@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.izquierdojl.tolocharadio.BuildConfig
 import com.izquierdojl.tolocharadio.core.ui.ViewMode
@@ -229,6 +230,43 @@ class InstancePrefs
             store.edit { it[KEY_HEADSET_SKIP_ENABLED] = enabled }
         }
 
+        /**
+         * Comprobación automática de actualizaciones al abrir (spec 0066,
+         * FR-009). Defecto activado; dato no sensible, nunca en claro cifrado.
+         */
+        val autoCheckUpdates: Flow<Boolean> =
+            store.data.map { it[KEY_UPDATE_AUTO_CHECK] ?: true }
+
+        /**
+         * Instante (epoch ms) de la última comprobación con respuesta
+         * recibida (spec 0066). `0` = nunca; un valor negativo o futuro
+         * corrupto se lee como `0`.
+         */
+        val lastUpdateCheckMs: Flow<Long> =
+            store.data.map { (it[KEY_UPDATE_LAST_CHECK_MS] ?: 0L).takeIf { v -> v >= 0L } ?: 0L }
+
+        /**
+         * Etiqueta (`vX.Y.Z`) descartada con «No avisar de esta versión»
+         * (spec 0066). `null` si no se descartó ninguna.
+         */
+        val dismissedUpdateVersion: Flow<String?> =
+            store.data.map { it[KEY_UPDATE_DISMISSED_VERSION]?.takeIf { tag -> tag.isNotBlank() } }
+
+        /** Persiste la preferencia de comprobación automática (spec 0066). */
+        suspend fun setAutoCheckUpdates(enabled: Boolean) {
+            store.edit { it[KEY_UPDATE_AUTO_CHECK] = enabled }
+        }
+
+        /** Sella la última comprobación con respuesta (spec 0066). */
+        suspend fun setLastUpdateCheckMs(epochMs: Long) {
+            store.edit { it[KEY_UPDATE_LAST_CHECK_MS] = epochMs }
+        }
+
+        /** Persiste la versión descartada con «No avisar…» (spec 0066). */
+        suspend fun setDismissedUpdateVersion(tag: String) {
+            store.edit { it[KEY_UPDATE_DISMISSED_VERSION] = tag }
+        }
+
         private companion object {
             val KEY_BASE_URL = stringPreferencesKey("base_url")
             val KEY_SETUP_DONE = booleanPreferencesKey("setup_done")
@@ -249,5 +287,8 @@ class InstancePrefs
             val KEY_HEADSET_SKIP_BACK_SEC = intPreferencesKey("headset_skip_back_sec")
             val KEY_HEADSET_SKIP_FORWARD_SEC = intPreferencesKey("headset_skip_forward_sec")
             val KEY_HEADSET_SKIP_ENABLED = booleanPreferencesKey("headset_skip_enabled")
+            val KEY_UPDATE_AUTO_CHECK = booleanPreferencesKey("update_auto_check")
+            val KEY_UPDATE_LAST_CHECK_MS = longPreferencesKey("update_last_check_ms")
+            val KEY_UPDATE_DISMISSED_VERSION = stringPreferencesKey("update_dismissed_version")
         }
     }

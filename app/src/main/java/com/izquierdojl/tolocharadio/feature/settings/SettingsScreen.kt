@@ -44,6 +44,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.izquierdojl.tolocharadio.core.ui.components.ActualizacionSeccionUi
 import com.izquierdojl.tolocharadio.core.ui.components.AppInfoDialog
 import com.izquierdojl.tolocharadio.core.ui.components.SectionHeader
 import com.izquierdojl.tolocharadio.core.ui.components.TolochaTestTags
@@ -92,6 +93,7 @@ fun SettingsScreen(
                     onHeadsetSkipGesturesEnabledChange = viewModel::onHeadsetSkipGesturesEnabledChange,
                     onDownloadRetentionChange = viewModel::onDownloadRetentionChange,
                     onClearEpisodeCache = viewModel::onClearCache,
+                    onAutoCheckUpdatesChange = viewModel::onAutoCheckUpdatesChange,
                     onStats = onStats,
                     onDownloads = onDownloads,
                     onAbout = viewModel::showAppInfoDialog,
@@ -106,6 +108,13 @@ fun SettingsScreen(
             onDismiss = { viewModel.dismissAppInfoDialog() },
             onCopyResult = viewModel::onCopyResult,
             snackbar = snackbar,
+            actualizaciones =
+                ActualizacionSeccionUi(
+                    estado = viewModel.updateState.collectAsState().value,
+                    onComprobarAhora = viewModel::checkUpdatesNow,
+                    onActualizar = viewModel::updateNow,
+                    mostrar = viewModel.mostrarActualizaciones,
+                ),
         )
     }
 }
@@ -123,6 +132,7 @@ internal data class SettingsActions(
     val onHeadsetSkipGesturesEnabledChange: (Boolean) -> Unit = {},
     val onDownloadRetentionChange: (Int) -> Unit = {},
     val onClearEpisodeCache: () -> Unit = {},
+    val onAutoCheckUpdatesChange: (Boolean) -> Unit = {},
     val onStats: () -> Unit = {},
     val onDownloads: () -> Unit = {},
     val onAbout: () -> Unit = {},
@@ -274,6 +284,12 @@ internal fun SettingsContent(
             limitUnmeteredBytes = ui.cacheLimitUnmeteredBytes,
             limitMeteredBytes = ui.cacheLimitMeteredBytes,
             onClear = actions.onClearEpisodeCache,
+        )
+
+        Spacer(Modifier.height(16.dp))
+        UpdatesSettingsSection(
+            autoCheckEnabled = ui.autoCheckUpdates,
+            onAutoCheckChange = actions.onAutoCheckUpdatesChange,
         )
 
         ui.message?.let {
