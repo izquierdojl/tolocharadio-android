@@ -6,7 +6,7 @@ rama a petición del usuario cuando quedó como único proceso en curso)
 
 **Created**: 2026-12-12
 
-**Status**: Done (2026-12-12; todo verificado)
+**Status**: Done (2026-12-12; todo verificado + ajuste post-release del tono de las superficies de contenido al de la cola, revisado en emulador)
 
 **Input**: User description: "Analiza en profundidad el código del poryecto, y propn mejoras
 estéticas visuales, de usabilidad, y de look and feel que hagan más atractivo y más

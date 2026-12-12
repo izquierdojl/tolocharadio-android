@@ -196,12 +196,20 @@ fun FavoriteButton(
 /**
  * Superficie de tarjeta/fila del tema (spec 0068, D3): mismo fondo, borde y radio
  * que `StationCard` en ambos temas, para que las listas no se vean planas.
+ *
+ * El fondo por defecto es `surfaceContainer`, el tono oscuro de las tarjetas de la
+ * cola: en modo oscuro resulta más sobrio y sereno que el verde más claro de
+ * `cardContainer`, que quedaba demasiado luminoso en filas; el borde del tema sigue
+ * marcando la separación tarjeta/fondo.
  */
 @Composable
-fun Modifier.tolochaCardSurface(shape: Shape = MaterialTheme.shapes.medium): Modifier {
+fun Modifier.tolochaCardSurface(
+    shape: Shape = MaterialTheme.shapes.medium,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
+): Modifier {
     val colors = LocalTolochaColors.current
     return clip(shape)
-        .background(colors.cardContainer)
+        .background(containerColor)
         .border(1.dp, colors.cardBorder, shape)
 }
 
@@ -302,7 +310,10 @@ fun StationCard(
         onClick = onOpen,
         modifier = modifier,
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = colors.cardContainer),
+        colors =
+            CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surfaceContainer,
+            ),
         border = BorderStroke(1.dp, colors.cardBorder),
         elevation = CardDefaults.cardElevation(defaultElevation = if (colors.isDark) 0.dp else 2.dp),
     ) {

@@ -61,7 +61,10 @@ fun PodcastSearchRow(
 ) {
     val colors = LocalTolochaColors.current
     ListItem(
-        modifier = modifier.tolochaCardSurface(),
+        modifier =
+            modifier.tolochaCardSurface(
+                containerColor = MaterialTheme.colorScheme.surfaceContainer,
+            ),
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         headlineContent = {
             Text(
@@ -125,7 +128,12 @@ fun PodcastRow(
 ) {
     val colors = LocalTolochaColors.current
     ListItem(
-        modifier = modifier.tolochaCardSurface().clickable(onClick = onOpen),
+        modifier =
+            modifier
+                .tolochaCardSurface(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                )
+                .clickable(onClick = onOpen),
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         headlineContent = {
             Text(
@@ -198,7 +206,10 @@ fun PodcastCard(
         onClick = onOpen,
         modifier = modifier.fillMaxWidth().testTag(TolochaTestTags.PODCAST_CARD),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = colors.cardContainer),
+        colors =
+            CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surfaceContainer,
+            ),
         border = BorderStroke(1.dp, colors.cardBorder),
     ) {
         Column {

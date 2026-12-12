@@ -110,14 +110,18 @@ fun EpisodeRow(
     ListItem(
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         modifier =
-            modifier.tolochaCardSurface().combinedClickable(
-                onClick = onOpenDetail,
-                onLongClickLabel = "Más acciones",
-                onLongClick = {
-                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                    showActions = true
-                },
-            ),
+            modifier
+                .tolochaCardSurface(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                )
+                .combinedClickable(
+                    onClick = onOpenDetail,
+                    onLongClickLabel = "Más acciones",
+                    onLongClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        showActions = true
+                    },
+                ),
         headlineContent = {
             Text(
                 episode.title,
