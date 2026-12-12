@@ -4,6 +4,7 @@ import android.text.format.Formatter
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -16,6 +17,7 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -46,6 +48,7 @@ import com.izquierdojl.tolocharadio.core.ui.components.SectionHeader
 import com.izquierdojl.tolocharadio.core.ui.components.TolochaTestTags
 import com.izquierdojl.tolocharadio.data.remote.dto.PodcastListSummary
 import com.izquierdojl.tolocharadio.domain.podcasts.PodcastActivityFormat
+import com.izquierdojl.tolocharadio.domain.podcasts.SmartListRulesSummary
 
 private const val OFFLINE_NOTICE = "Sin conexión. Puede estar desactualizado."
 private const val OFFLINE_ACTION = "Sin conexión: no se pueden modificar las listas."
@@ -60,6 +63,10 @@ internal data class PodcastListsActions(
     val onEdit: suspend (Long, String, String) -> ListFormResult = { _, _, _ -> ListFormResult.Done },
     val onDelete: (Long) -> Unit = {},
     val onOfflineAction: () -> Unit = {},
+    /** Abre el editor de listas inteligentes (spec 0067); solo con capacidad smart. */
+    val onCreateSmart: () -> Unit = {},
+    /** Abre el editor smart de una lista existente (spec 0067). */
+    val onEditSmart: (Long) -> Unit = {},
 )
 
 /** Índice «Listas»: Favoritos, Descargas y las listas personalizadas. */
@@ -69,6 +76,8 @@ fun PodcastListsScreen(
     onOpenFavorites: () -> Unit,
     onOpenDownloads: () -> Unit,
     onOpenList: (Long) -> Unit,
+    onCreateSmartList: () -> Unit = {},
+    onEditSmartList: (Long) -> Unit = {},
     viewModel: PodcastListsViewModel = hiltViewModel(),
 ) {
     val ui by viewModel.ui.collectAsState()
@@ -91,10 +100,13 @@ fun PodcastListsScreen(
                 onCreate = { name, description -> viewModel.create(name, description) },
                 onEdit = { id, name, description -> viewModel.edit(id, name, description) },
                 onDelete = viewModel::delete,
+                onCreateSmart = onCreateSmartList,
+                onEditSmart = onEditSmartList,
             ),
     )
 }
 
+@Suppress("CyclomaticComplexMethod")
 @Composable
 internal fun PodcastListsContent(
     ui: PodcastListsUi,
@@ -103,13 +115,22 @@ internal fun PodcastListsContent(
     val context = LocalContext.current
     var dialog by remember { mutableStateOf<ListDialog?>(null) }
     var offlineHint by remember { mutableStateOf(false) }
+    var chooser by remember { mutableStateOf(false) }
+    val onNewList: () -> Unit =
+        {
+            when {
+                ui.offline -> offlineHint = true
+                ui.smartLists -> chooser = true
+                else -> dialog = ListDialog.Create
+            }
+        }
     Column(Modifier.fillMaxSize().testTag(TolochaTestTags.LISTS_INDEX)) {
         SectionHeader(
             title = "Listas",
             subtitle = "Tus favoritos, descargas y listas de episodios.",
             actions = {
                 IconButton(
-                    onClick = { if (ui.offline) offlineHint = true else dialog = ListDialog.Create },
+                    onClick = onNewList,
                     modifier = Modifier.testTag(TolochaTestTags.LISTS_NEW),
                 ) { Icon(Icons.Filled.Add, contentDescription = "Nueva lista") }
             },
@@ -156,7 +177,7 @@ internal fun PodcastListsContent(
                             EmptyState(
                                 title = "Crea tu primera lista",
                                 actionLabel = "Nueva lista".takeUnless { ui.offline },
-                                onAction = { dialog = ListDialog.Create }.takeUnless { ui.offline },
+                                onAction = onNewList.takeUnless { ui.offline },
                             )
                         }
                     } else {
@@ -164,7 +185,13 @@ internal fun PodcastListsContent(
                             CustomListRow(
                                 list = list,
                                 onOpen = { actions.onOpenList(list) },
-                                onEdit = { if (ui.offline) offlineHint = true else dialog = ListDialog.Edit(list) },
+                                onEdit = {
+                                    when {
+                                        ui.offline -> offlineHint = true
+                                        list.isSmart -> actions.onEditSmart(list.id)
+                                        else -> dialog = ListDialog.Edit(list)
+                                    }
+                                },
                                 onDelete = { if (ui.offline) offlineHint = true else dialog = ListDialog.Delete(list) },
                             )
                         }
@@ -173,6 +200,29 @@ internal fun PodcastListsContent(
         }
     }
     ListDialogHost(dialog = dialog, actions = actions, onDismiss = { dialog = null })
+    if (chooser) {
+        AlertDialog(
+            onDismissRequest = { chooser = false },
+            title = { Text("Nueva lista") },
+            text = { Text("¿Manual o inteligente? Las inteligentes se actualizan según tus reglas.") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        chooser = false
+                        actions.onCreateSmart()
+                    },
+                ) { Text("Lista inteligente") }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        chooser = false
+                        dialog = ListDialog.Create
+                    },
+                ) { Text("Lista manual") }
+            },
+        )
+    }
 }
 
 /** Diálogo abierto sobre el índice. */
@@ -234,12 +284,27 @@ private fun CustomListRow(
                 .fillMaxWidth()
                 .clickable(onClick = onOpen)
                 .testTag("${TolochaTestTags.LISTS_CUSTOM_ROW}-${list.id}"),
-        headlineContent = { Text(list.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        headlineContent = {
+            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Text(
+                    list.name,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                if (list.isSmart) {
+                    AssistChip(onClick = onOpen, label = { Text("Inteligente") })
+                }
+            }
+        },
         supportingContent = {
+            val summary =
+                SmartListRulesSummary.of(list.rules).joinToString(" · ").takeIf { it.isNotEmpty() }
             Text(
                 listOfNotNull(
                     list.description?.takeIf { it.isNotBlank() },
                     PodcastActivityFormat.episodeCountLabel(list.episodeCount),
+                    summary,
                 ).joinToString(" · "),
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,

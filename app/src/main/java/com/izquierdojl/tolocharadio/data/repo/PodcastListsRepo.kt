@@ -10,11 +10,14 @@ import com.izquierdojl.tolocharadio.data.remote.api.CreateListBody
 import com.izquierdojl.tolocharadio.data.remote.api.EpisodeIdBody
 import com.izquierdojl.tolocharadio.data.remote.api.PodcastListWrapper
 import com.izquierdojl.tolocharadio.data.remote.api.PodcastsApi
+import com.izquierdojl.tolocharadio.data.remote.api.PreviewListBody
 import com.izquierdojl.tolocharadio.data.remote.api.ReorderListBody
 import com.izquierdojl.tolocharadio.data.remote.api.UpdateListBody
 import com.izquierdojl.tolocharadio.data.remote.dto.PodcastEpisode
 import com.izquierdojl.tolocharadio.data.remote.dto.PodcastList
+import com.izquierdojl.tolocharadio.data.remote.dto.PodcastListPreview
 import com.izquierdojl.tolocharadio.data.remote.dto.PodcastListSummary
+import com.izquierdojl.tolocharadio.data.remote.dto.SmartListRules
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -112,6 +115,31 @@ class PodcastListsRepo
             description: String?,
         ): ApiResult<PodcastList> = mutate({ api.updateList(id, UpdateListBody(name, description)) }, ::replace)
 
+        /** Crea una lista inteligente con el objeto de reglas completo (spec 0067). */
+        suspend fun createSmart(
+            name: String,
+            description: String?,
+            rules: SmartListRules,
+        ): ApiResult<PodcastList> =
+            mutate(
+                { api.createList(CreateListBody(name, description, kind = "smart", rules = rules)) },
+            ) { list ->
+                publish(_state.value.lists + list.toSummary(), mapOf(list.id to encode(list.items)))
+            }
+
+        /**
+         * Edita solo las reglas de una lista inteligente (spec 0067): el `PATCH`
+         * no lleva nombre, descripción ni `kind`; la revisión la decide el servidor.
+         */
+        suspend fun updateSmartRules(
+            id: Long,
+            rules: SmartListRules,
+        ): ApiResult<PodcastList> = mutate({ api.updateList(id, UpdateListBody(rules = rules)) }, ::replace)
+
+        /** Vista previa de reglas sin persistir (spec 0067); no toca estado ni caché. */
+        suspend fun preview(rules: SmartListRules): ApiResult<PodcastListPreview> =
+            safeCodedCall { api.previewList(PreviewListBody(rules)) }
+
         suspend fun delete(id: Long): ApiResult<Unit> =
             when (val r = safeCodedCall { api.deleteList(id) }) {
                 is ApiResult.Ok -> {
@@ -151,12 +179,22 @@ class PodcastListsRepo
                 is ApiResult.Err -> r
             }
 
-        /** Listas con `containsEpisode`; sin conexión se deduce de los episodios guardados. */
+        /**
+         * Listas con `containsEpisode`; sin conexión se deduce de los episodios
+         * guardados. Solo devuelve manuales: una inteligente nunca es destino de
+         * «Añadir a lista» (spec 0067, FR-008).
+         */
         suspend fun listsFor(episodeId: Long): ApiResult<PodcastListsForEpisode> =
             when (val r = safeCodedCall { api.lists(episodeId) }) {
-                is ApiResult.Ok -> ApiResult.Ok(PodcastListsForEpisode(r.value.lists))
+                is ApiResult.Ok ->
+                    ApiResult.Ok(PodcastListsForEpisode(r.value.lists.filterNot { it.isSmart }))
                 is ApiResult.Err -> {
-                    val rows = if (r.error is DomainError.Unavailable) cache.loadAll() else emptyList()
+                    val rows =
+                        if (r.error is DomainError.Unavailable) {
+                            cache.loadAll().filterNot { it.kind == "smart" }
+                        } else {
+                            emptyList()
+                        }
                     if (rows.isEmpty()) {
                         r
                     } else {
@@ -229,19 +267,35 @@ class PodcastListsRepo
             cache.replaceAll(
                 lists.mapIndexed { index, l ->
                     val old = existing[l.id]
+                    // En smart el contenido cambia sin cambiar la revisión: nunca
+                    // se conservan episodios cacheados (spec 0067, research D3).
                     val items =
                         when {
+                            l.isSmart -> null
                             l.id in itemsOverride -> itemsOverride[l.id]
                             old != null && old.revision == l.revision -> old.itemsJson
                             else -> null
                         }
-                    CachedPodcastList(l.id, l.name, l.description, l.revision, l.episodeCount, index, items, now)
+                    CachedPodcastList(
+                        l.id,
+                        l.name,
+                        l.description,
+                        l.revision,
+                        l.episodeCount,
+                        index,
+                        items,
+                        now,
+                        kind = l.kind,
+                        rulesJson = encodeRules(l.rules),
+                    )
                 },
             )
         }
 
         private suspend fun offlineDetail(id: Long): ApiResult.Ok<PodcastListDetail>? {
             val row = cache.loadAll().firstOrNull { it.id == id } ?: return null
+            // Una smart nunca sirve episodios cacheados como frescos (spec 0067).
+            if (row.kind == "smart") return null
             val json = row.itemsJson ?: return null
             val summary = row.toSummary()
             val list =
@@ -252,6 +306,8 @@ class PodcastListsRepo
                     revision = summary.revision,
                     episodeCount = summary.episodeCount,
                     items = decode(json),
+                    kind = summary.kind,
+                    rules = summary.rules,
                 )
             return ApiResult.Ok(PodcastListDetail(list, stale = true))
         }
@@ -263,7 +319,15 @@ class PodcastListsRepo
                 description = description,
                 revision = revision,
                 episodeCount = episodeCount,
+                kind = kind,
+                rules = rulesJson?.let(::decodeRules),
             )
+
+        private fun encodeRules(rules: SmartListRules?): String? =
+            rules?.let { TolochaJson.encodeToString(SmartListRules.serializer(), it) }
+
+        private fun decodeRules(json: String): SmartListRules? =
+            runCatching { TolochaJson.decodeFromString(SmartListRules.serializer(), json) }.getOrNull()
 
         private fun contains(
             json: String,

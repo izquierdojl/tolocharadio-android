@@ -244,4 +244,91 @@ class PodcastListDetailViewModelTest {
             assertEquals(PodcastListDetailStatus.READY, vm.ui.value.status)
             assertTrue(vm.message.value != null)
         }
+
+    // -- Listas inteligentes (spec 0067, US2) --
+
+    private fun smartList(
+        revision: Int = 3,
+        vararg ids: Long,
+    ) = PodcastList(
+        id = 1,
+        name = "Smart",
+        revision = revision,
+        episodeCount = ids.size,
+        items = ids.map { ep(it) },
+        kind = "smart",
+        rules = com.izquierdojl.tolocharadio.data.remote.dto.SmartListRules(),
+    )
+
+    @Test
+    fun `smart carga en solo lectura sin quitar ni reordenar`() =
+        runTest {
+            coEvery { repo.detail(1) } returns ApiResult.Ok(PodcastListDetail(smartList(3, 11, 12)))
+            val vm = viewModel()
+
+            assertTrue(vm.ui.value.smart)
+            assertEquals(listOf(11L, 12L), vm.ui.value.items.map { it.id })
+
+            vm.remove(11)
+            vm.move(0, 1)
+            vm.commitOrder()
+
+            assertEquals(listOf(11L, 12L), vm.ui.value.items.map { it.id })
+            coVerify(exactly = 0) { repo.removeItem(any(), any()) }
+            coVerify(exactly = 0) { repo.reorder(any(), any(), any()) }
+        }
+
+    @Test
+    fun `smart editar nombre no delega en el repositorio`() =
+        runTest {
+            coEvery { repo.detail(1) } returns ApiResult.Ok(PodcastListDetail(smartList(3, 11)))
+            val vm = viewModel()
+
+            val r = vm.edit("Otro", null)
+
+            assertTrue(r is ListFormResult.Invalid)
+            coVerify(exactly = 0) { repo.update(any(), any(), any()) }
+        }
+
+    @Test
+    fun `smart reproducir arranca por el primer pendiente y no toca la lista`() =
+        runTest {
+            coEvery { repo.detail(1) } returns ApiResult.Ok(PodcastListDetail(smartList(3, 11, 12)))
+            val queue = QueueState(revision = 9, items = listOf(ep(11), ep(12)), current = ep(11))
+            coEvery { repo.play(1) } returns ApiResult.Ok(queue)
+            val vm = viewModel()
+
+            vm.play()
+
+            coVerify { player.play(ep(11), null) }
+            assertEquals(3, vm.ui.value.list?.revision)
+            assertEquals(listOf(11L, 12L), vm.ui.value.items.map { it.id })
+        }
+
+    @Test
+    fun `smart vacia se muestra sin episodios y no reproduce`() =
+        runTest {
+            coEvery { repo.detail(1) } returns ApiResult.Ok(PodcastListDetail(smartList(3)))
+            val vm = viewModel()
+
+            assertTrue(vm.ui.value.items.isEmpty())
+            assertTrue(vm.ui.value.smart)
+            // La UI deshabilita Reproducir sin items (T027); aqui solo se verifica
+            // que el estado refleja la lista vacia evaluada por el servidor.
+            assertEquals("smart", vm.ui.value.list?.kind)
+        }
+
+    @Test
+    fun `smart el contenido puede cambiar sin cambiar la revision`() =
+        runTest {
+            coEvery { repo.detail(1) } returns ApiResult.Ok(PodcastListDetail(smartList(3, 11)))
+            val vm = viewModel()
+            assertEquals(listOf(11L), vm.ui.value.items.map { it.id })
+
+            coEvery { repo.detail(1) } returns ApiResult.Ok(PodcastListDetail(smartList(3, 21, 22)))
+            vm.load()
+
+            assertEquals(3, vm.ui.value.list?.revision)
+            assertEquals(listOf(21L, 22L), vm.ui.value.items.map { it.id })
+        }
 }

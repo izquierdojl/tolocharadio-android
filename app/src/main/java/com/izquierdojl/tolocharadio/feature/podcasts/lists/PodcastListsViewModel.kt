@@ -7,6 +7,7 @@ import com.izquierdojl.tolocharadio.data.local.podcasts.DownloadStatus
 import com.izquierdojl.tolocharadio.data.remote.dto.PodcastListSummary
 import com.izquierdojl.tolocharadio.data.repo.EpisodeFavoritesRepo
 import com.izquierdojl.tolocharadio.data.repo.PodcastListsRepo
+import com.izquierdojl.tolocharadio.data.repo.SystemRepo
 import com.izquierdojl.tolocharadio.domain.podcasts.ListValidation
 import com.izquierdojl.tolocharadio.domain.podcasts.ObserveDownloadLibraryUseCase
 import com.izquierdojl.tolocharadio.domain.podcasts.ValidatePodcastListUseCase
@@ -42,6 +43,8 @@ data class PodcastListsUi(
     val lists: List<PodcastListSummary> = emptyList(),
     val offline: Boolean = false,
     val error: String? = null,
+    /** Servidor >= 0.49.0 con listas inteligentes anunciadas (spec 0067). */
+    val smartLists: Boolean = false,
 )
 
 /** Índice de listas: Favoritos, Descargas y las personalizadas del servidor. */
@@ -53,14 +56,17 @@ class PodcastListsViewModel
         private val favorites: EpisodeFavoritesRepo,
         library: ObserveDownloadLibraryUseCase,
         private val validate: ValidatePodcastListUseCase,
+        private val system: SystemRepo,
     ) : ViewModel() {
         private val loadError = MutableStateFlow<String?>(null)
+        private val smartLists = MutableStateFlow(false)
 
         private val _message = MutableStateFlow<String?>(null)
         val message: StateFlow<String?> = _message.asStateFlow()
 
         val ui: StateFlow<PodcastListsUi> =
-            combine(repo.state, favorites.favoriteIds, library(), loadError) { lists, favoriteIds, downloads, error ->
+            combine(repo.state, favorites.favoriteIds, library(), loadError, smartLists) {
+                    lists, favoriteIds, downloads, error, smart ->
                 val ready = lists.loaded
                 PodcastListsUi(
                     status =
@@ -75,11 +81,16 @@ class PodcastListsViewModel
                     lists = lists.lists,
                     offline = lists.stale,
                     error = if (ready) null else error,
+                    smartLists = smart,
                 )
             }.stateIn(viewModelScope, SharingStarted.Eagerly, PodcastListsUi())
 
         init {
             retry()
+            viewModelScope.launch {
+                val capabilities = system.podcastCapabilities()
+                if (capabilities is ApiResult.Ok) smartLists.value = capabilities.value.smartLists
+            }
         }
 
         /** Vuelve a pedir el índice al servidor. */

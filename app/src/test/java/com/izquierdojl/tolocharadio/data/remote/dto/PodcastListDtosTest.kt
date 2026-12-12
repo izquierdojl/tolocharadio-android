@@ -32,6 +32,74 @@ class PodcastListDtosTest {
         assertEquals(1_760_000_000_000L, list.createdAt)
         assertEquals(1_760_500_000_000L, list.updatedAt)
         assertNull(list.containsEpisode)
+        assertEquals("manual", list.kind)
+        assertNull(list.rules)
+    }
+
+    @Test
+    fun `resumen y detalle inteligentes traen kind y rules`() {
+        val rulesJson =
+            """{"version":1,"subscribedOnly":true,"podcastIds":[7],"categories":["humor"],""" +
+                """"q":"tren","publishedWithinDays":7,"status":"unplayed","favoritesOnly":false,""" +
+                """"sort":"recent","limit":200}"""
+        val summaryJson =
+            """{"lists":[{"id":9,"name":"Smart","revision":2,"episodeCount":1,"createdAt":1,""" +
+                """"updatedAt":2,"kind":"smart","rules":$rulesJson}]}"""
+        val summary = TolochaJson.decodeFromString<PodcastListsWrapper>(summaryJson).lists.single()
+        assertEquals("smart", summary.kind)
+        assertEquals(listOf(7L), summary.rules?.podcastIds)
+        assertEquals(listOf("humor"), summary.rules?.categories)
+        assertEquals("tren", summary.rules?.q)
+        assertEquals(7, summary.rules?.publishedWithinDays)
+        assertEquals("unplayed", summary.rules?.status)
+        assertEquals("recent", summary.rules?.sort)
+        assertEquals(200, summary.rules?.limit)
+
+        val detailJson =
+            """{"list":{"id":9,"name":"Smart","revision":2,"episodeCount":1,"createdAt":1,""" +
+                """"updatedAt":2,"kind":"smart","rules":$rulesJson,""" +
+                """"items":[{"id":11,"podcastId":7,"title":"E1"}]}}"""
+        val detail = TolochaJson.decodeFromString<PodcastListWrapper>(detailJson).list
+        assertEquals("smart", detail.kind)
+        assertEquals(7, detail.rules?.publishedWithinDays)
+        assertEquals(listOf(11L), detail.items.map { it.id })
+        assertEquals(summary.kind, detail.toSummary().kind)
+        assertEquals(summary.rules, detail.toSummary().rules)
+    }
+
+    @Test
+    fun `preview decodifica total antes del limit`() {
+        val items = (1..200).joinToString(",") { """{"id":$it,"podcastId":7,"title":"E$it"}""" }
+        val json = """{"totalCount":250,"limit":200,"items":[$items]}"""
+        val preview = TolochaJson.decodeFromString<PodcastListPreview>(json)
+        assertEquals(250, preview.totalCount)
+        assertEquals(200, preview.limit)
+        assertEquals(200, preview.items.size)
+    }
+
+    @Test
+    fun `el envio de reglas es el objeto completo normalizado`() {
+        val encoded = TolochaJson.encodeToString(SmartListRules())
+        assertTrue(encoded.contains(""""version":1"""))
+        assertTrue(encoded.contains(""""subscribedOnly":true"""))
+        assertTrue(encoded.contains(""""podcastIds":[]"""))
+        assertTrue(encoded.contains(""""categories":[]"""))
+        assertTrue(encoded.contains(""""status":"all""""))
+        assertTrue(encoded.contains(""""favoritesOnly":false"""))
+        assertTrue(encoded.contains(""""sort":"recent""""))
+        assertTrue(encoded.contains(""""limit":200"""))
+
+        val create =
+            TolochaJson.encodeToString(
+                CreateListBody(name = "Smart", description = null, kind = "smart", rules = SmartListRules()),
+            )
+        assertTrue(create.contains(""""kind":"smart""""))
+        assertTrue(create.contains(""""rules":{"""))
+
+        val rulesOnly = TolochaJson.encodeToString(UpdateListBody(rules = SmartListRules()))
+        assertTrue(rulesOnly.contains(""""rules":{"""))
+        assertTrue(!rulesOnly.contains("kind"))
+        assertTrue(!rulesOnly.contains("name"))
     }
 
     @Test

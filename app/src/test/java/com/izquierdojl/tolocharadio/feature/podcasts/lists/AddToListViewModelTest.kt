@@ -149,4 +149,30 @@ class AddToListViewModelTest {
             assertNull(vm.ui.value.episode)
             assertEquals(AddToListStatus.CLOSED, vm.ui.value.status)
         }
+
+    @Test
+    fun `las listas inteligentes no aparecen en la hoja`() =
+        runTest {
+            val smart =
+                summary(7, "Smart", contains = true).copy(kind = "smart")
+            val vm = viewModel(listOf(summary(1, "Manual", contains = false), smart))
+
+            vm.open(episode)
+
+            assertEquals(listOf(1L), vm.ui.value.rows.map { it.list.id })
+            assertEquals("manual", vm.ui.value.rows.single().list.kind)
+            assertEquals(false, vm.ui.value.rows.single().contains)
+        }
+
+    @Test
+    fun `sin conexion las inteligentes tampoco aparecen`() =
+        runTest {
+            val smart =
+                summary(7, "Smart", contains = null).copy(kind = "smart")
+            val vm = viewModel(listOf(smart, summary(2, "Manual", contains = null)), stale = true)
+
+            vm.open(episode)
+
+            assertEquals(listOf(2L), vm.ui.value.rows.map { it.list.id })
+        }
 }

@@ -386,4 +386,151 @@ class PodcastListsRepoTest {
             assertTrue(repo.state.value.lists.isEmpty())
             assertFalse(repo.state.value.loaded)
         }
+
+    // -- Listas inteligentes (spec 0067, US3) --
+
+    private fun smartSummary(id: Long = 9) =
+        PodcastListSummary(
+            id = id,
+            name = "Smart",
+            revision = 2,
+            episodeCount = 1,
+            kind = "smart",
+            rules = com.izquierdojl.tolocharadio.data.remote.dto.SmartListRules(status = "unplayed"),
+        )
+
+    @Test
+    fun `load conserva kind y reglas y nunca guarda episodios de una smart`() =
+        runTest {
+            coEvery { api.lists(any()) } returns Response.success(PodcastListsWrapper(listOf(smartSummary())))
+            coEvery { api.list(9) } returns
+                Response.success(
+                    PodcastListWrapper(
+                        PodcastList(
+                            id = 9,
+                            name = "Smart",
+                            revision = 2,
+                            episodeCount = 1,
+                            items = listOf(PodcastEpisode(11, 7, "E11")),
+                            kind = "smart",
+                            rules = smartSummary().rules,
+                        ),
+                    ),
+                )
+
+            repo.load()
+            repo.detail(9)
+
+            val cached = cache.rows.single()
+            assertEquals("smart", cached.kind)
+            assertTrue(cached.rulesJson!!.contains("unplayed"))
+            assertNull(cached.itemsJson)
+            assertEquals("smart", repo.state.value.lists.single().kind)
+        }
+
+    @Test
+    fun `listsFor filtra las inteligentes online y offline`() =
+        runTest {
+            coEvery { api.lists(9) } returns
+                Response.success(
+                    PodcastListsWrapper(
+                        listOf(
+                            summary(1, "Manual").copy(containsEpisode = true),
+                            smartSummary().copy(containsEpisode = true),
+                        ),
+                    ),
+                )
+
+            val online = repo.listsFor(9) as ApiResult.Ok
+            assertEquals(listOf(1L), online.value.lists.map { it.id })
+
+            cache.rows =
+                listOf(
+                    CachedPodcastList(1, "Manual", null, 1, 1, 0, "[{\"id\":9,\"podcastId\":7,\"title\":\"E9\"}]", 1),
+                    CachedPodcastList(
+                        9,
+                        "Smart",
+                        null,
+                        1,
+                        1,
+                        1,
+                        null,
+                        1,
+                        kind = "smart",
+                        rulesJson = "{}",
+                    ),
+                )
+            coEvery { api.lists(9) } throws IOException("sin red")
+
+            val offline = repo.listsFor(9) as ApiResult.Ok
+            assertTrue(offline.value.stale)
+            assertEquals(listOf(1L), offline.value.lists.map { it.id })
+            assertEquals(listOf(true), offline.value.lists.map { it.containsEpisode })
+        }
+
+    @Test
+    fun `updateSmartRules envia solo las reglas`() =
+        runTest {
+            val rules = com.izquierdojl.tolocharadio.data.remote.dto.SmartListRules(limit = 25)
+            var seen: UpdateListBody? = null
+            coEvery { api.updateList(9, any()) } coAnswers {
+                seen = secondArg()
+                Response.success(
+                    PodcastListWrapper(
+                        PodcastList(id = 9, name = "Smart", revision = 3, kind = "smart", rules = rules),
+                    ),
+                )
+            }
+
+            val r = repo.updateSmartRules(9, rules)
+
+            assertTrue(r is ApiResult.Ok)
+            assertEquals(rules, seen?.rules)
+            assertNull(seen?.name)
+            assertNull(seen?.description)
+        }
+
+    @Test
+    fun `preview propaga el error codificado sin tocar el estado`() =
+        runTest {
+            coEvery { api.previewList(any()) } returns
+                error<com.izquierdojl.tolocharadio.data.remote.dto.PodcastListPreview>(400, "VALIDATION_ERROR")
+            val before = repo.state.value
+
+            val r = repo.preview(com.izquierdojl.tolocharadio.data.remote.dto.SmartListRules())
+
+            assertTrue(r is ApiResult.Err)
+            assertEquals(before, repo.state.value)
+        }
+
+    @Test
+    fun `create manual sigue enviando el cuerpo de siempre`() =
+        runTest {
+            var seen: CreateListBody? = null
+            coEvery { api.createList(any()) } coAnswers {
+                seen = firstArg()
+                Response.success(PodcastListWrapper(detail(4, 0)))
+            }
+
+            val r = repo.create("Coche", null)
+
+            assertTrue(r is ApiResult.Ok)
+            assertEquals("Coche", seen?.name)
+            assertNull(seen?.kind)
+            assertNull(seen?.rules)
+        }
+
+    @Test
+    fun `respuesta antigua sin kind ni rules se trata como manual`() =
+        runTest {
+            coEvery { api.lists(any()) } returns Response.success(PodcastListsWrapper(listOf(summary(3, "Vieja"))))
+            coEvery { api.list(3) } returns Response.success(PodcastListWrapper(detail(3, 1, 11)))
+
+            repo.load()
+            val loaded = repo.state.value.lists.single()
+
+            assertEquals("manual", loaded.kind)
+            assertNull(loaded.rules)
+            assertEquals("manual", cache.rows.single().kind)
+        }
 }

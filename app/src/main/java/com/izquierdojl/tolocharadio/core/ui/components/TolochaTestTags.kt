@@ -150,4 +150,25 @@ object TolochaTestTags {
 
     /** Contenedor del detalle de lista. */
     const val LIST_DETAIL = "tolocha_list_detail"
+
+    /** Editor de listas inteligentes (spec 0067). */
+    const val SMART_EDITOR = "tolocha_smart_editor"
+
+    /** Campo de nombre del editor inteligente. */
+    const val SMART_EDITOR_NAME = "tolocha_smart_editor_name"
+
+    /** Botón Guardar del editor inteligente. */
+    const val SMART_EDITOR_SAVE = "tolocha_smart_editor_save"
+
+    /** Sección de vista previa del editor inteligente. */
+    const val SMART_EDITOR_PREVIEW = "tolocha_smart_editor_preview"
+
+    /** Buscador de suscripciones del editor inteligente. */
+    const val SMART_EDITOR_SEARCH = "tolocha_smart_editor_search"
+
+    /** Plantilla «Novedades de la semana» del editor inteligente. */
+    const val SMART_TEMPLATE_NOVEDADES = "tolocha_smart_template_novedades"
+
+    /** Plantilla «Sin escuchar» del editor inteligente. */
+    const val SMART_TEMPLATE_SIN_ESCUCHAR = "tolocha_smart_template_sin_escuchar"
 }

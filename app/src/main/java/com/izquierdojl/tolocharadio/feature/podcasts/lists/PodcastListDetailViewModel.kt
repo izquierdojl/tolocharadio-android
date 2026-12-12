@@ -33,6 +33,8 @@ data class PodcastListDetailUi(
     val items: List<PodcastEpisode> = emptyList(),
     val offline: Boolean = false,
     val error: String? = null,
+    /** Lista inteligente (spec 0067): detalle en solo lectura, sin quitar ni reordenar. */
+    val smart: Boolean = false,
 )
 
 /** Resultado de enviar el formulario de crear o editar una lista. */
@@ -106,8 +108,9 @@ class PodcastListDetailViewModel
             }
         }
 
-        /** Quita [episodeId] de la lista; no afecta a favoritos, descargas ni cola (FR-013). */
+        /** Quita [episodeId] de la lista; no afecta a favoritos, descargas ni cola (FR-013). En smart es no-op. */
         fun remove(episodeId: Long) {
+            if (_ui.value.smart) return
             viewModelScope.launch {
                 when (val r = repo.removeItem(listId, episodeId)) {
                     is ApiResult.Ok -> show(r.value, offline = false)
@@ -126,11 +129,12 @@ class PodcastListDetailViewModel
             }
         }
 
-        /** Mueve un episodio en la vista (arrastre); se guarda con [commitOrder]. */
+        /** Mueve un episodio en la vista (arrastre); se guarda con [commitOrder]. En smart es no-op. */
         fun move(
             from: Int,
             to: Int,
         ) {
+            if (_ui.value.smart) return
             val base = pendingOrder ?: _ui.value.items.map { it.id }
             val next = reorder.move(base, from, to)
             if (next == base) return
@@ -140,8 +144,9 @@ class PodcastListDetailViewModel
             _ui.update { it.copy(items = next.mapNotNull(byId::get)) }
         }
 
-        /** Guarda el orden arrastrado con la revisión conocida. */
+        /** Guarda el orden arrastrado con la revisión conocida. En smart es no-op. */
         fun commitOrder() {
+            if (_ui.value.smart) return
             val order = pendingOrder ?: return
             val previous = confirmedOrder
             val revision = _ui.value.list?.revision ?: return
@@ -162,22 +167,32 @@ class PodcastListDetailViewModel
             }
         }
 
-        /** Edita nombre y descripción; devuelve los errores por campo si no se puede. */
+        /**
+         * Edita nombre y descripción de una lista manual; devuelve los errores por
+         * campo si no se puede. En smart no aplica: solo se editan las reglas
+         * desde el editor inteligente (spec 0067).
+         */
         suspend fun edit(
             name: String,
             description: String?,
         ): ListFormResult =
-            when (val v = validate(name, description)) {
-                is ListValidation.Invalid -> ListFormResult.Invalid(v.nameError, v.descriptionError)
-                is ListValidation.Valid ->
-                    when (val r = repo.update(listId, v.name, v.description)) {
-                        is ApiResult.Ok -> {
-                            val (newName, newDescription) = r.value.name to r.value.description
-                            _ui.update { it.copy(list = it.list?.copy(name = newName, description = newDescription)) }
-                            ListFormResult.Done
+            if (_ui.value.smart) {
+                ListFormResult.Invalid(message = SMART_EDIT_MESSAGE)
+            } else {
+                when (val v = validate(name, description)) {
+                    is ListValidation.Invalid -> ListFormResult.Invalid(v.nameError, v.descriptionError)
+                    is ListValidation.Valid ->
+                        when (val r = repo.update(listId, v.name, v.description)) {
+                            is ApiResult.Ok -> {
+                                val (newName, newDescription) = r.value.name to r.value.description
+                                _ui.update {
+                                    it.copy(list = it.list?.copy(name = newName, description = newDescription))
+                                }
+                                ListFormResult.Done
+                            }
+                            is ApiResult.Err -> r.error.toFormResult(validate)
                         }
-                        is ApiResult.Err -> r.error.toFormResult(validate)
-                    }
+                }
             }
 
         fun delete() {
@@ -208,6 +223,12 @@ class PodcastListDetailViewModel
                     list = list,
                     items = list.items,
                     offline = offline,
+                    smart = list.isSmart,
                 )
+        }
+
+        private companion object {
+            const val SMART_EDIT_MESSAGE =
+                "Es una lista inteligente: aquí solo se cambian las reglas"
         }
     }

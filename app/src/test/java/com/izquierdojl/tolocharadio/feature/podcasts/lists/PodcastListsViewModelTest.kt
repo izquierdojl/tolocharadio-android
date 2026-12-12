@@ -8,8 +8,10 @@ import com.izquierdojl.tolocharadio.data.local.podcasts.DownloadStatus
 import com.izquierdojl.tolocharadio.data.remote.dto.PodcastList
 import com.izquierdojl.tolocharadio.data.remote.dto.PodcastListSummary
 import com.izquierdojl.tolocharadio.data.repo.EpisodeFavoritesRepo
+import com.izquierdojl.tolocharadio.data.repo.PodcastCapabilities
 import com.izquierdojl.tolocharadio.data.repo.PodcastListsRepo
 import com.izquierdojl.tolocharadio.data.repo.PodcastListsState
+import com.izquierdojl.tolocharadio.data.repo.SystemRepo
 import com.izquierdojl.tolocharadio.domain.podcasts.DownloadItem
 import com.izquierdojl.tolocharadio.domain.podcasts.DownloadLibrary
 import com.izquierdojl.tolocharadio.domain.podcasts.ObserveDownloadLibraryUseCase
@@ -63,7 +65,10 @@ class PodcastListsViewModelTest {
             progress = null,
         )
 
-    private fun viewModel() = PodcastListsViewModel(repo, favorites, observe, ValidatePodcastListUseCase())
+    private val system: SystemRepo =
+        mockk { coEvery { podcastCapabilities(any()) } returns ApiResult.Ok(PodcastCapabilities(podcasts = true)) }
+
+    private fun viewModel() = PodcastListsViewModel(repo, favorites, observe, ValidatePodcastListUseCase(), system)
 
     @Test
     fun `mientras carga el estado es Cargando`() =
@@ -223,5 +228,45 @@ class PodcastListsViewModelTest {
             assertEquals("Servicio no disponible. Comprueba tu conexión e inténtalo de nuevo.", r.message)
             assertEquals("Servicio no disponible. Comprueba tu conexión e inténtalo de nuevo.", vm.message.value)
             assertEquals(listOf("Guardada"), vm.ui.value.lists.map { it.name })
+        }
+
+    @Test
+    fun `con smartLists el indice marca las inteligentes con su resumen`() =
+        runTest {
+            val smartSystem: SystemRepo =
+                mockk {
+                    coEvery { podcastCapabilities(any()) } returns
+                        ApiResult.Ok(PodcastCapabilities(podcasts = true, smartLists = true))
+                }
+            val smart =
+                PodcastListSummary(
+                    id = 7,
+                    name = "Novedades",
+                    revision = 1,
+                    episodeCount = 12,
+                    kind = "smart",
+                    rules =
+                        com.izquierdojl.tolocharadio.data.remote.dto.SmartListRules(
+                            publishedWithinDays = 7,
+                        ),
+                )
+            listsState.value = PodcastListsState(listOf(smart), loaded = true)
+
+            val ui = PodcastListsViewModel(repo, favorites, observe, ValidatePodcastListUseCase(), smartSystem).ui.value
+
+            assertTrue(ui.smartLists)
+            assertEquals("smart", ui.lists.single().kind)
+            assertEquals(12, ui.lists.single().episodeCount)
+        }
+
+    @Test
+    fun `sin smartLists no se ofrece crear inteligentes y manual sigue igual`() =
+        runTest {
+            listsState.value = PodcastListsState(listOf(summary(1, "Manual", 2)), loaded = true)
+
+            val ui = viewModel().ui.value
+
+            assertFalse(ui.smartLists)
+            assertEquals("manual", ui.lists.single().kind)
         }
 }

@@ -10,6 +10,7 @@ import com.izquierdojl.tolocharadio.data.remote.dto.PodcastEpisodeSearchPage
 import com.izquierdojl.tolocharadio.data.remote.dto.PodcastHabitEntryDto
 import com.izquierdojl.tolocharadio.data.remote.dto.PodcastHome
 import com.izquierdojl.tolocharadio.data.remote.dto.PodcastList
+import com.izquierdojl.tolocharadio.data.remote.dto.PodcastListPreview
 import com.izquierdojl.tolocharadio.data.remote.dto.PodcastListSummary
 import com.izquierdojl.tolocharadio.data.remote.dto.PodcastQueue
 import com.izquierdojl.tolocharadio.data.remote.dto.PodcastQueueCurrent
@@ -23,6 +24,7 @@ import com.izquierdojl.tolocharadio.data.remote.dto.PodcastTopPodcastDto
 import com.izquierdojl.tolocharadio.data.remote.dto.ReorderQueueBody
 import com.izquierdojl.tolocharadio.data.remote.dto.ReportEpisodeProgressBody
 import com.izquierdojl.tolocharadio.data.remote.dto.SetCurrentEpisodeBody
+import com.izquierdojl.tolocharadio.data.remote.dto.SmartListRules
 import com.izquierdojl.tolocharadio.data.remote.dto.SubscribePodcastBody
 import kotlinx.serialization.Serializable
 import okhttp3.ResponseBody
@@ -52,10 +54,22 @@ data class PodcastListsWrapper(val lists: List<PodcastListSummary> = emptyList()
 data class PodcastListWrapper(val list: PodcastList)
 
 @Serializable
-data class CreateListBody(val name: String, val description: String? = null)
+data class CreateListBody(
+    val name: String,
+    val description: String? = null,
+    val kind: String? = null,
+    val rules: SmartListRules? = null,
+)
 
 @Serializable
-data class UpdateListBody(val name: String? = null, val description: String? = null)
+data class UpdateListBody(
+    val name: String? = null,
+    val description: String? = null,
+    val rules: SmartListRules? = null,
+)
+
+@Serializable
+data class PreviewListBody(val rules: SmartListRules)
 
 @Serializable
 data class ReorderListBody(val baseRevision: Int, val episodeIds: List<Long>)
@@ -336,6 +350,12 @@ interface PodcastsApi {
     suspend fun playList(
         @Path("listId") listId: Long,
     ): Response<PodcastQueueWrapper>
+
+    /** Vista previa de reglas sin persistir (spec 0067): total antes del limit e ítems. */
+    @POST("podcasts/lists/preview")
+    suspend fun previewList(
+        @Body body: PreviewListBody,
+    ): Response<PodcastListPreview>
 }
 
 @Serializable

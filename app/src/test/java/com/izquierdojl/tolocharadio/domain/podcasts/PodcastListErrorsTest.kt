@@ -25,16 +25,25 @@ class PodcastListErrorsTest {
     fun `rechazos 400 por codigo`() {
         val esperado =
             mapOf(
-                "VALIDATION_ERROR" to "Revisa el nombre (1 a 100 caracteres) y la descripción (hasta 500)",
+                "VALIDATION_ERROR" to "Revisa los datos de la lista: nombre de 1 a 100 caracteres, " +
+                    "descripción de hasta 500 y reglas válidas",
                 "LISTS_LIMIT_REACHED" to "Has llegado al máximo de listas",
                 "LIST_ITEMS_LIMIT_REACHED" to "Esta lista está llena",
                 "LIST_EMPTY" to "La lista no tiene episodios",
                 "LIST_MISMATCH" to "El orden de la lista no coincide; se ha recargado",
+                "LIST_SMART_READONLY" to "Es una lista inteligente: su contenido se actualiza solo " +
+                    "y no se edita a mano",
                 "QUEUE_LIMIT_REACHED" to "La cola está llena",
             )
         esperado.forEach { (code, message) ->
             assertEquals(code, message, DomainError.Rejected(code, serverText).toListMessage())
         }
+    }
+
+    @Test
+    fun `podcasts desactivados en el servidor`() {
+        val error = DomainError.Unauthorized("PODCASTS_DISABLED")
+        assertEquals("Los podcasts están desactivados en este servidor", error.toListMessage())
     }
 
     @Test

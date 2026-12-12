@@ -15,6 +15,7 @@ class PodcastCapabilitiesDtoTest {
         assertFalse(c.podcastsEnabled())
         assertFalse(c.podcastDownloadsEnabled())
         assertFalse(c.podcastTopChartsEnabled())
+        assertFalse(c.podcastSmartListsEnabled())
         assertEquals(200, c.podcastQueueMax())
     }
 
@@ -24,13 +25,14 @@ class PodcastCapabilitiesDtoTest {
             """
             {"appName":"Tolocha","features":{"podcasts":true,"podcastDownloads":true,
              "podcastQueue":true,"podcastFavorites":true,"podcastStats":true,"podcastOpml":true,
-             "podcastDiscovery":"itunes"},
+             "podcastSmartLists":true,"podcastDiscovery":"itunes"},
              "limits":{"podcastQueueMax":50}}
             """.trimIndent()
         val c = TolochaJson.decodeFromString<AppConfigDto>(raw)
         assertTrue(c.podcastsEnabled())
         assertTrue(c.podcastDownloadsEnabled())
         assertTrue(c.podcastTopChartsEnabled())
+        assertTrue(c.podcastSmartListsEnabled())
         assertEquals(50, c.podcastQueueMax())
     }
 
@@ -50,5 +52,22 @@ class PodcastCapabilitiesDtoTest {
         assertFalse(config("none").podcastTopChartsEnabled())
         assertFalse(config(null).podcastTopChartsEnabled())
         assertFalse(config("itunes", podcasts = false).podcastTopChartsEnabled())
+    }
+
+    @Test
+    fun `las listas inteligentes exigen podcasts y el flag publicado`() {
+        fun config(
+            smart: Boolean?,
+            podcasts: Boolean = true,
+        ): AppConfigDto =
+            AppConfigDto(
+                appName = "Tolocha",
+                features = PodcastFeaturesDto(podcasts = podcasts, podcastSmartLists = smart ?: false),
+            )
+
+        assertTrue(config(true).podcastSmartListsEnabled())
+        assertFalse(config(false).podcastSmartListsEnabled())
+        assertFalse(config(null).podcastSmartListsEnabled())
+        assertFalse(config(true, podcasts = false).podcastSmartListsEnabled())
     }
 }

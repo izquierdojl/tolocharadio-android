@@ -22,7 +22,7 @@ import com.izquierdojl.tolocharadio.data.local.servers.ServerDao
         EpisodeDownloadEntity::class,
         CachedPodcastList::class,
     ],
-    version = 10,
+    version = 11,
     exportSchema = false,
 )
 @TypeConverters(DownloadStatusConverter::class)

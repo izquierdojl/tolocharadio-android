@@ -70,7 +70,7 @@ class PodcastListsMigrationTest {
 
     private fun open() =
         Room.databaseBuilder(context, TolochaDb::class.java, NAME)
-            .addMigrations(MIGRATION_9_10)
+            .addMigrations(MIGRATION_9_10, MIGRATION_10_11)
             .build()
 
     private fun createV9() {

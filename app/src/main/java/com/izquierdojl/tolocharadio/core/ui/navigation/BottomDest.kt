@@ -42,6 +42,8 @@ internal val PODCAST_ROUTES =
         Routes.PODCAST_FAVORITES,
         Routes.PODCAST_LISTS,
         Routes.PODCAST_LIST_DETAIL,
+        Routes.PODCAST_SMART_LIST_NEW,
+        Routes.PODCAST_SMART_LIST_EDIT,
         Routes.PODCAST_STATS,
         Routes.PODCAST_SHOW,
     )
@@ -63,6 +65,8 @@ internal fun selectedPodcastDest(route: String?): String? =
     when (route) {
         Routes.PODCAST_LISTS,
         Routes.PODCAST_LIST_DETAIL,
+        Routes.PODCAST_SMART_LIST_NEW,
+        Routes.PODCAST_SMART_LIST_EDIT,
         Routes.PODCAST_FAVORITES,
         Routes.DOWNLOADS,
         -> Routes.PODCAST_LISTS

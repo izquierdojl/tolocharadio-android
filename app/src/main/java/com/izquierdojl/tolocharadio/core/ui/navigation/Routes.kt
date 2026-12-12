@@ -21,6 +21,8 @@ object Routes {
     const val PODCAST_FAVORITES = "podcasts/favorites"
     const val PODCAST_LISTS = "podcasts/lists"
     const val PODCAST_LIST_DETAIL = "podcasts/lists/{listId}"
+    const val PODCAST_SMART_LIST_NEW = "podcasts/lists/smart/new"
+    const val PODCAST_SMART_LIST_EDIT = "podcasts/lists/{listId}/smart-edit"
     const val PODCAST_STATS = "podcasts/stats"
 
     /** Fuera de las rutas de podcast: debe abrirse también sin conexión (spec 0064). */
@@ -30,6 +32,8 @@ object Routes {
     fun podcastShow(podcastId: Long) = "podcasts/$podcastId"
 
     fun podcastListDetail(listId: Long) = "podcasts/lists/$listId"
+
+    fun podcastSmartListEdit(listId: Long) = "podcasts/lists/$listId/smart-edit"
 
     /** Gráficas del modo activo (spec 0048, FR-049). */
     fun statsRoute(podcastMode: Boolean): String = if (podcastMode) PODCAST_STATS else STATS
