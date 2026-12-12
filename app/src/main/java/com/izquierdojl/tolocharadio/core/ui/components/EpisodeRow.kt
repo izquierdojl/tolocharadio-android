@@ -34,6 +34,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.izquierdojl.tolocharadio.core.ui.theme.LocalTolochaColors
+import com.izquierdojl.tolocharadio.core.ui.theme.TolochaSpacing
 import com.izquierdojl.tolocharadio.data.remote.dto.PodcastEpisode
 import com.izquierdojl.tolocharadio.data.remote.dto.PodcastSummary
 import java.text.SimpleDateFormat
@@ -111,6 +112,7 @@ fun EpisodeRow(
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         modifier =
             modifier
+                .padding(horizontal = TolochaSpacing.small, vertical = TolochaSpacing.small)
                 .tolochaCardSurface(
                     containerColor = MaterialTheme.colorScheme.surfaceContainer,
                 )

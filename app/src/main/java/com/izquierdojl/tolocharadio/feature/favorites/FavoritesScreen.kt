@@ -398,7 +398,7 @@ private fun FavoriteRow(
     val rowModifier =
         modifier
             .fillMaxWidth()
-            .padding(horizontal = TolochaSpacing.large, vertical = TolochaSpacing.micro)
+            .padding(horizontal = TolochaSpacing.large, vertical = TolochaSpacing.small)
             .zIndex(if (state.isDragging) 1f else 0f)
             .graphicsLayer {
                 val scale = if (state.isDragging) DRAG_LIFT_SCALE else 1f

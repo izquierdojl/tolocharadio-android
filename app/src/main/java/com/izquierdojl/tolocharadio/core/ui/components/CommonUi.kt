@@ -49,6 +49,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -65,6 +66,7 @@ import com.izquierdojl.tolocharadio.core.ui.theme.PlayActiveBackground
 import com.izquierdojl.tolocharadio.core.ui.theme.PlayActiveContent
 import com.izquierdojl.tolocharadio.core.ui.theme.PlayRestBackground
 import com.izquierdojl.tolocharadio.core.ui.theme.PlayRestContent
+import com.izquierdojl.tolocharadio.core.ui.theme.TolochaSpacing
 import com.izquierdojl.tolocharadio.core.ui.theme.TolochaTheme
 import com.izquierdojl.tolocharadio.data.remote.dto.StationDto
 
@@ -199,18 +201,18 @@ fun FavoriteButton(
  *
  * El fondo por defecto es `surfaceContainer`, el tono oscuro de las tarjetas de la
  * cola: en modo oscuro resulta más sobrio y sereno que el verde más claro de
- * `cardContainer`, que quedaba demasiado luminoso en filas; el borde del tema sigue
- * marcando la separación tarjeta/fondo.
+ * `cardContainer`, que quedaba demasiado luminoso en filas. Sin borde: la separación
+ * entre tarjetas la dan, como en la cola, la sombra suave de 1 dp, el tono y el
+ * aire que deja el padding exterior que aplica quien llama.
  */
 @Composable
 fun Modifier.tolochaCardSurface(
     shape: Shape = MaterialTheme.shapes.medium,
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
 ): Modifier {
-    val colors = LocalTolochaColors.current
-    return clip(shape)
+    return shadow(1.dp, shape)
+        .clip(shape)
         .background(containerColor)
-        .border(1.dp, colors.cardBorder, shape)
 }
 
 /**
@@ -314,8 +316,8 @@ fun StationCard(
             CardDefaults.cardColors(
                 containerColor = MaterialTheme.colorScheme.surfaceContainer,
             ),
-        border = BorderStroke(1.dp, colors.cardBorder),
-        elevation = CardDefaults.cardElevation(defaultElevation = if (colors.isDark) 0.dp else 2.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        elevation = CardDefaults.cardElevation(defaultElevation = if (colors.isDark) 1.dp else 2.dp),
     ) {
         Column {
             Box(
@@ -451,7 +453,10 @@ fun StationListItem(
     isCustom: Boolean = false,
 ) {
     Surface(
-        modifier = modifier.tolochaCardSurface(),
+        modifier =
+            modifier
+                .padding(horizontal = TolochaSpacing.small, vertical = TolochaSpacing.small)
+                .tolochaCardSurface(),
         color = Color.Transparent,
     ) {
         ListItem(

@@ -35,6 +35,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.izquierdojl.tolocharadio.core.ui.theme.LocalTolochaColors
+import com.izquierdojl.tolocharadio.core.ui.theme.TolochaSpacing
 import com.izquierdojl.tolocharadio.data.remote.dto.PodcastSearchResult
 import com.izquierdojl.tolocharadio.data.remote.dto.PodcastSummary
 
@@ -62,9 +63,11 @@ fun PodcastSearchRow(
     val colors = LocalTolochaColors.current
     ListItem(
         modifier =
-            modifier.tolochaCardSurface(
-                containerColor = MaterialTheme.colorScheme.surfaceContainer,
-            ),
+            modifier
+                .padding(horizontal = TolochaSpacing.small, vertical = TolochaSpacing.small)
+                .tolochaCardSurface(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                ),
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         headlineContent = {
             Text(
@@ -130,6 +133,7 @@ fun PodcastRow(
     ListItem(
         modifier =
             modifier
+                .padding(horizontal = TolochaSpacing.small, vertical = TolochaSpacing.small)
                 .tolochaCardSurface(
                     containerColor = MaterialTheme.colorScheme.surfaceContainer,
                 )
@@ -210,7 +214,8 @@ fun PodcastCard(
             CardDefaults.cardColors(
                 containerColor = MaterialTheme.colorScheme.surfaceContainer,
             ),
-        border = BorderStroke(1.dp, colors.cardBorder),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
     ) {
         Column {
             Box(

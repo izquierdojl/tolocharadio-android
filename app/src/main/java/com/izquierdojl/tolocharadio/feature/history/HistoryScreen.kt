@@ -325,7 +325,7 @@ private fun HistoryRow(
     Row(
         modifier =
             Modifier.fillMaxWidth()
-                .padding(horizontal = TolochaSpacing.large, vertical = TolochaSpacing.micro)
+                .padding(horizontal = TolochaSpacing.large, vertical = TolochaSpacing.small)
                 .tolochaCardSurface()
                 .padding(horizontal = TolochaSpacing.small, vertical = TolochaSpacing.micro),
         verticalAlignment = Alignment.CenterVertically,
@@ -423,8 +423,8 @@ private fun HistoryGridCard(
             CardDefaults.cardColors(
                 containerColor = MaterialTheme.colorScheme.surfaceContainer,
             ),
-        border = BorderStroke(1.dp, colors.cardBorder),
-        elevation = CardDefaults.cardElevation(defaultElevation = if (colors.isDark) 0.dp else 2.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        elevation = CardDefaults.cardElevation(defaultElevation = if (colors.isDark) 1.dp else 2.dp),
     ) {
         Box(
             modifier =
