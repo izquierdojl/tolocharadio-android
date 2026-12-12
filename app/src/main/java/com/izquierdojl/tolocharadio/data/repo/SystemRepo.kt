@@ -6,6 +6,7 @@ import com.izquierdojl.tolocharadio.data.remote.api.SystemApi
 import com.izquierdojl.tolocharadio.data.remote.dto.AppConfigDto
 import com.izquierdojl.tolocharadio.data.remote.dto.podcastDownloadsEnabled
 import com.izquierdojl.tolocharadio.data.remote.dto.podcastQueueMax
+import com.izquierdojl.tolocharadio.data.remote.dto.podcastSmartListsEnabled
 import com.izquierdojl.tolocharadio.data.remote.dto.podcastTopChartsEnabled
 import com.izquierdojl.tolocharadio.data.remote.dto.podcastsEnabled
 import javax.inject.Inject
@@ -17,6 +18,7 @@ data class PodcastCapabilities(
     val downloads: Boolean = false,
     val queueMax: Int = 200,
     val topCharts: Boolean = false,
+    val smartLists: Boolean = false,
 )
 
 /** Sistema: health + config pública de la instancia. */
@@ -51,6 +53,7 @@ class SystemRepo
                             downloads = r.value.podcastDownloadsEnabled(),
                             queueMax = r.value.podcastQueueMax(),
                             topCharts = r.value.podcastTopChartsEnabled(),
+                            smartLists = r.value.podcastSmartListsEnabled(),
                         )
                     cachedCapabilities = capabilities
                     ApiResult.Ok(capabilities)

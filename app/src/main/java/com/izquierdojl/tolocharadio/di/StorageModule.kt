@@ -6,6 +6,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStore
 import androidx.room.Room
+import com.izquierdojl.tolocharadio.data.local.MIGRATION_10_11
 import com.izquierdojl.tolocharadio.data.local.MIGRATION_1_2
 import com.izquierdojl.tolocharadio.data.local.MIGRATION_2_3
 import com.izquierdojl.tolocharadio.data.local.MIGRATION_3_4
@@ -53,6 +54,7 @@ object StorageModule {
                 MIGRATION_7_8,
                 MIGRATION_8_9,
                 MIGRATION_9_10,
+                MIGRATION_10_11,
             )
             .build()
 

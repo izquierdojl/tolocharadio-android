@@ -119,7 +119,12 @@ class AddToListViewModel
                         _ui.update {
                             it.copy(
                                 status = AddToListStatus.READY,
-                                rows = r.value.lists.map { list -> AddToListRow(list, list.containsEpisode == true) },
+                                // Defensa extra: el repo ya filtra, pero la hoja
+                                // nunca enumera listas inteligentes (FR-008).
+                                rows =
+                                    r.value.lists
+                                        .filterNot { it.isSmart }
+                                        .map { list -> AddToListRow(list, list.containsEpisode == true) },
                                 offline = r.value.stale,
                             )
                         }

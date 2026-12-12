@@ -69,6 +69,32 @@ class SystemRepoTest {
         }
 
     @Test
+    fun `smartLists refleja el flag publicado con podcasts`() =
+        runTest {
+            coEvery { api.config() } returns
+                Response.success(
+                    AppConfigDto(
+                        appName = "Tolocha",
+                        features = PodcastFeaturesDto(podcasts = true, podcastSmartLists = true),
+                    ),
+                )
+
+            val result = repo.podcastCapabilities()
+
+            assertTrue((result as ApiResult.Ok).value.smartLists)
+        }
+
+    @Test
+    fun `sin flag smartLists queda desactivado`() =
+        runTest {
+            coEvery { api.config() } returns Response.success(enabled)
+
+            val result = repo.podcastCapabilities()
+
+            assertFalse((result as ApiResult.Ok).value.smartLists)
+        }
+
+    @Test
     fun `podcastindex y none no habilitan el ranking`() =
         runTest {
             coEvery { api.config() } returns

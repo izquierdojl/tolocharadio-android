@@ -66,7 +66,8 @@ class ValidatePodcastListUseCaseTest {
     fun `el servidor repetido o invalido se mapea al campo del nombre`() {
         assertEquals("Ya tienes una lista con ese nombre", validate.nameErrorFor("LIST_NAME_TAKEN"))
         assertEquals(
-            "Revisa el nombre (1 a 100 caracteres) y la descripción (hasta 500)",
+            "Revisa los datos de la lista: nombre de 1 a 100 caracteres, " +
+                "descripción de hasta 500 y reglas válidas",
             validate.nameErrorFor("VALIDATION_ERROR"),
         )
         assertNull(validate.nameErrorFor("LISTS_LIMIT_REACHED"))

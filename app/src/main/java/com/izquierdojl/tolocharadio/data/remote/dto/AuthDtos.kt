@@ -13,6 +13,7 @@ data class PodcastFeaturesDto(
     val podcastFavorites: Boolean = false,
     val podcastStats: Boolean = false,
     val podcastDownloads: Boolean = false,
+    val podcastSmartLists: Boolean = false,
 )
 
 /** Límites opcionales publicados en `GET /config`. */
@@ -47,6 +48,15 @@ fun AppConfigDto.podcastDownloadsEnabled(): Boolean = features?.podcastDownloads
 fun AppConfigDto.podcastTopChartsEnabled(): Boolean {
     val features = features ?: return false
     return features.podcasts && features.podcastDiscovery == "itunes"
+}
+
+/**
+ * `true` si el servidor ofrece listas inteligentes de podcast (spec 0067).
+ * Requiere podcasts activos; cualquier otro caso se considera no soportado.
+ */
+fun AppConfigDto.podcastSmartListsEnabled(): Boolean {
+    val features = features ?: return false
+    return features.podcasts && features.podcastSmartLists
 }
 
 /** Máximo de cola cuando el servidor no publica límite. */

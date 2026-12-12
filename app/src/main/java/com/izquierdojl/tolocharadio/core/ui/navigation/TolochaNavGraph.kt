@@ -85,6 +85,7 @@ import com.izquierdojl.tolocharadio.feature.podcasts.favorites.PodcastFavoritesS
 import com.izquierdojl.tolocharadio.feature.podcasts.home.PodcastHomeScreen
 import com.izquierdojl.tolocharadio.feature.podcasts.lists.PodcastListDetailScreen
 import com.izquierdojl.tolocharadio.feature.podcasts.lists.PodcastListsScreen
+import com.izquierdojl.tolocharadio.feature.podcasts.lists.SmartListEditorScreen
 import com.izquierdojl.tolocharadio.feature.podcasts.player.EpisodeFullPlayerSheet
 import com.izquierdojl.tolocharadio.feature.podcasts.player.EpisodeMiniPlayer
 import com.izquierdojl.tolocharadio.feature.podcasts.queue.QueueBadgeViewModel
@@ -431,13 +432,28 @@ fun TolochaNavGraph(
                         onOpenFavorites = { navController.navigate(Routes.PODCAST_FAVORITES) },
                         onOpenDownloads = { navController.navigate(Routes.DOWNLOADS) },
                         onOpenList = { navController.navigate(Routes.podcastListDetail(it)) },
+                        onCreateSmartList = { navController.navigate(Routes.PODCAST_SMART_LIST_NEW) },
+                        onEditSmartList = { navController.navigate(Routes.podcastSmartListEdit(it)) },
                     )
+                }
+                composable(Routes.PODCAST_SMART_LIST_NEW) {
+                    SmartListEditorScreen(onBack = { navController.popBackStack() })
+                }
+                composable(
+                    route = Routes.PODCAST_SMART_LIST_EDIT,
+                    arguments = listOf(navArgument("listId") { type = NavType.LongType }),
+                ) {
+                    SmartListEditorScreen(onBack = { navController.popBackStack() })
                 }
                 composable(
                     route = Routes.PODCAST_LIST_DETAIL,
                     arguments = listOf(navArgument("listId") { type = NavType.LongType }),
                 ) {
-                    PodcastListDetailScreen(snackbar = snackbar, onBack = { navController.popBackStack() })
+                    PodcastListDetailScreen(
+                        snackbar = snackbar,
+                        onBack = { navController.popBackStack() },
+                        onEditSmartList = { navController.navigate(Routes.podcastSmartListEdit(it)) },
+                    )
                 }
                 composable(Routes.PODCAST_FAVORITES) {
                     PodcastFavoritesScreen(snackbar = snackbar)

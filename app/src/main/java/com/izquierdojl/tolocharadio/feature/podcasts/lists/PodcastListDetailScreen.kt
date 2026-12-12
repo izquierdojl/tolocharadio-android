@@ -23,6 +23,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -40,15 +41,21 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.izquierdojl.tolocharadio.core.ui.components.EmptyState
 import com.izquierdojl.tolocharadio.core.ui.components.EpisodeRow
+import com.izquierdojl.tolocharadio.core.ui.components.PullToRefreshContent
 import com.izquierdojl.tolocharadio.core.ui.components.SectionHeader
 import com.izquierdojl.tolocharadio.core.ui.components.TolochaTestTags
 import com.izquierdojl.tolocharadio.core.ui.components.downloadUiState
 import com.izquierdojl.tolocharadio.data.remote.dto.PodcastEpisode
+import com.izquierdojl.tolocharadio.data.remote.dto.PodcastList
 import com.izquierdojl.tolocharadio.data.remote.dto.PodcastSummary
 import com.izquierdojl.tolocharadio.data.repo.QueuePosition
 import com.izquierdojl.tolocharadio.domain.podcasts.PodcastActivityFormat
+import com.izquierdojl.tolocharadio.domain.podcasts.SmartListRulesSummary
 import com.izquierdojl.tolocharadio.feature.podcasts.EpisodeActionsViewModel
 import com.izquierdojl.tolocharadio.feature.podcasts.EpisodePlayerViewModel
 import com.izquierdojl.tolocharadio.feature.podcasts.sheet.EpisodeSheet
@@ -63,6 +70,7 @@ import kotlinx.coroutines.launch
 fun PodcastListDetailScreen(
     snackbar: SnackbarHostState,
     onBack: () -> Unit,
+    onEditSmartList: (Long) -> Unit = {},
     viewModel: PodcastListDetailViewModel = hiltViewModel(),
     player: EpisodePlayerViewModel = hiltViewModel(LocalContext.current as ComponentActivity),
     actions: EpisodeActionsViewModel = hiltViewModel(LocalContext.current as ComponentActivity),
@@ -84,6 +92,17 @@ fun PodcastListDetailScreen(
         }
     }
     LaunchedEffect(ui.status) { if (ui.status == PodcastListDetailStatus.GONE) onBack() }
+    var refreshing by remember { mutableStateOf(false) }
+    LaunchedEffect(ui.status) { if (ui.status == PodcastListDetailStatus.READY) refreshing = false }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer =
+            LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_RESUME) viewModel.load()
+            }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
 
     Column(Modifier.fillMaxSize().testTag(TolochaTestTags.LIST_DETAIL)) {
         val list = ui.list
@@ -93,10 +112,13 @@ fun PodcastListDetailScreen(
                 listOfNotNull(
                     list?.description?.takeIf { it.isNotBlank() },
                     PodcastActivityFormat.episodeCountLabel(ui.items.size).takeIf { list != null },
+                    smartSummaryLine(list),
                 ).joinToString(" · ").ifEmpty { null },
             actions = {
                 if (list != null && !ui.offline) {
-                    IconButton(onClick = { editing = true }) { Icon(Icons.Filled.Edit, contentDescription = "Editar") }
+                    IconButton(
+                        onClick = { if (ui.smart) onEditSmartList(list.id) else editing = true },
+                    ) { Icon(Icons.Filled.Edit, contentDescription = "Editar") }
                     IconButton(onClick = { deleting = true }) {
                         Icon(Icons.Filled.Delete, contentDescription = "Eliminar")
                     }
@@ -115,75 +137,85 @@ fun PodcastListDetailScreen(
                     )
                     TextButton(onClick = viewModel::load) { Text("Reintentar") }
                 }
-            PodcastListDetailStatus.READY -> {
-                if (ui.offline) {
-                    Text(
-                        "Sin conexión. Puede estar desactualizado.",
-                        modifier = Modifier.padding(horizontal = 16.dp),
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                }
-                if (ui.items.isEmpty()) {
-                    EmptyState(title = "La lista no tiene episodios")
-                } else {
-                    TextButton(
-                        onClick = viewModel::play,
-                        enabled = !ui.offline,
-                        modifier = Modifier.padding(horizontal = 8.dp),
-                    ) {
-                        Icon(Icons.Filled.PlayArrow, contentDescription = null)
-                        Text("Reproducir lista")
-                    }
-                    EpisodeList(
-                        items = ui.items,
-                        editable = !ui.offline,
-                        onMove = viewModel::move,
-                        onCommit = viewModel::commitOrder,
-                        rowContent = { episode, handle ->
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                if (handle != null) {
-                                    Icon(
-                                        Icons.Filled.DragHandle,
-                                        contentDescription = "Arrastrar para ordenar",
-                                        modifier = handle.padding(start = 8.dp),
-                                    )
-                                }
-                                EpisodeRow(
-                                    episode = episode,
-                                    podcast = viewModel.podcastFor(episode),
-                                    isPlaying = playerUi.episode?.id == episode.id && playerUi.playing,
-                                    isDownloaded = downloads[episode.id]?.localUri != null,
-                                    downloadState =
-                                        downloadUiState(downloads[episode.id], downloadProgress[episode.id]),
-                                    onDownload = { actions.download(episode) }.takeIf { downloadsEnabled },
-                                    onPlayPause = {
-                                        if (playerUi.episode?.id == episode.id) {
-                                            player.toggle()
-                                        } else {
-                                            player.play(episode, viewModel.podcastFor(episode))
-                                        }
-                                    },
-                                    onOpenDetail = { sheet = episode to viewModel.podcastFor(episode) },
-                                    onToggleFavorite = { actions.toggleFavorite(episode) },
-                                    onTogglePlayed = { actions.togglePlayed(episode) },
-                                    onQueueNext = { actions.addToQueue(episode.id, QueuePosition.NEXT) },
-                                    onQueueEnd = { actions.addToQueue(episode.id, QueuePosition.END) },
-                                    modifier = Modifier.weight(1f),
-                                )
-                                if (!ui.offline) {
-                                    IconButton(onClick = { viewModel.remove(episode.id) }) {
-                                        Icon(Icons.Filled.Close, contentDescription = "Quitar de la lista")
-                                    }
-                                }
+            PodcastListDetailStatus.READY ->
+                PullToRefreshContent(
+                    refreshing = refreshing,
+                    onRefresh = {
+                        refreshing = true
+                        viewModel.load()
+                    },
+                    modifier = Modifier.fillMaxSize(),
+                ) {
+                    Column(Modifier.fillMaxSize()) {
+                        if (ui.offline) {
+                            Text(
+                                "Sin conexión. Puede estar desactualizado.",
+                                modifier = Modifier.padding(horizontal = 16.dp),
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
+                        if (ui.items.isEmpty()) {
+                            ListDetailEmptyState(smart = ui.smart)
+                        } else {
+                            TextButton(
+                                onClick = viewModel::play,
+                                enabled = !ui.offline,
+                                modifier = Modifier.padding(horizontal = 8.dp),
+                            ) {
+                                Icon(Icons.Filled.PlayArrow, contentDescription = null)
+                                Text("Reproducir lista")
                             }
-                        },
-                    )
+                            EpisodeList(
+                                items = ui.items,
+                                editable = !ui.offline && !ui.smart,
+                                onMove = viewModel::move,
+                                onCommit = viewModel::commitOrder,
+                                rowContent = { episode, handle ->
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        if (handle != null) {
+                                            Icon(
+                                                Icons.Filled.DragHandle,
+                                                contentDescription = "Arrastrar para ordenar",
+                                                modifier = handle.padding(start = 8.dp),
+                                            )
+                                        }
+                                        EpisodeRow(
+                                            episode = episode,
+                                            podcast = viewModel.podcastFor(episode),
+                                            isPlaying = playerUi.episode?.id == episode.id && playerUi.playing,
+                                            isDownloaded = downloads[episode.id]?.localUri != null,
+                                            downloadState =
+                                                downloadUiState(downloads[episode.id], downloadProgress[episode.id]),
+                                            onDownload = { actions.download(episode) }.takeIf { downloadsEnabled },
+                                            onPlayPause = {
+                                                if (playerUi.episode?.id == episode.id) {
+                                                    player.toggle()
+                                                } else {
+                                                    player.play(episode, viewModel.podcastFor(episode))
+                                                }
+                                            },
+                                            onOpenDetail = { sheet = episode to viewModel.podcastFor(episode) },
+                                            onToggleFavorite = { actions.toggleFavorite(episode) },
+                                            onTogglePlayed = { actions.togglePlayed(episode) },
+                                            onQueueNext = { actions.addToQueue(episode.id, QueuePosition.NEXT) },
+                                            onQueueEnd = { actions.addToQueue(episode.id, QueuePosition.END) },
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                        if (!ui.offline && !ui.smart) {
+                                            IconButton(onClick = { viewModel.remove(episode.id) }) {
+                                                Icon(Icons.Filled.Close, contentDescription = "Quitar de la lista")
+                                            }
+                                        }
+                                    }
+                                },
+                            )
+                        }
+                    }
                 }
-            }
         }
     }
 
-    if (editing) {
+    if (editing && !ui.smart) {
         val list = ui.list
         ListEditDialog(
             title = "Editar lista",
@@ -257,4 +289,24 @@ private fun EpisodeList(
             Column(Modifier.zIndex(if (draggingId == episode.id) 1f else 0f)) { rowContent(episode, handle) }
         }
     }
+}
+
+/** Título del estado vacío del detalle (spec 0067): en smart el contenido está vivo. */
+internal fun detailEmptyTitle(smart: Boolean): String =
+    if (smart) {
+        "Sin episodios ahora — ninguna regla coincide ahora mismo"
+    } else {
+        "La lista no tiene episodios"
+    }
+
+/** Estado vacío del detalle de lista, manual o inteligente. */
+@Composable
+internal fun ListDetailEmptyState(smart: Boolean) {
+    EmptyState(title = detailEmptyTitle(smart))
+}
+
+/** Resumen de reglas para el subtítulo cuando la lista es inteligente; `null` en manual. */
+internal fun smartSummaryLine(list: PodcastList?): String? {
+    if (list == null || !list.isSmart) return null
+    return SmartListRulesSummary.of(list.rules).joinToString(" · ").takeIf { it.isNotEmpty() }
 }

@@ -25,6 +25,10 @@ data class CachedPodcastList(
     val position: Int,
     val itemsJson: String?,
     val cachedAt: Long,
+    /** `manual` (defecto, filas anteriores a v11) o `smart` (spec 0067). */
+    val kind: String = "manual",
+    /** JSON de `SmartListRules`; solo en listas inteligentes. */
+    val rulesJson: String? = null,
 )
 
 @Dao
@@ -55,6 +59,15 @@ abstract class PodcastListsCacheDao {
         upsertAll(items)
     }
 }
+
+/** Migración v10 → v11 (spec 0067): añade `kind`/`rulesJson`; lo existente queda manual. */
+val MIGRATION_10_11 =
+    object : Migration(10, 11) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE podcast_lists_cache ADD COLUMN kind TEXT NOT NULL DEFAULT 'manual'")
+            db.execSQL("ALTER TABLE podcast_lists_cache ADD COLUMN rulesJson TEXT")
+        }
+    }
 
 /** Migración v9 → v10 (spec 0065): crea `podcast_lists_cache` (caché de lectura, sin datos previos). */
 val MIGRATION_9_10 =
