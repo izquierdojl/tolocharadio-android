@@ -27,3 +27,8 @@ out/
 *.jks
 *.keystore
 /release.keystore
+
+# Cachés de catálogo de Spec Kit (regenerables, no commitear)
+.specify/extensions/.cache/
+.specify/presets/.cache/
+.specify/integrations/.cache/

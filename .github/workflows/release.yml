@@ -111,7 +111,10 @@ jobs:
       - name: Renombrar APK con versión
         run: |
           cp app/build/outputs/apk/release/app-release.apk "${{ steps.version.outputs.apk }}"
-          ls -l "${{ steps.version.outputs.apk }}"
+          # Asset estable para el auto-actualizador in-app (spec 0066):
+          # el mismo APK con nombre fijo, localizable por nombre exacto.
+          cp app/build/outputs/apk/release/app-release.apk "tolocharadio.apk"
+          ls -l "${{ steps.version.outputs.apk }}" "tolocharadio.apk"
 
       - name: Publicar GitHub Release con APK
         uses: softprops/action-gh-release@v3
@@ -125,4 +128,6 @@ jobs:
             ${{ github.event.pull_request.html_url }}
           generate_release_notes: true
           make_latest: true
-          files: ${{ steps.version.outputs.apk }}
+          files: |
+            ${{ steps.version.outputs.apk }}
+            tolocharadio.apk

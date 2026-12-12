@@ -37,6 +37,7 @@ import com.izquierdojl.tolocharadio.domain.auth.AuthenticateServerUseCase
 import com.izquierdojl.tolocharadio.domain.servers.StartupGate
 import com.izquierdojl.tolocharadio.feature.player.HeadsetVolumeGestureHandler
 import com.izquierdojl.tolocharadio.feature.podcasts.lists.AddToListProvider
+import com.izquierdojl.tolocharadio.feature.updates.AppUpdateController
 import com.tolocharadio.domain.notification.AppState
 import com.tolocharadio.ui.notification.NotificationNavigation
 import com.tolocharadio.ui.notification.NotificationViewModel
@@ -71,6 +72,10 @@ class MainActivity : FragmentActivity() {
     @Inject
     lateinit var headsetVolumeGestureHandler: HeadsetVolumeGestureHandler
 
+    /** Controlador de actualizaciones desde GitHub (spec 0066). */
+    @Inject
+    lateinit var appUpdateController: AppUpdateController
+
     private val notificationNavigation = NotificationNavigation()
 
     /** VM de notificaciones a ámbito de Activity (spec 0016, T048). */
@@ -84,6 +89,13 @@ class MainActivity : FragmentActivity() {
         lifecycleScope.launch {
             // Migra baseUrl existente a SavedServer (sin credenciales).
             migrationHelper.migrateIfNeeded()
+        }
+
+        // Comprobación de actualización en el arranque en frío (spec 0066,
+        // FR-001): fire-and-forget, nunca bloquea el arranque ni muestra
+        // errores en modo automático.
+        lifecycleScope.launch {
+            runCatching { appUpdateController.checkOnColdStart() }
         }
 
         // Handle notification tap intent
@@ -143,6 +155,7 @@ class MainActivity : FragmentActivity() {
                             startScreen = loadedStartScreen,
                             podcastStartScreen = loadedPodcastStartScreen,
                             defaultSection = loadedDefaultSection,
+                            actualizaciones = appUpdateController,
                         )
                     }
                 }

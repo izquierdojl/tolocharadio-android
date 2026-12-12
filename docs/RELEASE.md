@@ -10,8 +10,18 @@
 - El **APK se publica al mergear una PR a `main`**, no al subir un tag manualmente.
   El workflow **Release APK** (`.github/workflows/release.yml`) compila
   `assembleRelease` firmado con tu keystore, crea el tag `vX.Y.Z`, publica
-  `tolocharadio-vX.Y.Z.apk` en la GitHub Release y muestra la versión en el
+  `tolocharadio-vX.Y.Z.apk` y además el mismo APK con el nombre estable
+  `tolocharadio.apk` en la GitHub Release, y muestra la versión en el
   título y el cuerpo de la release.
+- El asset estable `tolocharadio.apk` es el que busca el
+  **auto-actualizador de la app** (spec 0066): al arrancar en frío (como
+  mucho una vez al día, desactivable en Ajustes) la app consulta
+  `GET /repos/izquierdojl/tolocharadio-android/releases/latest` en la API
+  pública de GitHub —sin token y sin enviar el `Bearer` del servidor—,
+  avisa si hay versión nueva, descarga el APK dentro de la app verificando
+  su SHA-256 contra el `digest` publicado y abre el instalador del sistema.
+  Enlace directo a la última versión:
+  `https://github.com/izquierdojl/tolocharadio-android/releases/latest/download/tolocharadio.apk`.
 - La etiqueta `skip-release` cancela la publicación aunque la PR sea `feat`/`fix`.
 - Varias PRs mergeadas generan una release por PR. Si quieres agrupar cambios,
   mergea una sola PR con todo el contenido publicable.

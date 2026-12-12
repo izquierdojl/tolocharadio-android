@@ -32,6 +32,7 @@ Configura **una o varias instancias** propias (URL, alias y credenciales): la ap
 - **Reproducción en segundo plano**: notificación multimedia y control desde la pantalla de bloqueo (Media3 + MediaSessionService).
 - **Tema Tolocha**: paleta pine/ochre/moss con Material Design 3; selector Sistema/Claro/Oscuro y pantalla de arranque configurable.
 - **Vista lista o tarjetas**: cambia la densidad del catálogo a tu gusto.
+- **Actualizaciones desde la app**: al abrirla (como mucho una vez al día) comprueba en GitHub Releases si hay una versión nueva y te deja descargar e instalarla sin salir de la app ni ir al navegador. Puedes desactivarlo en Ajustes y comprobarlo a mano desde «Acerca de»; la consulta es pública, sin iniciar sesión y no envía datos personales.
 
 ## Capturas
 
@@ -50,6 +51,8 @@ Configura **una o varias instancias** propias (URL, alias y credenciales): la ap
 1. Descarga el APK firmado más reciente desde [Releases](https://github.com/izquierdojl/tolocharadio-android/releases).
 2. Ábrelo en el móvil y acepta la instalación de fuentes desconocidas si el sistema lo pide.
 3. Al arrancar, introduce la **URL**, un **alias**, el **email** y la **contraseña** de tu instancia TolochaRadio.
+
+Desde la primera versión que incorpora el actualizador, la app avisa sola de las versiones nuevas y las instala desde dentro (con el instalador del sistema). Las versiones anteriores deben instalar esa primera versión a mano, una sola vez.
 
 ¿Prefieres compilarlo tú? Consulta [docs/instalacion.md](docs/instalacion.md).
 

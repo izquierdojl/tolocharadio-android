@@ -29,5 +29,6 @@ object AppInfoModule {
             repositoryUrl = REPOSITORY_URL,
             developer = DEVELOPER,
             license = LICENSE,
+            isDebug = BuildConfig.DEBUG,
         )
 }
