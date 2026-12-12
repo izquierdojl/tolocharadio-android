@@ -91,12 +91,7 @@ class MainActivity : FragmentActivity() {
             migrationHelper.migrateIfNeeded()
         }
 
-        // Comprobación de actualización en el arranque en frío (spec 0066,
-        // FR-001): fire-and-forget, nunca bloquea el arranque ni muestra
-        // errores en modo automático.
-        lifecycleScope.launch {
-            runCatching { appUpdateController.checkOnColdStart() }
-        }
+        lanzarComprobacionActualizacion()
 
         // Handle notification tap intent
         handleNotificationIntent(intent)
@@ -160,6 +155,16 @@ class MainActivity : FragmentActivity() {
                     }
                 }
             }
+        }
+    }
+
+    /**
+     * Comprobación de actualización en el arranque en frío (spec 0066, FR-001):
+     * fire-and-forget, nunca bloquea el arranque ni muestra errores en modo automático.
+     */
+    private fun lanzarComprobacionActualizacion() {
+        lifecycleScope.launch {
+            runCatching { appUpdateController.checkOnColdStart() }
         }
     }
 
