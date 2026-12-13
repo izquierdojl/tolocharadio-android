@@ -20,6 +20,12 @@ de animaciones del sistema. Decisiones detalladas en [research.md](research.md) 
 [inventario visual y contratos](contracts/ui-visual-contract.md) y validación en
 [quickstart.md](quickstart.md). Alcance de layouts según clarificación Q1 (opción B):
 sistema común en todo + ajustes locales solo donde la auditoría lo justifica.
+Revisión 2026-12-13 (FR-027, hallazgo A13): en las filas de directorio/ranking de podcast
+la pastilla de texto «Suscribirse»/«Suscrito» se sustituye por el icono circular solo
+(~24 dp, área táctil 48 dp; «＋» = pendiente, «✓» relleno = suscrito), devolviendo casi
+todo el ancho al título y los metadatos; la ficha del programa conserva la pastilla con
+texto. Se implementa en `PodcastRows.kt` con la biblioteca de iconos ya presente, sin
+dependencias ni cambios de comportamiento (tareas T047–T049 de [tasks.md](tasks.md)).
 
 ## Technical Context
 

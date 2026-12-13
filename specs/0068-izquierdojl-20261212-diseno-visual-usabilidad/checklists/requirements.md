@@ -38,4 +38,20 @@
   requisitos; los valores concretos de diseño se decidirán en `/speckit.plan`.
 - Desviación registrada: no se crea rama de feature por petición expresa del usuario
   (trabajo en worktree detached), pese a la convención 1:1 del preset `tolocha-naming`.
+- Revalidación 2026-12-13 (revisión FR-027, hallazgo A13): sin marcadores
+  `[NEEDS CLARIFICATION]` nuevos; la reorganización de la acción de suscripción queda
+  cubierta por el escenario US4.7, FR-027 y SC-010 (medible en el inventario visual), y
+  sincronizada en plan, contrato, data-model, quickstart y tareas T047–T049. No se ejecutó
+  el hook `before_specify`: la spec 0068 ya existe y su rama está mergeada en `main`
+  (preset aplicable solo a specs nuevas); la revisión se aplica sobre la spec vigente.
+- Ajuste de la revisión tras revisar el emulador (2026-12-13): a propuesta del usuario, la
+  «pastilla en línea propia» decidida en la primera vuelta queda sustituida por el icono
+  solo en las filas, conservando la pastilla con texto en la ficha del programa. FR-027,
+  US4.7, SC-010, contrato, data-model, plan, quickstart y T047–T048 actualizados con el
+  mismo criterio; sin dependencias nuevas.
+- Segundo ajuste del icono al revisar el emulador (2026-12-13): la campana de la primera
+  implementación se lee como alarma/notificaciones, así que se sustituye por el patrón
+  habitual de «seguir»: círculo con «＋» (pendiente) y círculo relleno con «✓» en tono de
+  marca (suscrito), distinguibles por glifo y relleno. Nombre accesible y comportamiento
+  sin cambios; documentos de la revisión actualizados.
 - Items marked incomplete require spec updates before `/speckit.clarify` or `/speckit.plan`

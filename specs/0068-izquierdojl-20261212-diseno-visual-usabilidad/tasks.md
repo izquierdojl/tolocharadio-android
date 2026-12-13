@@ -156,6 +156,20 @@
 
 ---
 
+## Phase 9: Revisión 2026-12-13 — Icono circular (+/✓) para suscribirse en filas de directorio/ranking (FR-027)
+
+**Goal**: En las filas de directorio y ranking de podcast, la pastilla de texto «Suscribirse»/«Suscrito» (ocupaba casi toda la altura de la fila y robaba ancho a título y metadatos) se sustituye por el icono circular solo (~24 dp, área táctil 48 dp); la ficha del programa conserva la pastilla con texto (hallazgo A13, escenario US4.7, SC-010)
+
+**Independent Test**: Recorrido de [quickstart.md](quickstart.md) «US3+US4» punto 7 (Descubrir y «Populares» a 360 dp, fuente 200 % en 320 dp y resultado sin actividad)
+
+### Implementation for User Story 4 (revisión FR-027)
+
+- [x] T047 [US4] Sustituir la pastilla de texto por el icono circular solo en las filas en `app/src/main/java/com/izquierdojl/tolocharadio/core/ui/components/PodcastRows.kt`: en `PodcastSearchRow`, el `trailingContent` pasa de `SubscribeButton` (pastilla «Suscribirse»/«Suscrito») a un toggle solo-icono circular (~24 dp de glifo, área táctil ≥48 dp, centrado en vertical a la derecha de la fila), círculo con «＋» si no está suscrito y círculo relleno con «✓» en tono de marca si está suscrito —iconos de la biblioteca ya presente (`material-icons-extended` ya es dependencia, sin nuevas); la campana de una primera versión se descartó al revisarla en el emulador por leerse como alarma—, para que título y metadatos dispongan de casi todo el ancho entre la portada y el icono y la línea de actividad no se parta en líneas extra (`data-model.md` FilaPodcast.accionSuscripcion); mismo `onToggleSubscribe` al pulsar; nombre accesible completo con el programa («Suscribirse a {título}» / «Cancelar suscripción a {título}») y estado anunciado («Suscrito»/«No suscrito»). La ficha de programa (`feature/podcasts/show/PodcastShowScreen.kt`) conserva la pastilla con texto «Suscribirse»/«Suscrito» de `SubscribeButton`, verificando que no se estira a su contenedor. Sin línea de actividad, el icono sigue visible a la derecha, sin hueco vacío
+- [x] T048 [US4] Actualizar y mantener en verde los tests de UI afectados: `app/src/androidTest/java/com/izquierdojl/tolocharadio/feature/podcasts/discover/TopChartsSectionTest.kt` deja de buscar el texto «Suscribirse» en la fila y pasa a buscar el icono por su nombre accesible («Suscribirse a Podcast A»), comprobando que alterna la suscripción y conserva posición y título; ampliar donde aplique con los de `PodcastRows`/`Discover` que existan (estado suscrito anunciado, zona táctil ≥48 dp si es asertable)
+- [X] T049 [US4] Validar FR-027/SC-010 en emulador según [quickstart.md](quickstart.md) «US3+US4» punto 7 (360 dp oscuro/claro, fuente 200 % en 320 dp, resultado sin actividad) y ejecutar los gates `./gradlew assembleDebug testDebugUnitTest detekt ktlintCheck lintDebug` — verificado manualmente en emulador por el usuario (2026-12-13)
+
+---
+
 ## Dependencies & Execution Order
 
 ### Phase Dependencies
@@ -164,6 +178,7 @@
 - **Foundational (Phase 2)**: Depende de Setup; bloquea a todas las historias. T003–T007 son paralelas entre sí (archivos distintos); T008 las consume
 - **User Stories (Phases 3–7)**: Dependen de Foundational. Orden recomendado por prioridad: US1 → US2 → US3 (todas P1) → US4 (P2) → US5 (P3)
 - **Polish (Phase 8)**: Depende de las historias que se entreguen
+- **Revisión FR-027 (Phase 9)**: Depende de US4 (toca `PodcastRows.kt` de T028) y es independiente del resto; se valida con el punto 7 de «US3+US4» de [quickstart.md](quickstart.md)
 
 ### User Story Dependencies
 

@@ -39,6 +39,14 @@ comprobación están en [contracts/ui-visual-contract.md](contracts/ui-visual-co
   `cargando → contenido | vacío | error`; `vacío/error → cargando` al reintentar.
   El estado `cargando` de listas reserva el espacio del contenido final (sin saltos).
 - `Pantalla.acciones`: sin cambios de destino; cambian presentación, jerarquía y confirmación.
+- `FilaPodcast.accionSuscripcion` (FR-027, revisión 2026-12-13): en la fila de
+  directorio/ranking, icono solo circular (~24 dp, área táctil ≥48 dp) centrado en
+  vertical a la derecha, sin pastilla ni texto visible; círculo con «＋» = pendiente,
+  círculo relleno con «✓» en tono de marca = suscrito (distinguibles sin solo color). Sin texto visible en la fila, el
+  nombre accesible lleva la acción completa con el programa («Suscribirse a …» / «Cancelar
+  suscripción a …») y el estado anunciado. Sin línea de actividad, el icono sigue visible a
+  la derecha. En la ficha del programa, la misma acción conserva su pastilla con texto
+  («Suscribirse»/«Suscrito»), compacta e intrínseca.
 
 ## Estado de reproducción (existente, sin cambios de significado)
 
