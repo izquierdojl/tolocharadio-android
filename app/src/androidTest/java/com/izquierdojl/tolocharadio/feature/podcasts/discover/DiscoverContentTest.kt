@@ -41,6 +41,7 @@ class DiscoverContentTest {
         ui: DiscoverUi = DiscoverUi(),
         top: TopChartsUi = TopChartsUi(visible = true),
         onEditServer: () -> Unit = {},
+        onClearSearch: () -> Unit = {},
         height: Dp? = null,
     ) {
         compose.setContent {
@@ -56,6 +57,7 @@ class DiscoverContentTest {
                         manualUrl = "",
                         onQueryChange = {},
                         onSearch = {},
+                        onClearSearch = onClearSearch,
                         onManualUrlChange = {},
                         onAddManual = {},
                         onImportOpml = {},
@@ -93,6 +95,18 @@ class DiscoverContentTest {
 
         compose.onNodeWithText("Resultado búsqueda").assertIsDisplayed()
         compose.onAllNodesWithText("Populares").assertCountEquals(0)
+    }
+
+    @Test
+    fun busquedaSinResultados_ofreceLimpiarBusqueda() {
+        var cleared = false
+        content(
+            ui = DiscoverUi(query = "jazz", submittedQuery = "jazz", results = emptyList()),
+            onClearSearch = { cleared = true },
+        )
+
+        compose.onNodeWithText("Limpiar búsqueda").performClick()
+        assertTrue(cleared)
     }
 
     @Test

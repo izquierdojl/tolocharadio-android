@@ -48,6 +48,18 @@ class ServerFormScreenTest {
     }
 
     @Test
+    fun errorDeCampo_seMuestraJuntoAlCampoAfectado_sinBannerGlobal() {
+        render(
+            ServerFormUi(
+                fieldErrors = mapOf(ServerFormField.URL to "Escribe la URL del servidor."),
+                error = "Error global que no debe duplicarse",
+            ),
+        )
+        compose.onNodeWithText("Escribe la URL del servidor.").assertIsDisplayed()
+        compose.onAllNodesWithText("Error global que no debe duplicarse").assertCountEquals(0)
+    }
+
+    @Test
     fun edicion_precarga_credenciales_y_titulo() {
         render(
             ServerFormUi(

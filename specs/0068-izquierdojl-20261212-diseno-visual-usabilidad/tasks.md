@@ -253,3 +253,10 @@ episodio/mini-player) y US5 en paralelo, dejando US1 antes que US4 porque compar
 - Cada historia debe poder completarse y probarse por separado; parar en cada checkpoint
 - No commitear sin petición expresa del usuario (norma del repo)
 - Evitar: tareas vagas, conflictos en un mismo archivo dentro de un bloque paralelo, dependencias cruzadas que rompan la independencia de una historia
+
+---
+
+## Phase 10: Convergence
+
+- [x] T050 Situar el error del formulario de servidor junto al campo afectado: pasar el error de validación de cliente a estado por campo en `app/src/main/java/com/izquierdojl/tolocharadio/feature/servers/ServerFormViewModel.kt` y mostrarlo como `supportingText`/`isError` bajo ese campo en `app/src/main/java/com/izquierdojl/tolocharadio/feature/servers/ServerFormScreen.kt` (hoy un único mensaje en `error: String?` se pinta en un banner tras el último campo), manteniendo el banner solo para errores del servidor sin campo claro per FR-010 (partial)
+- [x] T051 Ofrecer la acción de limpiar búsqueda/filtros en el estado vacío de Explorar y Descubrir: pasar a `EmptyState` la acción correspondiente en `app/src/main/java/com/izquierdojl/tolocharadio/feature/explore/ExploreScreen.kt` (hoy «Sin resultados. Prueba con otra búsqueda.» sin acción) y en `app/src/main/java/com/izquierdojl/tolocharadio/feature/podcasts/discover/DiscoverContent.kt` (hoy «Sin resultados» sin acción), reutilizando los mecanismos de limpieza ya existentes de cada pantalla (restablecer filtros en Explorar, limpiar la consulta enviada en Descubrir) per FR-018 (partial)
