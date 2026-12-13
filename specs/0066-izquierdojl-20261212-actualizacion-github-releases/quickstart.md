@@ -34,10 +34,12 @@ Casos mínimos que deben existir y pasar (ver `contracts/internal-interfaces.md`
    → `null` sin lanzar.
 3. `AppUpdateController` (Turbine + fakes): throttle dentro/fuera de plazo;
    automático sin red = silencio y **no** sella fecha; manual sin red = error
-   visible; «No avisar de esta versión» solo suprime esa etiqueta; cancelar
-   borra el parcial y no abre el instalador; digest distinto o ausente no
-   abre el instalador; sin permiso deriva a ajustes y **no** reanuda solo;
-   build debug = no-op.
+   visible (o aviso conservado + error) y **no** sella fecha; manual correcta
+   no consume el plazo automático; una cancelación tras publicar el aviso no
+   deja la fecha sellada sin banner; «No avisar de esta versión» solo suprime
+   esa etiqueta; cancelar borra el parcial y no abre el instalador; digest
+   distinto o ausente no abre el instalador; sin permiso deriva a ajustes y
+   **no** reanuda solo; build debug = no-op.
 4. Ningún cliente de GitHub lleva cabecera `Authorization` (test del
    interceptor/cliente: la petición construida no contiene esa cabecera).
 
@@ -48,9 +50,12 @@ Sustituye `X` por una versión instalada anterior a la última release:
 1. Instala una build firmada de versión anterior (p. ej. la build con la que
    pruebas es `0.0.1` firmada con el keystore de release) y abre la app:
    con la preferencia activada por defecto, aparece el banner con la versión
-   nueva y el tamaño (sin bloquear el arranque).
-2. «Ahora no»: el banner desaparece en la sesión y reaparece al próximo
-   arranque en frío si sigue vigente el plazo o tras una comprobación manual.
+   nueva y el tamaño (sin bloquear el arranque). Repite saliendo a Home y
+   volviendo a la app: la comprobación también se dispara al volver a primer
+   plano (bug 0069), con un máximo de una consulta cada 6 h.
+2. «Ahora no»: el banner desaparece en la sesión y reaparece al volver a abrir
+   la app cuando vence el plazo de 6 h o tras una comprobación manual (que ya
+   no consume ese plazo).
 3. «Actualizar» sin permiso concedido: Android abre sus ajustes de
    «Permitir instalar»; concede y vuelve: **nada se descarga solo**; pulsa
    «Actualizar» de nuevo y la descarga muestra progreso; cancela a mitad y
@@ -61,10 +66,11 @@ Sustituye `X` por una versión instalada anterior a la última release:
    de Play Protect: comportamiento del sistema, no un fallo).
 5. Con la app ya en la última versión: «Acerca de → Comprobar ahora» muestra
    «Ya estás en la última versión». Sin red (modo avión): la comprobación
-   automática no muestra nada al abrir y la manual avisa en español.
-6. En Ajustes, desactiva «Comprobar actualizaciones al abrir»: reinicia la
-   app en frío y confirma que no hay banner ni consulta (red del dispositivo).
-   Vuelve a activarla.
+   automática no muestra nada al abrir y la manual avisa en español; si ya
+   había un aviso conocido, el banner se conserva.
+6. En Ajustes, desactiva «Comprobar actualizaciones al abrir»: cierra y vuelve
+   a abrir la app y confirma que no hay banner ni consulta (red del
+   dispositivo). Vuelve a activarla.
 7. «No avisar de esta versión»: el banner no reaparece para esa versión en
    arranques posteriores, pero «Comprobar ahora» sigue mostrándola en
    «Acerca de».

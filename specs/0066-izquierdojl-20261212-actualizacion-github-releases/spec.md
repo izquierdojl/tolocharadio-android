@@ -4,7 +4,10 @@
 
 **Created**: 2026-12-12
 
-**Status**: Done (2026-12-12; T029 verificación manual en dispositivo pendiente post-publicación, a cargo del usuario)
+**Status**: Done (2026-12-12; FR-001 revisado el 2026-12-13 por el bug 0069:
+comprobación también en primer plano, throttle de 6 h y manual sin sellar;
+T029 verificación manual en dispositivo pendiente post-publicación, a cargo
+del usuario)
 
 **Input**: User description: "Sistema para actualizar directamente la aplicación
 desde GitHub, con un procedimiento similar al de tolochatracks (Flutter), que ya
@@ -28,6 +31,15 @@ lo hace. Analizar y establecerlo en TolochaRadio Android."
   también al volver a primer plano si ya pasó el plazo diario? → A: Solo
   en el arranque en frío; volver a primer plano con el proceso vivo no
   dispara ninguna comprobación automática.
+
+### Session 2026-12-13 (bug 0069)
+
+- Q: La comprobación solo en arranque en frío no avisaba al volver a la app
+  con el proceso vivo, y el throttle de 24 h (sellado también por la manual)
+  hacía que el aviso casi nunca apareciera. ¿Se mantiene la decisión anterior?
+  → A: No. La comprobación automática se hace al arrancar **y** al volver a
+  primer plano, con un máximo de una consulta cada 6 horas. La comprobación
+  manual no consume ese plazo y un fallo suyo no borra un aviso ya conocido.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -121,8 +133,8 @@ anuncia.
 ### Edge Cases
 
 - **Sin conexión al abrir**: la app arranca con normalidad, sin avisos de error,
-  y la comprobación automática se reintenta en un arranque posterior (no se
-  consume el plazo diario si no hubo respuesta).
+  y la comprobación automática se reintenta en un arranque o primer plano
+  posterior (no se consume el plazo si no hubo respuesta).
 - **Límite de consultas del servicio alcanzado o servicio caído**: en la
   comprobación automática se trata como «sin respuesta» silenciosa; en la
   manual se muestra el aviso de falta de conexión.
@@ -160,19 +172,20 @@ anuncia.
 
 ### Functional Requirements
 
-- **FR-001**: La app SHALL, al arrancar en frío y solo si la preferencia de
-  comprobación automática está activada, consultar como mucho una vez al día
-  cuál es la última release estable publicada. Si la consulta falla o no hay
-  red, SHALL continuar en silencio y sin cambios visibles, y SHALL NOT consumir
-  el plazo diario (la fecha solo se registra cuando hubo respuesta). La
-  comprobación automática SHALL realizarse únicamente en el arranque en frío;
-  volver a primer plano con el proceso vivo SHALL NOT dispararla
-  (Clarifications 2026-12-12).
+- **FR-001**: La app SHALL, al arrancar o volver a primer plano y solo si la
+  preferencia de comprobación automática está activada, consultar como mucho
+  una vez cada 6 horas cuál es la última release estable publicada. Si la
+  consulta falla o no hay red, SHALL continuar en silencio y sin cambios
+  visibles, y SHALL NOT consumir el plazo (la fecha solo se registra cuando
+  hubo respuesta). El aviso SHALL publicarse antes de sellar el plazo, para
+  que una interrupción no deje la comprobación consumida sin banner. La
+  comprobación manual SHALL NOT consumir este plazo (Clarifications
+  2026-12-13).
 - **FR-002**: «Acerca de» SHALL ofrecer «Comprobar ahora», que consulta la
   última release independientemente de la preferencia automática y del plazo
-  diario, y SHALL mostrar el resultado (versión disponible con tamaño, «ya
+  de 6 h, y SHALL mostrar el resultado (versión disponible con tamaño, «ya
   estás en la última versión» o aviso de falta de conexión) con estado de carga
-  mientras comprueba.
+  mientras comprueba. Un fallo no SHALL borrar un aviso ya conocido.
 - **FR-003**: La app SHALL ofrecer una actualización solo cuando la última
   release estable sea estrictamente mayor que la instalada, comparando la
   tripleta mayor.menor.parche e ignorando el número de compilación local. Una
@@ -254,8 +267,9 @@ anuncia.
 - **SC-002**: En las pruebas de aceptación, 0 actualizaciones ofrecidas cuando
   la versión instalada es igual o mayor que la última release, y 0 avisos
   cuando la respuesta del servicio es mal formada.
-- **SC-003**: La comprobación automática realiza como máximo 1 consulta al día
-  por dispositivo y exactamente 0 consultas con la preferencia desactivada.
+- **SC-003**: La comprobación automática realiza como máximo 1 consulta cada
+  6 horas por dispositivo y exactamente 0 consultas con la preferencia
+  desactivada.
 - **SC-004**: Sin conexión, la app abre en el 100 % de las pruebas sin avisos de
   error por esta función y sin bloquear el arranque.
 - **SC-005**: En las pruebas, el 100 % de las descargas con huella no

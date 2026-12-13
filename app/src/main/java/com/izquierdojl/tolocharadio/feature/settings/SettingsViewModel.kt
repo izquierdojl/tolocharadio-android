@@ -239,6 +239,9 @@ class SettingsViewModel
         /** Estado de actualizaciones para «Acerca de» (spec 0066, FR-002). */
         val updateState: StateFlow<UpdateUiState> = updateController.state
 
+        /** Error de la comprobación manual, solo visible en «Acerca de» (bug 0069). */
+        val updateManualError: StateFlow<String?> = updateController.manualError
+
         /** Las builds de depuración no ofrecen actualización (spec 0066, FR-011). */
         val mostrarActualizaciones: Boolean = !buildInfo.isDebug
 

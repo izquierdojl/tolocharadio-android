@@ -57,6 +57,8 @@ data class ActualizacionSeccionUi(
     val onComprobarAhora: () -> Unit = {},
     val onActualizar: () -> Unit = {},
     val mostrar: Boolean = false,
+    /** Error de la última comprobación manual, sin borrar el aviso conocido. */
+    val manualError: String? = null,
 )
 
 /**
@@ -198,6 +200,16 @@ fun AppInfoDialog(
                                     }
 
                                 else -> Unit
+                            }
+                            val errorManual = actualizaciones.manualError
+                            if (errorManual != null &&
+                                actualizaciones.estado !is UpdateUiState.Error
+                            ) {
+                                Text(
+                                    errorManual,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.error,
+                                )
                             }
                         }
                     }

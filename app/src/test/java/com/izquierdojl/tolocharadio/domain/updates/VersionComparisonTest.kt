@@ -48,7 +48,7 @@ class VersionComparisonTest {
     }
 
     @Test
-    fun `decider respeta preferencia off y plazo de un dia`() {
+    fun `decider respeta preferencia off y plazo automatico`() {
         val dia = UpdateCheckDecider.INTERVALO_MS
         assertTrue(UpdateCheckDecider.debeComprobar(ahoraMs = dia, ultimoMs = 0, automatico = true))
         assertTrue(UpdateCheckDecider.debeComprobar(ahoraMs = 1, ultimoMs = 0, automatico = true))

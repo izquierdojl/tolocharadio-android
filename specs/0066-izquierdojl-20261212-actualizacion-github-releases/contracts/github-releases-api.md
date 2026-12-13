@@ -15,8 +15,9 @@ Accept: application/vnd.github+json
   que adjunta el `Bearer` del servidor del usuario).
 - `/releases/latest` excluye por construcción borradores y pre-releases:
   solo releases estables, que es el canal deseado.
-- Límite sin token: 60 peticiones/hora por IP; con el throttle de 1/día para
-  la comprobación automática sobra. Un 403/429 se trata como «sin respuesta».
+- Límite sin token: 60 peticiones/hora por IP; con el throttle de 6 h para
+  la comprobación automática sobra (4/día como máximo). Un 403/429 se trata
+  como «sin respuesta».
 
 ## Campos utilizados de la respuesta
 

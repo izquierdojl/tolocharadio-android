@@ -71,17 +71,18 @@ sealed interface UpdateUiState {
  *
  * Singleton a ámbito de aplicación, inyectado en el shell (banner), en
  * `SettingsViewModel` (Ajustes y «Acerca de») y disparado desde
- * `MainActivity` en el arranque en frío. Patrón de la casa:
- * `PlaybackProfileController`.
+ * `MainActivity` al arrancar o volver a primer plano (bug 0069). Patrón de la
+ * casa: `PlaybackProfileController`.
  *
  * Las operaciones suspenden en el dispatcher del llamante salvo
- * [actualizar], que lanza la descarga en el [scope] de aplicación para que
- * sobreviva a cambios de configuración mientras el diálogo siga visible.
+ * [lanzarComprobacionAutomatica] y [actualizar], que usan el [scope] de
+ * aplicación para sobrevivir a cambios de configuración mientras el diálogo
+ * siga visible.
  * Ningún método lanza excepciones hacia la UI (los fallos se mapean a
  * estado o a silencio según FR-001/FR-002).
  */
 @Singleton
-@Suppress("LongParameterList")
+@Suppress("LongParameterList", "TooManyFunctions")
 class AppUpdateController
     internal constructor(
         private val source: GithubReleasesSource,
@@ -112,8 +113,20 @@ class AppUpdateController
         /** Última etiqueta descartada con «No avisar de esta versión». */
         val dismissedTag: StateFlow<String?> = _dismissedTag.asStateFlow()
 
-        private var ultimaRelease: VersionRelease? = null
-        private var descargaJob: Job? = null
+        private val _manualError = MutableStateFlow<String?>(null)
+
+        /**
+         * Error de la última comprobación manual (bug 0069), visible solo en
+         * «Acerca de»: un fallo manual no debe borrar el banner de una release
+         * ya conocida.
+         */
+        val manualError: StateFlow<String?> = _manualError.asStateFlow()
+
+        // La comprobación automática corre en el scope de aplicación (Default)
+        // y los consumidores viven en el hilo principal: visibilidad explícita.
+        @Volatile private var ultimaRelease: VersionRelease? = null
+
+        @Volatile private var descargaJob: Job? = null
 
         init {
             scope.launch {
@@ -122,32 +135,69 @@ class AppUpdateController
         }
 
         /**
-         * Comprobación automática en arranque en frío (FR-001): solo si la
-         * preferencia está activa y vence el throttle; silenciosa ante
-         * cualquier fallo y sin sellar la fecha si no hubo respuesta.
+         * Comprobación automática al arrancar o volver a primer plano
+         * (FR-001 revisado por el bug 0069): solo si la preferencia está
+         * activa y vence el throttle; silenciosa ante cualquier fallo y sin
+         * sellar la fecha si no hubo respuesta.
+         *
+         * El aviso se publica **antes** de sellar el plazo: si la app muere
+         * entre ambas operaciones, el siguiente arranque vuelve a consultar
+         * en vez de quedarse 6 h sin banner.
          */
-        suspend fun checkOnColdStart() {
-            if (buildInfo.isDebug) return
+        suspend fun checkAutomatic() {
+            if (buildInfo.isDebug) {
+                Log.d(TAG, "op=autoCheck skip=debug")
+                return
+            }
+            if (descargaJob?.isActive == true) {
+                Log.d(TAG, "op=autoCheck skip=descarga")
+                return
+            }
+            if (_state.value is UpdateUiState.CheckingManual) {
+                Log.d(TAG, "op=autoCheck skip=manual")
+                return
+            }
+            val ahora = ahoraMs()
             val automatico = prefs.autoCheckUpdates.first()
             val ultimo = prefs.lastUpdateCheckMs.first()
-            if (!UpdateCheckDecider.debeComprobar(ahoraMs(), ultimo, automatico)) return
+            if (!UpdateCheckDecider.debeComprobar(ahora, ultimo, automatico)) {
+                val motivo = if (automatico) "throttle" else "pref"
+                Log.d(TAG, "op=autoCheck skip=$motivo")
+                return
+            }
             val release = source.ultimaReleaseEstable() ?: return
-            prefs.setLastUpdateCheckMs(ahoraMs())
             ultimaRelease = release
             val descartada = prefs.dismissedUpdateVersion.first()
+            val disponible = release.tag != descartada && esNueva(release)
             _state.value =
-                if (release.tag != descartada && esNueva(release)) {
+                if (disponible) {
                     UpdateUiState.Available(release)
                 } else {
                     UpdateUiState.Idle
                 }
+            prefs.setLastUpdateCheckMs(ahora)
+            val resultado = if (disponible) "disponible" else "sinCambios"
+            Log.d(TAG, "op=autoCheck resultado=$resultado")
+        }
+
+        /**
+         * Dispara [checkAutomatic] en el scope de aplicación (bug 0069).
+         *
+         * No depende del ciclo de vida de la Activity: una rotación o
+         * recreación no cancela la comprobación a medias ni deja la fecha
+         * sellada sin publicar el aviso.
+         */
+        fun lanzarComprobacionAutomatica() {
+            scope.launch { runCatching { checkAutomatic() } }
         }
 
         /**
          * Comprobación manual desde «Acerca de» (FR-002): consulta siempre,
          * sea cual sea la preferencia o el throttle, y muestra el resultado
-         * —incluida una versión descartada para el banner—. Ante falta de
-         * respuesta deja un error visible en español y no sella la fecha.
+         * —incluida una versión descartada para el banner—. No sella el plazo
+         * automático (bug 0069): una acción explícita del usuario no debe
+         * silenciar el próximo arranque. Ante falta de respuesta deja el error
+         * en «Acerca de» y conserva el aviso ya conocido, si lo había.
          * No-op en builds de depuración (FR-011) o si ya hay una manual o una
          * descarga en curso.
          */
@@ -155,12 +205,19 @@ class AppUpdateController
             if (buildInfo.isDebug || descargaJob?.isActive == true) return
             if (_state.value is UpdateUiState.CheckingManual) return
             _state.value = UpdateUiState.CheckingManual
+            _manualError.value = null
             val release = source.ultimaReleaseEstable()
             if (release == null) {
-                _state.value = UpdateUiState.Error(MSG_FALLO_CONSULTA)
+                _manualError.value = MSG_FALLO_CONSULTA
+                val conocida = ultimaRelease?.takeIf { esNueva(it) }
+                _state.value =
+                    if (conocida != null) {
+                        UpdateUiState.Available(conocida, desdeManual = true)
+                    } else {
+                        UpdateUiState.Error(MSG_FALLO_CONSULTA)
+                    }
                 return
             }
-            prefs.setLastUpdateCheckMs(ahoraMs())
             ultimaRelease = release
             _state.value =
                 if (esNueva(release)) {

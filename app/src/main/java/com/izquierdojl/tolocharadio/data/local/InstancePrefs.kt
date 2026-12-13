@@ -240,9 +240,9 @@ class InstancePrefs
             store.data.map { it[KEY_UPDATE_AUTO_CHECK] ?: true }
 
         /**
-         * Instante (epoch ms) de la última comprobación con respuesta
-         * recibida (spec 0066). `0` = nunca; un valor negativo o futuro
-         * corrupto se lee como `0`.
+         * Instante (epoch ms) de la última comprobación **automática** con
+         * respuesta recibida (spec 0066, bug 0069). `0` = nunca; un valor
+         * negativo se lee como `0`. La comprobación manual no lo escribe.
          */
         val lastUpdateCheckMs: Flow<Long> =
             store.data.map { (it[KEY_UPDATE_LAST_CHECK_MS] ?: 0L).takeIf { v -> v >= 0L } ?: 0L }
@@ -259,7 +259,7 @@ class InstancePrefs
             store.edit { it[KEY_UPDATE_AUTO_CHECK] = enabled }
         }
 
-        /** Sella la última comprobación con respuesta (spec 0066). */
+        /** Sella la última comprobación automática con respuesta (spec 0066). */
         suspend fun setLastUpdateCheckMs(epochMs: Long) {
             store.edit { it[KEY_UPDATE_LAST_CHECK_MS] = epochMs }
         }

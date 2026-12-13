@@ -58,9 +58,11 @@ interface UpdateInstaller {
 class AppUpdateController /* deps: source, downloader, installer, prefs,
                              buildInfo, dispatcher (tests) */ {
     val state: StateFlow<UpdateUiState>
+    val manualError: StateFlow<String?>  // error de la manual, solo «Acerca de»
 
-    suspend fun checkOnColdStart()      // arranque en frío; silencioso (FR-001)
-    suspend fun checkManual()           // desde «Acerca de» (FR-002)
+    suspend fun checkAutomatic()        // arranque/primer plano; silencioso (FR-001, bug 0069)
+    fun lanzarComprobacionAutomatica()  // dispara checkAutomatic en el scope de app
+    suspend fun checkManual()           // desde «Acerca de»; no sella el plazo (FR-002)
     fun descartarAhora()                // oculta el banner en la sesión
     suspend fun descartarVersion()      // persiste dismissedTag
     fun actualizar()                    // permiso -> descarga -> verify -> install
