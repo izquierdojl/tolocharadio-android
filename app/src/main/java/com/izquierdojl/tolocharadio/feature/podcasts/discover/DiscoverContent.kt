@@ -52,6 +52,7 @@ fun DiscoverContent(
     manualUrl: String,
     onQueryChange: (String) -> Unit,
     onSearch: () -> Unit,
+    onClearSearch: () -> Unit = {},
     onManualUrlChange: (String) -> Unit,
     onAddManual: () -> Unit,
     onImportOpml: () -> Unit,
@@ -155,7 +156,14 @@ fun DiscoverContent(
                         }
 
                         ui.results.isEmpty() -> {
-                            item { EmptyState(title = "Sin resultados") }
+                            item {
+                                EmptyState(
+                                    title = "Sin resultados",
+                                    description = "Prueba con otra búsqueda.",
+                                    actionLabel = "Limpiar búsqueda",
+                                    onAction = onClearSearch,
+                                )
+                            }
                         }
 
                         else -> {

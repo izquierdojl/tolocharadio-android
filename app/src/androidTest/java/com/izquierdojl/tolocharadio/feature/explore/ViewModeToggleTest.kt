@@ -135,6 +135,27 @@ class ViewModeToggleTest {
     }
 
     @Test
+    fun contenido_vacioOfreceLimpiarFiltros() {
+        var cleared = false
+        compose.setContent {
+            TolochaTheme {
+                ExploreContent(
+                    ui = ExploreUiState.Content(items = emptyList(), favorites = emptySet(), hasMore = false),
+                    mode = ViewMode.LIST,
+                    onStation = {},
+                    onToggleFavorite = {},
+                    onRetry = {},
+                    onLoadMore = {},
+                    onClearFilters = { cleared = true },
+                )
+            }
+        }
+        compose.onNodeWithText("Limpiar filtros").assertIsDisplayed()
+        compose.onNodeWithText("Limpiar filtros").performClick()
+        assert(cleared)
+    }
+
+    @Test
     fun contenido_errorMantieneReintentoEnAmbosModos() {
         var mode by mutableStateOf(ViewMode.LIST)
         var retries = 0

@@ -19,6 +19,9 @@ import javax.inject.Inject
 /** Modo del formulario unificado. */
 enum class ServerFormMode { ADD, EDIT }
 
+/** Campo del formulario al que puede asociarse un error de validación (FR-010). */
+enum class ServerFormField { URL, ALIAS, EMAIL, PASSWORD }
+
 /** Estado UI del formulario unificado de servidor. */
 data class ServerFormUi(
     val mode: ServerFormMode = ServerFormMode.ADD,
@@ -28,7 +31,10 @@ data class ServerFormUi(
     val email: String = "",
     val password: String = "",
     val isSaving: Boolean = false,
+    /** Error general del servidor, sin campo claro (banner). */
     val error: String? = null,
+    /** Errores de validación de cliente, junto a su campo (FR-010). */
+    val fieldErrors: Map<ServerFormField, String> = emptyMap(),
     val saved: Boolean = false,
 )
 
@@ -68,30 +74,34 @@ class ServerFormViewModel
         }
 
         fun onUrlChange(url: String) {
-            _ui.value = _ui.value.copy(url = url, error = null)
+            _ui.value = clearFieldError(ServerFormField.URL).copy(url = url)
         }
 
         fun onAliasChange(alias: String) {
-            _ui.value = _ui.value.copy(alias = alias, error = null)
+            _ui.value = clearFieldError(ServerFormField.ALIAS).copy(alias = alias)
         }
 
         fun onEmailChange(email: String) {
-            _ui.value = _ui.value.copy(email = email, error = null)
+            _ui.value = clearFieldError(ServerFormField.EMAIL).copy(email = email)
         }
 
         fun onPasswordChange(password: String) {
-            _ui.value = _ui.value.copy(password = password, error = null)
+            _ui.value = clearFieldError(ServerFormField.PASSWORD).copy(password = password)
         }
+
+        /** Limpia el error general y solo el del campo que cambia (FR-010). */
+        private fun clearFieldError(field: ServerFormField): ServerFormUi =
+            _ui.value.copy(error = null, fieldErrors = _ui.value.fieldErrors - field)
 
         /** Guarda el servidor; valida en cliente y revalida con login. */
         fun save() {
             val state = _ui.value
-            val clientError = clientValidation(state)
-            if (clientError != null) {
-                _ui.value = state.copy(error = clientError)
+            val fieldErrors = clientValidation(state)
+            if (fieldErrors.isNotEmpty()) {
+                _ui.value = state.copy(fieldErrors = fieldErrors, error = null)
                 return
             }
-            _ui.value = state.copy(isSaving = true, error = null)
+            _ui.value = state.copy(isSaving = true, error = null, fieldErrors = emptyMap())
             viewModelScope.launch {
                 val result =
                     if (state.mode == ServerFormMode.ADD) {
@@ -108,18 +118,22 @@ class ServerFormViewModel
                         _ui.value = _ui.value.copy(isSaving = false, saved = true)
                     }
                     is ApiResult.Err -> {
-                        _ui.value = _ui.value.copy(isSaving = false, error = result.error.userMessage())
+                        _ui.value =
+                            _ui.value.copy(
+                                isSaving = false,
+                                error = result.error.userMessage(),
+                                fieldErrors = emptyMap(),
+                            )
                     }
                 }
             }
         }
 
-        private fun clientValidation(state: ServerFormUi): String? =
-            when {
-                state.url.isBlank() -> "Escribe la URL del servidor."
-                state.alias.isBlank() -> "Escribe un alias para el servidor."
-                state.email.isBlank() -> "Escribe el email de la cuenta."
-                state.password.isEmpty() -> "Escribe la contraseña."
-                else -> null
+        private fun clientValidation(state: ServerFormUi): Map<ServerFormField, String> =
+            buildMap {
+                if (state.url.isBlank()) put(ServerFormField.URL, "Escribe la URL del servidor.")
+                if (state.alias.isBlank()) put(ServerFormField.ALIAS, "Escribe un alias para el servidor.")
+                if (state.email.isBlank()) put(ServerFormField.EMAIL, "Escribe el email de la cuenta.")
+                if (state.password.isEmpty()) put(ServerFormField.PASSWORD, "Escribe la contraseña.")
             }
     }

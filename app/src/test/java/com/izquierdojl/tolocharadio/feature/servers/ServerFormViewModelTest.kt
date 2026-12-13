@@ -45,12 +45,34 @@ class ServerFormViewModelTest {
         )
 
     @Test
-    fun `save sin datos muestra error y no llama al caso de uso`() =
+    fun `save sin datos muestra error por campo y no llama al caso de uso (FR-010)`() =
         runTest {
             val v = vm()
             v.save()
-            assertNotNull(v.ui.value.error)
+            assertEquals(
+                setOf(
+                    ServerFormField.URL,
+                    ServerFormField.ALIAS,
+                    ServerFormField.EMAIL,
+                    ServerFormField.PASSWORD,
+                ),
+                v.ui.value.fieldErrors.keys,
+            )
+            assertEquals(null, v.ui.value.error)
+            assertEquals("Escribe la URL del servidor.", v.ui.value.fieldErrors[ServerFormField.URL])
             coVerify(exactly = 0) { addServer(any(), any(), any(), any()) }
+        }
+
+    @Test
+    fun `al escribir un campo solo se limpia su error (FR-010)`() =
+        runTest {
+            val v = vm()
+            v.save()
+            v.onUrlChange("radio.test")
+            assertEquals(null, v.ui.value.fieldErrors[ServerFormField.URL])
+            assertNotNull(v.ui.value.fieldErrors[ServerFormField.ALIAS])
+            assertNotNull(v.ui.value.fieldErrors[ServerFormField.EMAIL])
+            assertNotNull(v.ui.value.fieldErrors[ServerFormField.PASSWORD])
         }
 
     @Test

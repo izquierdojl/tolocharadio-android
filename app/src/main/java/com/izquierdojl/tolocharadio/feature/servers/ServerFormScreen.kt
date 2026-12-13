@@ -102,7 +102,13 @@ internal fun ServerFormContent(
             onValueChange = onUrlChange,
             label = { Text("URL del servidor") },
             placeholder = { Text("https://radio.mi-dominio.com") },
-            supportingText = { Text("La dirección de tu instancia de TolochaRadio.") },
+            supportingText = {
+                FieldSupportingText(
+                    ui.fieldErrors[ServerFormField.URL],
+                    "La dirección de tu instancia de TolochaRadio.",
+                )
+            },
+            isError = ui.fieldErrors.containsKey(ServerFormField.URL),
             singleLine = true,
             enabled = !isEdit && !ui.isSaving,
             modifier = Modifier.fillMaxWidth(),
@@ -113,6 +119,9 @@ internal fun ServerFormContent(
             onValueChange = onAliasChange,
             label = { Text("Alias") },
             placeholder = { Text("Mi servidor") },
+            supportingText =
+                ui.fieldErrors[ServerFormField.ALIAS]?.let { message -> { FieldSupportingText(message) } },
+            isError = ui.fieldErrors.containsKey(ServerFormField.ALIAS),
             singleLine = true,
             enabled = !ui.isSaving,
             modifier = Modifier.fillMaxWidth(),
@@ -122,7 +131,13 @@ internal fun ServerFormContent(
             value = ui.email,
             onValueChange = onEmailChange,
             label = { Text("Email de la cuenta") },
-            supportingText = { Text("La cuenta con la que entras en ese servidor.") },
+            supportingText = {
+                FieldSupportingText(
+                    ui.fieldErrors[ServerFormField.EMAIL],
+                    "La cuenta con la que entras en ese servidor.",
+                )
+            },
+            isError = ui.fieldErrors.containsKey(ServerFormField.EMAIL),
             singleLine = true,
             enabled = !ui.isSaving,
             modifier = Modifier.fillMaxWidth(),
@@ -132,13 +147,18 @@ internal fun ServerFormContent(
             value = ui.password,
             onValueChange = onPasswordChange,
             label = { Text("Contraseña") },
-            supportingText = { Text("Se guarda cifrada en este dispositivo.") },
+            supportingText = {
+                FieldSupportingText(ui.fieldErrors[ServerFormField.PASSWORD], "Se guarda cifrada en este dispositivo.")
+            },
+            isError = ui.fieldErrors.containsKey(ServerFormField.PASSWORD),
             singleLine = true,
             visualTransformation = PasswordVisualTransformation(),
             enabled = !ui.isSaving,
             modifier = Modifier.fillMaxWidth(),
         )
-        ui.error?.let { error ->
+        // El banner queda solo para errores del servidor sin campo claro;
+        // con errores por campo visibles no se duplica el mensaje (FR-010).
+        ui.error?.takeIf { ui.fieldErrors.isEmpty() }?.let { error ->
             Spacer(Modifier.height(8.dp))
             Surface(
                 modifier = Modifier.fillMaxWidth(),
@@ -181,4 +201,14 @@ internal fun ServerFormContent(
             }
         }
     }
+}
+
+/** Texto de apoyo de un campo: el error de validación manda sobre la ayuda (FR-010). */
+@Composable
+private fun FieldSupportingText(
+    error: String?,
+    help: String? = null,
+) {
+    val text = error ?: help ?: return
+    Text(text)
 }

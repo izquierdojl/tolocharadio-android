@@ -210,6 +210,7 @@ fun ExploreScreen(
             onToggleFavorite = viewModel::toggleFavorite,
             onRetry = viewModel::refresh,
             onLoadMore = viewModel::loadMore,
+            onClearFilters = { viewModel.setFilters(ExploreFilters()) },
         )
     }
 
@@ -307,6 +308,7 @@ internal fun ExploreContent(
     onToggleFavorite: (String) -> Unit,
     onRetry: () -> Unit,
     onLoadMore: () -> Unit,
+    onClearFilters: () -> Unit = {},
     nowPlaying: NowPlayingUi = NowPlayingUi(),
     onPlayStation: (StationDto) -> Unit = {},
 ) {
@@ -315,7 +317,11 @@ internal fun ExploreContent(
         is ExploreUiState.Error -> ErrorBanner(s.message, onRetry = onRetry)
         is ExploreUiState.Content -> {
             if (s.items.isEmpty()) {
-                EmptyState("Sin resultados. Prueba con otra búsqueda.")
+                EmptyState(
+                    title = "Sin resultados. Prueba con otra búsqueda.",
+                    actionLabel = "Limpiar filtros",
+                    onAction = onClearFilters,
+                )
             } else {
                 if (s.offlineCache) {
                     Text(

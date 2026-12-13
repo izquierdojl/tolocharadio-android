@@ -75,6 +75,7 @@ fun DiscoverScreen(
         manualUrl = manualUrl,
         onQueryChange = viewModel::onQueryChange,
         onSearch = viewModel::search,
+        onClearSearch = { viewModel.onQueryChange("") },
         onManualUrlChange = { manualUrl = it },
         onAddManual = {
             viewModel.resolveManual(manualUrl)
