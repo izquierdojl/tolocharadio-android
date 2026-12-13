@@ -6,7 +6,7 @@ rama a petición del usuario cuando quedó como único proceso en curso)
 
 **Created**: 2026-12-12
 
-**Status**: Done (2026-12-12; todo verificado + ajustes post-release del tono y de bordes/espaciado de las superficies de contenido como en la cola, revisados en emulador)
+**Status**: Done (2026-12-12; todo verificado + ajustes post-release del tono y de bordes/espaciado de las superficies de contenido como en la cola, revisados en emulador). Revisión 2026-12-13: la acción «Suscribirse»/«Suscrito» de las filas de directorio y ranking se reorganiza (FR-027) — cerrada (T047–T049, icono de círculo «＋»/«✓», verificada manualmente en emulador por el usuario)
 
 **Input**: User description: "Analiza en profundidad el código del poryecto, y propn mejoras
 estéticas visuales, de usabilidad, y de look and feel que hagan más atractivo y más
@@ -23,6 +23,11 @@ recursos que consideres oportuno."
 - Q: ¿Las imágenes de emisoras y programas deben mostrarse enteras sin recortar, aunque quede fondo vacío del tema alrededor, o se pueden seguir recortando para llenar su marco, como ocurre hoy en las tarjetas? (FR-016) → A: C — Híbrido: imagen entera sin recortar en fila, ficha y reproductores; recorte 16:9 solo en la carátula de la tarjeta.
 - Q: ¿Las animaciones deben ser discretas y profesionales, casi imperceptibles salvo el fundido de estados, o más expresivas, con rebotes y entradas escalonadas bien visibles al abrir pantallas y al pulsar controles? (FR-005) → A: A — Sutil y profesional: micro-escalas al pulsar, fundidos de estado e imagen y continuidad al reproducir; entradas escalonadas mínimas, sin rebotes marcados.
 - Q: ¿Los controles de reproducción deben vibrar brevemente al pulsarlos para confirmar la acción sin mirar la pantalla, o basta solo la confirmación visual? (FR-024) → A: A — Vibración breve solo en play/pausa y saltos ±15/30 s; el resto de controles solo con confirmación visual.
+
+### Session 2026-12-13
+
+- Q: En las filas de directorio y de ranking de podcast, la acción «Suscribirse»/«Suscrito» ocupa el hueco derecho a casi toda la altura de la fila, con el texto pequeño y robando ancho al título y a los metadatos (que se parten en líneas extra): ¿debe mantenerse a la derecha centrada en vertical, pasar a una línea propia bajo los metadatos o reducirse a un icono sin texto? (FR-027) → A: Línea propia bajo los metadatos de actividad, alineada a la derecha y en pastilla compacta (sin estirarse a la altura de la fila); el título y los metadatos recuperan todo el ancho entre la portada y el borde. «Suscribirse» conserva protagonismo como acción pendiente y «Suscrito» se atenúa como estado ya logrado (con marca), sin depender solo del color. *(Decisión sustituida el mismo día tras revisar el emulador; véase la pregunta siguiente.)*
+- Q: Revisada en el emulador la fila con la pastilla, esta sigue ocupando mucha pantalla: ¿puede sustituirse el texto por un icono o dibujo que ocupe menos en las filas? (FR-027) → A: Sí — en las filas de directorio/ranking, icono solo (~24 dp) centrado en vertical a la derecha, con zona táctil de 48 dp; círculo con «＋» = pendiente de suscribir, círculo relleno con «✓» en tono de marca = ya suscrito, distinguibles por el glifo y el relleno, no solo por el color. El nombre accesible conserva el verbo completo con el programa («Suscribirse a …» / «Cancelar suscripción a …») para compensar la pérdida de texto visible. En la ficha del programa se conserva la pastilla con texto, donde hay espacio y es el momento de decidir. *(Una primera implementación con campana se descartó al revisarla en el emulador: se leía como alarma/notificaciones, no como suscripción.)*
 
 ## Auditoría previa (hallazgos que motivan esta spec)
 
@@ -46,6 +51,7 @@ la auditoría del código actual encuentra una base sólida con remates inconsis
 
 | A11 | El feedback al pulsar reproducir, saltar ±15/30 s o marcar favorito es el de serie: en el player completo play/pausa y saltos miden lo mismo (sin botón principal dominante), las acciones secundarias del episodio miden 44 (bajo el mínimo táctil de 48), el icono cambia de golpe sin crossfade y no hay háptica (solo existe al arrastrar en listas). Los segundos del salto solo se anuncian en el nombre accesible, no se ven en el botón. | Pulsar los controles de reproducción se siente plano y poco preciso; no se confirma que el salto se ha aplicado. |
 | A12 | Las imágenes cargan sin fundido (aparecen de golpe), al cambiar de emisora/episodio el panel cambia de golpe, la apertura mini-player → reproductor completo no tiene continuidad visual y `animateItem` solo anima la recolocación en favoritas. | Saltos visuales al cargar portadas, al cambiar de pista y al abrir el reproductor. |
+| A13 | En las filas de directorio y ranking de podcast, la acción de suscripción vive en el hueco derecho de la fila: la pastilla ocupa casi toda la altura de la tarjeta, su texto se ve pequeño frente al contenedor y el hueco roba ancho útil, así que la línea de actividad («Últ. episodio …», «N episodios», «~frecuencia») se parte en dos líneas y el conjunto se lee desequilibrado (revisado en emulador, 2026-12-13). | La acción domina la tarjeta y desplaza a los datos que se escanean; el estado suscrito y el pendiente se ven idénticos salvo el texto. |
 
 Conclusión de la auditoría: no hacen falta componentes ni dependencias nuevas — la base
 (tema, componentes comunes, iconografía y animación ya disponibles) basta. Hace falta
@@ -217,6 +223,14 @@ consistencia de filas, placeholders, chips de filtro y estado de reproducción.
 6. **Given** la persona reordena la cola, las suscripciones o las listas arrastrando,
    **When** un elemento cambia de posición, **Then** los demás se recolocan con la misma
    animación breve que hoy tienen las favoritas, sin saltos.
+7. **Given** una fila de directorio o de ranking de podcast con la actividad ya cargada,
+   **When** la persona la mira, **Then** a la derecha solo aparece el icono circular de la
+   suscripción (~24 dp, centrado en vertical, sin pastilla ni texto visible ocupando la
+   fila) y el título y los metadatos disponen de casi todo el ancho entre la portada y ese
+   icono; el círculo con «＋» se lee como pendiente de suscribir y el círculo relleno con
+   «✓» en tono de marca, como ya suscrito, sin depender solo del color. Pulsar el icono sigue
+   alternando la suscripción como hoy, y su nombre accesible dice la acción completa con el
+   programa («Suscribirse a …» / «Cancelar suscripción a …»).
 
 ---
 
@@ -284,6 +298,10 @@ valor queda claro y que nada ha cambiado de comportamiento.
 - **Pantallas bajas o en horizontal**: en el reproductor completo la carátula se adapta
   (puede reducirse) para que el control principal siga visible sin scroll en radio; en
   episodio se mantiene el scroll actual.
+- **Acción de suscripción en filas a fuente grande (200 %) y 320 dp**: el icono circular
+  conserva su zona táctil de 48 dp a la derecha sin crecer con la fuente ni solapar la
+  portada ni los metadatos, y sigue visible aunque no haya datos de actividad; el nombre
+  accesible completo no depende del tamaño de letra.
 
 ## Requirements *(mandatory)*
 
@@ -406,6 +424,22 @@ valor queda claro y que nada ha cambiado de comportamiento.
 - **FR-018**: Los filtros de búsqueda (Explorar y Descubrir) MUST distinguir el estado
   seleccionado sin depender solo del color, MUST mostrar qué filtros están activos y el
   estado vacío MUST ofrecer la acción de limpiar búsqueda/filtros cuando exista.
+- **FR-027** (revisión 2026-12-13; precisa FR-017 para la fila de directorio/ranking de
+  podcast): En las filas de directorio y de ranking de podcast, la acción de suscripción
+  MUST presentarse solo con icono circular («＋»/«✓»), sin pastilla de texto visible, centrada en
+  vertical a la derecha de la fila: glifo de ~24 dp y área táctil de al menos 48 dp
+  (FR-004), de modo que título y metadatos dispongan de casi todo el ancho entre la portada
+  y el icono y la línea de actividad no se parta en líneas extra por culpa de la acción.
+  El círculo con «＋» MUST leerse como pendiente de suscribir y el círculo relleno con «✓»
+  en tono de marca MUST leerse como ya suscrito, distinguiéndose por el glifo y el relleno
+  además del color; en ambos casos MUST seguir alternando la suscripción al pulsarla. Sin texto
+  visible en la fila, el nombre accesible MUST conservar el verbo completo con el programa
+  («Suscribirse a {programa}» / «Cancelar suscripción a {programa}») y el estado MUST
+  anunciarse («Suscrito» o «No suscrito»). Donde no hay línea de actividad (sin datos de
+  actividad), el icono MUST seguir visible a la derecha, sin hueco vacío. En la ficha del
+  programa, la acción de suscripción MUST conservar su pastilla con texto («Suscribirse»/
+  «Suscrito»), compacta e intrínseca sin estirarse a su contenedor, porque allí hay espacio
+  y es el momento de decidir la suscripción.
 
 **Gestión y estadísticas**
 
@@ -511,6 +545,14 @@ No se introducen entidades ni datos nuevos. Los conceptos afectados son presenta
   en el inventario visual (carga con fundido, cambio de pista con fundido, apertura del
   reproductor con continuidad); con la reducción de animaciones activada, todas las
   transiciones anteriores se resuelven sin movimiento apreciable y sin perder estado.
+- **SC-010**: En el inventario visual de filas de directorio/ranking de podcast (360 dp,
+  fuente 100 %, oscuro y claro), el 100 % muestra la acción de suscripción solo como icono
+  circular (~24 dp) a la derecha, sin pastilla ni texto visible ocupando la fila, con área
+  táctil ≥48 dp; título y metadatos disponen de casi todo el ancho entre la portada y el
+  icono (la línea de actividad no se parte en líneas extra por la acción) y el estado
+  suscrito (círculo relleno con «✓») se distingue del pendiente (círculo con «＋») sin depender
+  solo del color; el nombre accesible anuncia la acción completa con el programa en el
+  100 % de las filas (comprobable con TalkBack o en las pruebas de UI).
 
 ## Assumptions
 
@@ -548,6 +590,15 @@ No se introducen entidades ni datos nuevos. Los conceptos afectados son presenta
   extraen colores dominantes de las portadas: el fondo del reproductor usa degradados del
   tema. Todo lo animado respeta la reducción de animaciones del sistema y tiene equivalente
   estático comprensible.
+- **Reordenación post-release de la suscripción (revisión 2026-12-13)**: lo detectado en
+  emulador (A13) no cambia el alcance ni el comportamiento (FR-021 sigue: misma alternancia
+  de la suscripción al pulsarla, sin dependencias nuevas —los iconos de círculo ya están en
+  la biblioteca presente—); en las filas de directorio/ranking la pastilla de texto se sustituye por el
+  icono circular «＋»/«✓» (FR-027, decisión adoptada tras revisar el emulador el mismo día; la campana de una primera implementación se descartó por leerse como alarma), y la
+  ficha del programa conserva la pastilla con texto porque allí hay espacio y es el momento
+  de decidir. El verbo desaparece solo de la fila: el nombre accesible completo con el
+  programa («Suscribirse a …» / «Cancelar suscripción a …») mantiene la acción inequívoca
+  para quien no ve el icono.
 - **Fuera de alcance**: rediseño de la marca/logotipo, pantallas nuevas, widgets y
   notificaciones del sistema, adaptación específica a pantallas grandes/tablet, cambios
   en la app web y cualquier funcionalidad nueva (nuevos ajustes, gestos o flujos).

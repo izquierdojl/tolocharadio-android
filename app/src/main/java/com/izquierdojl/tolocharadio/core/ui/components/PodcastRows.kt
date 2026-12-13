@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AddCircleOutline
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DragHandle
 import androidx.compose.material3.Card
@@ -31,6 +33,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
@@ -39,7 +43,11 @@ import com.izquierdojl.tolocharadio.core.ui.theme.TolochaSpacing
 import com.izquierdojl.tolocharadio.data.remote.dto.PodcastSearchResult
 import com.izquierdojl.tolocharadio.data.remote.dto.PodcastSummary
 
-/** Botón de suscripción (paridad con el alta de la web). */
+/**
+ * Botón de suscripción con texto para la ficha del programa (paridad con el
+ * alta de la web), donde hay espacio para el rótulo. En las filas de
+ * directorio/ranking se usa en su lugar [SubscribeIconButton] (FR-027).
+ */
 @Composable
 fun SubscribeButton(
     subscribed: Boolean,
@@ -48,6 +56,50 @@ fun SubscribeButton(
 ) {
     OutlinedButton(onClick = onToggle, modifier = modifier) {
         Text(if (subscribed) "Suscrito" else "Suscribirse")
+    }
+}
+
+/**
+ * Toggle de suscripción solo-icono para filas (FR-027, spec 0068 revisión
+ * 2026-12-13): círculo con «＋» = pendiente de suscribir; círculo relleno
+ * con «✓» en tono de marca = ya suscrito, distinguibles por el glifo y el
+ * relleno, no solo por el color (es el patrón «seguir» habitual y evita la
+ * lectura de alarma/notificaciones de la campana). El glifo es de 24 dp,
+ * pero la zona táctil es de 48 dp. Sin texto visible en la fila, el nombre
+ * accesible conserva el verbo completo con el programa y el estado se
+ * anuncia («Suscrito»/«No suscrito»).
+ */
+@Composable
+private fun SubscribeIconButton(
+    subscribed: Boolean,
+    title: String,
+    onToggle: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    IconButton(
+        onClick = onToggle,
+        modifier =
+            modifier.size(48.dp).semantics {
+                stateDescription = if (subscribed) "Suscrito" else "No suscrito"
+            },
+    ) {
+        Icon(
+            imageVector =
+                if (subscribed) Icons.Filled.CheckCircle else Icons.Filled.AddCircleOutline,
+            contentDescription =
+                if (subscribed) {
+                    "Cancelar suscripción a $title"
+                } else {
+                    "Suscribirse a $title"
+                },
+            tint =
+                if (subscribed) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+            modifier = Modifier.size(24.dp),
+        )
     }
 }
 
@@ -112,7 +164,11 @@ fun PodcastSearchRow(
             }
         },
         trailingContent = {
-            SubscribeButton(subscribed = subscribed, onToggle = onToggleSubscribe)
+            SubscribeIconButton(
+                subscribed = subscribed,
+                title = result.title,
+                onToggle = onToggleSubscribe,
+            )
         },
     )
 }

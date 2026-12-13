@@ -46,6 +46,16 @@ actualizadas. Los valores concretos de tokens viven en
 - **Tarjetas/filas**: superficie y borde comunes también en lista (hoy planas); la emisora
   en reproducción se reconoce en tarjeta y fila con insignia no basada solo en el color;
   el botón de reproducir se comporta como en `0061` (reproduce/alterna sin abrir ficha).
+- **Fila de directorio/ranking de podcast** (FR-027, revisión 2026-12-13): la suscripción
+  es solo un icono circular (~24 dp) centrado en vertical a la derecha, sin pastilla ni
+  texto visible, con área táctil ≥48 dp; título y metadatos ocupan casi todo el ancho entre
+  la portada y el icono (la línea de actividad no se parte en líneas extra por la acción).
+  Círculo con «＋» = pendiente de suscribir; círculo relleno con «✓» en tono de marca = ya
+  suscrito (distinguibles por el glifo y el relleno, no solo por el color). Mismo comportamiento de
+  alternancia al pulsar; nombre accesible completo con el programa («Suscribirse a …» /
+  «Cancelar suscripción a …») y estado anunciado («Suscrito»/«No suscrito»). Sin línea de
+  actividad, el icono sigue visible a la derecha. En la ficha del programa se conserva la
+  pastilla con texto «Suscribirse»/«Suscrito», compacta e intrínseca.
 - **Chips de filtro y botón de velocidad**: estado seleccionado distinguible sin solo color;
   velocidad como pastilla con el valor actual.
 - **Botones de salto**: muestran los segundos configurados (15/30) en el propio botón;

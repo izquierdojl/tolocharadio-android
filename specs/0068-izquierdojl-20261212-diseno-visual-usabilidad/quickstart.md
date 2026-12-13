@@ -66,6 +66,16 @@ y del panel compacto de `0061`.
    vacío: el estado vacío ofrece limpiar búsqueda/filtros.
 6. Fuerza carga, error y reconexión (modo avión con caché, emisora caída): panel y
    reproductor completo conservan mensaje y acción (reintentar/editar servidor/cancelar).
+7. Revisa las filas de directorio y de ranking de podcast (Descubrir y «Populares»):
+   a la derecha solo aparece el icono circular de suscripción (~24 dp, sin pastilla ni texto
+   ocupando la fila); el título y los metadatos disponen de casi todo el ancho entre la
+   portada y el icono, y la línea de actividad no se parte en líneas extra por la acción a
+   360 dp y con fuente al 100 %. Comprueba los dos estados: círculo con «＋» (pendiente)
+   y círculo relleno con «✓» (suscrito), distinguibles sin solo color, y que pulsar alterna como
+   antes. Con TalkBack (o en las pruebas de UI) el nombre anuncia la acción completa con el
+   programa («Suscribirse a …» / «Cancelar suscripción a …»). Repite con fuente al 200 % en
+   320 dp y con un resultado sin datos de actividad: el icono conserva su zona táctil de
+   48 dp, sin solapes ni hueco vacío (SC-010).
 
 ### US5 — Gestión y estadísticas
 
@@ -96,6 +106,6 @@ tiempo indicado. Registra el resultado por persona (sin datos personales).
 
 ## Criterios de aceptación ligados
 
-Comprueba el inventario completo de SC-001…SC-009 contra el contrato visual enlazado
+Comprueba el inventario completo de SC-001…SC-010 contra el contrato visual enlazado
 antes de dar la pantalla por buena; cualquier desviación de tokens, alturas del panel de
 `0061` o copys de estado fijados es regresión, no criterio.

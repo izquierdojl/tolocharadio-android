@@ -4,6 +4,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -73,8 +74,22 @@ class TopChartsSectionTest {
         compose.onNodeWithText("Populares").assertIsDisplayed()
         compose.onNodeWithText("Podcast A").assertIsDisplayed()
         compose.onNodeWithText("1").assertIsDisplayed()
-        compose.onNodeWithText("Suscribirse").performClick()
+        // FR-027: en la fila la suscripción es solo el icono de campana, sin
+        // texto «Suscribirse» ocupando la tarjeta; el nombre accesible
+        // conserva el verbo completo con el programa.
+        compose.onAllNodesWithText("Suscribirse").assertCountEquals(0)
+        compose.onNodeWithContentDescription("Suscribirse a Podcast A").performClick()
         assertTrue(subscribed)
+    }
+
+    @Test
+    fun contenido_suscrito_ofreceCancelarSuscripcionPorIcono() {
+        content(
+            TopChartsUi(visible = true, items = listOf(item)),
+            subscribed = setOf(item.feedUrl),
+        )
+
+        compose.onNodeWithContentDescription("Cancelar suscripción a Podcast A").assertIsDisplayed()
     }
 
     @Test
