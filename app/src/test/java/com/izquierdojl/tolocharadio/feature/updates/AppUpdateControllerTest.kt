@@ -8,6 +8,7 @@ import com.izquierdojl.tolocharadio.data.updates.UpdateDownloader
 import com.izquierdojl.tolocharadio.data.updates.UpdateInstaller
 import com.izquierdojl.tolocharadio.domain.updates.UpdateCheckDecider
 import com.izquierdojl.tolocharadio.domain.updates.VersionRelease
+import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
@@ -17,11 +18,14 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -133,25 +137,25 @@ class AppUpdateControllerTest {
     }
 
     @Test
-    fun `arranque en frio sin respuesta es silencioso y no sella la fecha`() =
+    fun `comprobacion automatica sin respuesta es silenciosa y no sella la fecha`() =
         runTest {
             val source = FakeSource(null)
             val prefs = prefs()
             val controller = controllerCon(source, prefs = prefs)
 
-            controller.checkOnColdStart()
+            controller.checkAutomatic()
 
             assertEquals(UpdateUiState.Idle, controller.state.value)
             coVerify(exactly = 0) { prefs.setLastUpdateCheckMs(any()) }
         }
 
     @Test
-    fun `arranque en frio con version nueva avisa y sella la fecha`() =
+    fun `comprobacion automatica con version nueva avisa y sella la fecha`() =
         runTest {
             val prefs = prefs()
             val controller = controllerCon(FakeSource(release), prefs = prefs)
 
-            controller.checkOnColdStart()
+            controller.checkAutomatic()
 
             val estado = controller.state.value
             assertTrue(estado is UpdateUiState.Available)
@@ -160,16 +164,62 @@ class AppUpdateControllerTest {
         }
 
     @Test
+    fun `el disparador de aplicacion publica el aviso`() =
+        runTest {
+            val controller = controllerCon(FakeSource(release))
+
+            controller.lanzarComprobacionAutomatica()
+            avanzar()
+
+            assertTrue(controller.state.value is UpdateUiState.Available)
+        }
+
+    @Test
+    fun `cancelar tras publicar el aviso no deja la fecha sellada sin banner`() =
+        runTest {
+            val prefs = prefs()
+            coEvery { prefs.setLastUpdateCheckMs(any()) } coAnswers { awaitCancellation() }
+            val controller = controllerCon(FakeSource(release), prefs = prefs)
+
+            val job = launch { controller.checkAutomatic() }
+            advanceUntilIdle()
+
+            assertTrue(controller.state.value is UpdateUiState.Available)
+            job.cancel()
+            advanceUntilIdle()
+        }
+
+    @Test
+    fun `la comprobacion automatica no interrumpe una descarga en curso`() =
+        runTest {
+            val flujo =
+                flow<ProgresoDescarga> {
+                    emit(ProgresoDescarga.Bytes(1L, 10L))
+                    awaitCancellation()
+                }
+            val controller = controllerCon(FakeSource(release), FakeDownloader(flujo))
+            controller.checkAutomatic()
+            controller.actualizar()
+            avanzar()
+            assertTrue(controller.state.value is UpdateUiState.Downloading)
+
+            controller.checkAutomatic()
+
+            assertTrue(controller.state.value is UpdateUiState.Downloading)
+            controller.cancelarDescarga()
+        }
+
+    @Test
     fun `throttle y preferencia desactivada evitan la consulta`() =
         runTest {
             val haceUnaHora = MutableStateFlow(AHORA - 3_600_000L)
             val source1 = FakeSource(release)
-            controllerCon(source1, prefs = prefs(lastCheck = haceUnaHora)).checkOnColdStart()
+            controllerCon(source1, prefs = prefs(lastCheck = haceUnaHora)).checkAutomatic()
             assertEquals(0, source1.calls)
 
             val source2 = FakeSource(release)
             val apagado = prefs(auto = MutableStateFlow(false))
-            controllerCon(source2, prefs = apagado).checkOnColdStart()
+            controllerCon(source2, prefs = apagado).checkAutomatic()
             assertEquals(0, source2.calls)
         }
 
@@ -186,7 +236,7 @@ class AppUpdateControllerTest {
                 )
             val installer = FakeInstaller()
             val controller = controllerCon(FakeSource(release), downloader, installer)
-            controller.checkOnColdStart()
+            controller.checkAutomatic()
 
             controller.actualizar()
             avanzar()
@@ -203,7 +253,7 @@ class AppUpdateControllerTest {
                 FakeDownloader(flowOf(ProgresoDescarga.Terminado(apk, "otra-huella")))
             val installer = FakeInstaller()
             val controller = controllerCon(FakeSource(release), downloader, installer)
-            controller.checkOnColdStart()
+            controller.checkAutomatic()
 
             controller.actualizar()
             avanzar()
@@ -220,7 +270,7 @@ class AppUpdateControllerTest {
             val downloader = FakeDownloader(flowOf())
             val installer = FakeInstaller(canInstall = false)
             val controller = controllerCon(FakeSource(release), downloader, installer)
-            controller.checkOnColdStart()
+            controller.checkAutomatic()
 
             controller.actualizar()
             avanzar()
@@ -241,7 +291,7 @@ class AppUpdateControllerTest {
             val downloader = FakeDownloader(flujo)
             val installer = FakeInstaller()
             val controller = controllerCon(FakeSource(release), downloader, installer)
-            controller.checkOnColdStart()
+            controller.checkAutomatic()
 
             controller.actualizar()
             avanzar()
@@ -260,7 +310,7 @@ class AppUpdateControllerTest {
             val source = FakeSource(release)
             val controller = controllerCon(source, info = buildInfo(isDebug = true))
 
-            controller.checkOnColdStart()
+            controller.checkAutomatic()
             avanzar()
 
             assertEquals(0, source.calls)
@@ -278,7 +328,37 @@ class AppUpdateControllerTest {
             val estado = controller.state.value as UpdateUiState.Available
             assertEquals(release, estado.release)
             assertTrue(estado.desdeManual)
-            coVerify(exactly = 1) { vigente.setLastUpdateCheckMs(AHORA) }
+            // bug 0069: la comprobación manual no consume el plazo automático.
+            coVerify(exactly = 0) { vigente.setLastUpdateCheckMs(any()) }
+        }
+
+    @Test
+    fun `la comprobacion manual no consume el plazo automatico`() =
+        runTest {
+            val prefs = prefs(lastCheck = MutableStateFlow(0L))
+            val source = FakeSource(release)
+            val controller = controllerCon(source, prefs = prefs)
+
+            controller.checkManual()
+            controller.checkAutomatic()
+
+            assertEquals(2, source.calls)
+            coVerify(exactly = 1) { prefs.setLastUpdateCheckMs(AHORA) }
+        }
+
+    @Test
+    fun `comprobacion manual sin red conserva el aviso ya conocido`() =
+        runTest {
+            val source = FakeSource(release)
+            val controller = controllerCon(source)
+            controller.checkAutomatic()
+            assertTrue(controller.state.value is UpdateUiState.Available)
+
+            source.release = null
+            controller.checkManual()
+
+            assertTrue(controller.state.value is UpdateUiState.Available)
+            assertNotNull(controller.manualError.value)
         }
 
     @Test
@@ -313,7 +393,22 @@ class AppUpdateControllerTest {
 
             val error = controller.state.value as UpdateUiState.Error
             assertFalse(error.desdeDescarga)
+            assertNotNull(controller.manualError.value)
             coVerify(exactly = 0) { prefs.setLastUpdateCheckMs(any()) }
+        }
+
+    @Test
+    fun `comprobacion manual correcta limpia el error anterior`() =
+        runTest {
+            val source = FakeSource(null)
+            val controller = controllerCon(source)
+            controller.checkManual()
+            assertNotNull(controller.manualError.value)
+
+            source.release = release
+            controller.checkManual()
+
+            assertNull(controller.manualError.value)
         }
 
     @Test
@@ -333,7 +428,7 @@ class AppUpdateControllerTest {
         runTest {
             val prefs = prefs()
             val controller = controllerCon(FakeSource(release), prefs = prefs)
-            controller.checkOnColdStart()
+            controller.checkAutomatic()
 
             controller.descartarAhora()
 
@@ -346,7 +441,7 @@ class AppUpdateControllerTest {
         runTest {
             val prefs = prefs()
             val controller = controllerCon(FakeSource(release), prefs = prefs)
-            controller.checkOnColdStart()
+            controller.checkAutomatic()
 
             controller.descartarVersion()
             avanzar()
@@ -358,7 +453,7 @@ class AppUpdateControllerTest {
             // Un arranque posterior con la misma release ya descartada no avisa.
             val descartado = prefs(dismissed = MutableStateFlow("v1.31.0"))
             val controller2 = controllerCon(FakeSource(release), prefs = descartado)
-            controller2.checkOnColdStart()
+            controller2.checkAutomatic()
             assertEquals(UpdateUiState.Idle, controller2.state.value)
         }
 

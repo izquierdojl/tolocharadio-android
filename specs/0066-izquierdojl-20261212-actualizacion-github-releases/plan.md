@@ -8,8 +8,9 @@
 
 Añadir a TolochaRadio Android la auto-actualización desde GitHub Releases
 (mismo procedimiento ya verificado en tolochatracks): comprobación de la
-última release estable al arrancar en frío (máx. 1/día, desactivable) y manual
-desde «Acerca de», aviso no bloqueante con diferido durante full-player/Cast,
+última release estable al arrancar o volver a primer plano (máx. 1 cada 6 h,
+desactivable; revisado por el bug 0069) y manual desde «Acerca de», aviso no
+bloqueante con diferido durante full-player/Cast,
 descarga del APK dentro de la app con progreso/cancelación y verificación
 SHA-256 contra el `digest` publicado, e instalación con el instalador del
 sistema Android. Sin token y sin enviar nunca el `Bearer` del servidor a
@@ -61,7 +62,7 @@ esta misma rama para declarar este destino externo):
 |------------------|--------|------|
 | I. MVVM + Clean (`ui → domain → data`), Hilt, VM sin `Context` de Activity | ✅ Pasa | Comparador y decisión de throttle puros en `domain/updates`; fuentes e instalador en `data`; controlador singleton en `feature/updates` expuesto como `StateFlow` (patrón `PlaybackProfileController`); el `Context` de aplicación queda confinado en `data` |
 | II. Kotlin + Compose M3 + Media3; red Retrofit/OkHttp/serialization; HTTPS-only; sin credenciales en claro/logs/URLs | ✅ Pasa | UI en Compose; cliente GitHub separado **sin** `AuthInterceptor`/`TokenAuthenticator` ni logging de cabeceras (la constitución v3.2.0 lo exige expresamente); `Authorization` nunca sale hacia GitHub |
-| II (excepción v3.2.0). Destinos externos: solo la instancia del usuario + GitHub Releases (consulta ≤1/día al abrir si la preferencia está activa + manual; sin segundo plano) | ✅ Pasa | Es exactamente el comportamiento especificado (FR-001/002/008/009); límite sin token 60 req/h/IP verificado |
+| II (excepción v3.2.0). Destinos externos: solo la instancia del usuario + GitHub Releases (consulta ≤1 cada 6 h al abrir o volver a primer plano si la preferencia está activa + manual; sin segundo plano) | ✅ Pasa | Es exactamente el comportamiento especificado (FR-001/002/008/009, revisado por el bug 0069); límite sin token 60 req/h/IP verificado |
 | III. Tests obligatorios domain/data/ViewModel (Red-Green), gates CI | ✅ Pasa | Plan de tests en quickstart: comparador, parseo con fixture, controlador con Turbine/fakes, ausencia de `Authorization` en el cliente nuevo; gates del repo sin cambios |
 | IV. Errores tipados en español, logs sin PII, degradación elegante | ✅ Pasa | Automático silencioso ante fallo/límite; manual y descarga con mensaje accionable en español; logs solo con `code`/`status` |
 | V. Simplicidad (YAGNI): sin multi-módulo, sin dependencias nuevas injustificadas | ✅ Pasa | **Cero dependencias nuevas**: OkHttp/Retrofit/serialization/DataStore ya están; SHA-256 de la JDK |

@@ -91,8 +91,6 @@ class MainActivity : FragmentActivity() {
             migrationHelper.migrateIfNeeded()
         }
 
-        lanzarComprobacionActualizacion()
-
         // Handle notification tap intent
         handleNotificationIntent(intent)
         // Handle app shortcut tap intent (spec 0018)
@@ -158,16 +156,6 @@ class MainActivity : FragmentActivity() {
         }
     }
 
-    /**
-     * Comprobación de actualización en el arranque en frío (spec 0066, FR-001):
-     * fire-and-forget, nunca bloquea el arranque ni muestra errores en modo automático.
-     */
-    private fun lanzarComprobacionActualizacion() {
-        lifecycleScope.launch {
-            runCatching { appUpdateController.checkOnColdStart() }
-        }
-    }
-
     override fun onResume() {
         super.onResume()
         // El access token vive solo en memoria: al volver del reposo,
@@ -197,6 +185,10 @@ class MainActivity : FragmentActivity() {
 
     override fun onStart() {
         super.onStart()
+        // Comprobación automática al arrancar o volver a primer plano (spec
+        // 0066, FR-001 revisado por el bug 0069): el throttle evita repetir
+        // la consulta y el scope de aplicación sobrevive a la Activity.
+        appUpdateController.lanzarComprobacionAutomatica()
         notificationVm.updateAppState(AppState.FOREGROUND)
     }
 

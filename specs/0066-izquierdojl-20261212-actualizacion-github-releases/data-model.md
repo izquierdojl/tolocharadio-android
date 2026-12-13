@@ -25,7 +25,7 @@ produce `null` (sin release), nunca una excepción hacia la UI.
 | Campo | Tipo | Defecto | Reglas |
 |-------|------|---------|--------|
 | `autoCheck` | Boolean | `true` | Clave `update_auto_check`; interruptor en Ajustes (FR-009) |
-| `lastCheckMs` | Long | `0` (nunca) | Clave `update_last_check_ms`; solo se escribe tras recibir respuesta (automática o manual); valores futuros/negativos se tratan como `0` al leer |
+| `lastCheckMs` | Long | `0` (nunca) | Clave `update_last_check_ms`; solo se escribe tras recibir respuesta de la comprobación **automática** (bug 0069: la manual no lo toca). Un negativo se lee como `0`; un futuro se interpreta como «aún no toca» |
 | `dismissedTag` | String? | `null` | Clave `update_dismissed_version`; etiqueta exacta (`vX.Y.Z`) con «No avisar de esta versión»; solo suprime esa versión |
 
 Lectura tolerante (patrón de `InstancePrefs`): valor ausente o inválido →
@@ -68,10 +68,11 @@ previo si lo hubiera), y cualquier fallo vuelve a `Idle` en silencio.
 ## Transiciones
 
 ```text
-Idle ──checkOnColdStart/si toca──▶ (sin estado visible) ──nueva──▶ Available
+Idle ──checkAutomatic/si toca──▶ (sin estado visible) ──nueva──▶ Available
 Idle ──checkManual──▶ CheckingManual ──nueva──▶ Available
                                      ──al día──▶ UpToDate
-                                     ──fallo───▶ Error
+                                     ──fallo───▶ Error (sin release conocida) o
+                                                  Available + manualError
 Available ──«Ahora no»──▶ Idle (solo sesión; la release se conserva para Acerca de)
 Available ──«No avisar…»─▶ Idle + persistir dismissedTag
 Available ──«Actualizar»─▶ (¿permiso?) ──no──▶ pedir permiso ──volver──▶ Available (sin reanudar)

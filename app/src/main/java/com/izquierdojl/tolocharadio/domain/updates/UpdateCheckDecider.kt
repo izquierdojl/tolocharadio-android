@@ -9,8 +9,14 @@ package com.izquierdojl.tolocharadio.domain.updates
  * castigar con peticiones extra.
  */
 object UpdateCheckDecider {
-    /** Intervalo mínimo entre comprobaciones automáticas: 24 horas. */
-    const val INTERVALO_MS: Long = 24L * 60L * 60L * 1000L
+    /**
+     * Intervalo mínimo entre comprobaciones automáticas: 6 horas (bug 0069).
+     *
+     * La 0066 fijaba 24 h, pero el proyecto publica varias releases al día y
+     * el aviso se quedaba desfasado. Con 6 h se consulta como mucho 4 veces
+     * al día, muy por debajo del límite de 60 peticiones/hora de GitHub.
+     */
+    const val INTERVALO_MS: Long = 6L * 60L * 60L * 1000L
 
     /**
      * `true` si procede comprobar ahora: solo con la preferencia activada y

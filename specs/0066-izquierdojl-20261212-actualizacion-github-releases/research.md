@@ -42,7 +42,7 @@ registradas para revisión.
   - Cliente OkHttp a pelo + parseo manual: más código y peor testeo que un
     DTO de Retrofit con el `Json` tolerante ya existente.
   - Token de GitHub en la app: secreto en el APK; innecesario (60 req/h por IP
-    sobran con el throttle de 1/día, verificado en el análisis).
+    sobran con el throttle de 6 h, verificado en el análisis).
 
 ## D3. Comparación de versiones: función pura en `domain`
 
@@ -94,10 +94,11 @@ registradas para revisión.
   `SettingsViewModel`). Recibe repositorio de actualizaciones, instalador,
   `InstancePrefs`, `AppBuildInfo` y un `CoroutineDispatcher` inyectable para
   tests. Disparadores:
-  - **Arranque en frío**: `MainActivity.onCreate` lo inyecta y lanza
-    `checkOnColdStart()` en su `lifecycleScope` sin esperar (fire-and-forget
-    con captura total de errores), igual que la migración/auto-login ya
-    presentes ahí (`MainActivity.kt:83-86,134-136`). No bloquea el arranque.
+  - **Arranque y primer plano (bug 0069)**: `MainActivity.onStart` lo inyecta
+    y lanza `lanzarComprobacionAutomatica()` en el scope de aplicación sin
+    esperar (fire-and-forget con captura total de errores). Así cubre tanto el
+    arranque en frío como la vuelta desde Home u otra app, y una recreación de
+    la Activity no cancela la comprobación a medias. No bloquea la UI.
   - **Manual**: `SettingsViewModel` delega en el controlador para
     «Comprobar ahora», el interruptor de Ajustes y el estado del diálogo.
   - **Banner**: en la `Column` del `bottomBar` de `TolochaNavGraph`
@@ -115,8 +116,8 @@ registradas para revisión.
 - **Alternativas consideradas**:
   - Estado en cada ViewModel: el shell no tiene ViewModel propio hoy y habría
     que sincronizar dos fuentes.
-  - `Application.onCreate`: MainActivity ya concentra los arranques en frío y
-    respeta mejor el ciclo de vida para el testeo.
+  - `Application.onCreate`: solo cubre el arranque del proceso, no la vuelta a
+    primer plano con el proceso vivo (el caso que fallaba en el bug 0069).
 
 ## D6. Persistencia: tres claves tolerantes en `InstancePrefs` (DataStore)
 
@@ -124,8 +125,9 @@ registradas para revisión.
   `:232-251`): `update_auto_check` (boolean, defecto `true`),
   `update_last_check_ms` (long, defecto `0` = nunca) y
   `update_dismissed_version` (string etiqueta `vX.Y.Z`, defecto `null`).
-  Solo se sella `update_last_check_ms` cuando la comprobación **recibe
-  respuesta** (también la manual); un fallo de red no lo toca.
+  Solo se sella `update_last_check_ms` cuando la comprobación **automática
+  recibe respuesta** (bug 0069: la manual ya no lo escribe); un fallo de red
+  no lo toca.
 - **Rationale**: datos no sensibles (no van a `EncryptedSharedPreferences`, que
   la constitución reserva a credenciales); lectura tolerante como el resto de
   la clase (valor ausente/inválido → defecto, sin romper el arranque).
@@ -167,8 +169,9 @@ registradas para revisión.
   Logs estructurados con tag de actualización y solo `code`/`status`, sin
   URLs con token ni datos personales (Principio IV).
 - **Rationale**: la API sin token admite 60 req/h por IP (verificado); con
-  throttle diario + manuales del usuario sobra, y un IP compartida (NAT) con
-  limite agotado degrada como «sin respuesta», nunca como error visible.
+  throttle de 6 h + manuales del usuario sobra (4 consultas/día como mucho), y
+  un IP compartida (NAT) con limite agotado degrada como «sin respuesta»,
+  nunca como error visible.
 - **Alternativas consideradas**: publicar también `.sha256` como asset y
   descargarlo (segunda petición; el `digest` ya viene en la misma respuesta —
   queda como rescate futuro si GitHub dejara de emitirlo, igual que en

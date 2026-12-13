@@ -112,6 +112,7 @@ fun SettingsScreen(
                     onComprobarAhora = viewModel::checkUpdatesNow,
                     onActualizar = viewModel::updateNow,
                     mostrar = viewModel.mostrarActualizaciones,
+                    manualError = viewModel.updateManualError.collectAsState().value,
                 ),
         )
     }
