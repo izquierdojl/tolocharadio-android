@@ -6,6 +6,12 @@
 - **Fix**: ./fix.md
 - **Result**: partial
 
+## Releases
+
+- **v1.36.1** (2026-12-13): primera build con el fix, publicada al mergear la PR #66.
+- **v1.36.2** (2026-12-13): release de prueba con el mismo código, para validar el
+  aviso de actualización instalando desde v1.36.1.
+
 ## Summary
 
 La verificación automática está en verde: la suite completa (1166 tests) pasa,
