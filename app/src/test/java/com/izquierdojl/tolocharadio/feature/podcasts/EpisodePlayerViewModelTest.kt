@@ -139,6 +139,39 @@ class EpisodePlayerViewModelTest {
         }
 
     @Test
+    fun `el error marca failed y un estado activo lo limpia`() =
+        runTest {
+            loaded.value = LoadedEpisode(episode, null)
+            controller.state.value = State.Error(episode, null, 5_000L, 1f, "Sin conexion")
+
+            assertTrue(viewModel.ui.value.failed)
+
+            controller.state.value = controller.active(episode, positionMs = 5_000L)
+            assertFalse(viewModel.ui.value.failed)
+        }
+
+    @Test
+    fun `un fallo de resolucion sin episodio actual marca failed`() =
+        runTest {
+            loaded.value = LoadedEpisode(episode, null, message = "Sin red")
+            controller.state.value = State.Idle
+
+            assertTrue(viewModel.ui.value.failed)
+            assertEquals(1L, viewModel.ui.value.episode?.id)
+        }
+
+    @Test
+    fun `toggle en error mantiene el reintento existente`() =
+        runTest {
+            loaded.value = LoadedEpisode(episode, null)
+            controller.state.value = State.Error(episode, null, 5_000L, 1f, "Sin conexion")
+
+            viewModel.toggle()
+
+            verify(exactly = 1) { coordinator.toggle() }
+        }
+
+    @Test
     fun `los saltos usan los segundos configurados`() =
         runTest {
             loaded.value = LoadedEpisode(episode, null)

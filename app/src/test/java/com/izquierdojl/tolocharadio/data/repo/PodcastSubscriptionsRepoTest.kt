@@ -3,13 +3,20 @@ package com.izquierdojl.tolocharadio.data.repo
 import com.izquierdojl.tolocharadio.core.network.ApiResult
 import com.izquierdojl.tolocharadio.core.network.DomainError
 import com.izquierdojl.tolocharadio.data.remote.api.BulkSubscribeBody
+import com.izquierdojl.tolocharadio.data.remote.api.PodcastResolveResult
 import com.izquierdojl.tolocharadio.data.remote.api.PodcastSearchPage
 import com.izquierdojl.tolocharadio.data.remote.api.PodcastSubscriptionList
+import com.izquierdojl.tolocharadio.data.remote.api.PodcastWrapper
 import com.izquierdojl.tolocharadio.data.remote.api.PodcastsApi
 import com.izquierdojl.tolocharadio.data.remote.dto.BulkSubscriptionResult
+import com.izquierdojl.tolocharadio.data.remote.dto.PaginationDto
+import com.izquierdojl.tolocharadio.data.remote.dto.PodcastEpisode
+import com.izquierdojl.tolocharadio.data.remote.dto.PodcastEpisodePage
 import com.izquierdojl.tolocharadio.data.remote.dto.PodcastSearchResult
 import com.izquierdojl.tolocharadio.data.remote.dto.PodcastSummary
+import com.izquierdojl.tolocharadio.data.remote.dto.SubscribePodcastBody
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
 import okhttp3.ResponseBody.Companion.toResponseBody
@@ -47,6 +54,57 @@ class PodcastSubscriptionsRepoTest {
         runTest {
             val r = repo.resolveFeed("ftp://x")
             assertTrue((r as ApiResult.Err).error is DomainError.Validation)
+        }
+
+    @Test
+    fun `resolve devuelve podcast y episodios`() =
+        runTest {
+            val feed = "https://a.example/f.xml"
+            val result =
+                PodcastResolveResult(
+                    podcast = show,
+                    episodes = PodcastEpisodePage(listOf(PodcastEpisode(11L, 7L, "E1")), PaginationDto(0, 20, false)),
+                )
+            coEvery { api.resolve(SubscribePodcastBody(feedUrl = feed)) } returns Response.success(result)
+
+            val r = repo.resolveFeed(feed)
+
+            assertTrue(r is ApiResult.Ok)
+            val value = (r as ApiResult.Ok).value
+            assertEquals(show, value.podcast)
+            assertEquals(11L, value.episodes.items.single().id)
+        }
+
+    @Test
+    fun `subscribe envia podcastId y refresca suscripciones`() =
+        runTest {
+            coEvery { api.subscribe(SubscribePodcastBody(podcastId = 7L)) } returns
+                Response.success(PodcastWrapper(show))
+            coEvery { api.subscriptions() } returns Response.success(PodcastSubscriptionList(listOf(show)))
+
+            val r = repo.subscribe(7L)
+
+            assertTrue(r is ApiResult.Ok)
+            assertEquals(listOf(show), repo.subscriptions.value)
+            assertEquals(setOf(7L), repo.subscribedIds.value)
+            assertEquals(setOf(show.feedUrl), repo.subscribedFeedUrls.value)
+            coVerify(exactly = 1) { api.subscriptions() }
+        }
+
+    @Test
+    fun `subscribe con error no refresca suscripciones`() =
+        runTest {
+            coEvery { api.subscribe(SubscribePodcastBody(podcastId = 7L)) } returns
+                Response.error(
+                    503,
+                    """{"error":{"code":"UNAVAILABLE","message":"x","status":503}}""".toResponseBody(),
+                )
+
+            val r = repo.subscribe(7L)
+
+            assertTrue(r is ApiResult.Err)
+            coVerify(exactly = 0) { api.subscriptions() }
+            assertTrue(repo.subscriptions.value.isEmpty())
         }
 
     @Test

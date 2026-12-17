@@ -60,6 +60,7 @@ fun TopChartsSection(
     onCountryChange: (TopCountry) -> Unit,
     onGenreChange: (TopGenre) -> Unit,
     onToggleSubscribe: (PodcastSearchResult) -> Unit,
+    onPreview: (PodcastSearchResult) -> Unit = {},
     onRetry: () -> Unit,
     onEditServer: () -> Unit = {},
     modifier: Modifier = Modifier,
@@ -83,6 +84,7 @@ fun TopChartsSection(
                 onCountryChange = onCountryChange,
                 onGenreChange = onGenreChange,
                 onToggleSubscribe = onToggleSubscribe,
+                onPreview = onPreview,
                 onRetry = onRetry,
                 onEditServer = onEditServer,
             )
@@ -95,13 +97,14 @@ fun TopChartsSection(
  * `weight`: el alto lo marca el contenido y el scroll lo gestiona quien
  * contiene la lista. La longitud es declarativa, como la de un `@Composable`.
  */
-@Suppress("LongMethod")
+@Suppress("LongMethod", "LongParameterList")
 fun LazyListScope.topChartsItems(
     ui: TopChartsUi,
     subscribedFeedUrls: Set<String>,
     onCountryChange: (TopCountry) -> Unit,
     onGenreChange: (TopGenre) -> Unit,
     onToggleSubscribe: (PodcastSearchResult) -> Unit,
+    onPreview: (PodcastSearchResult) -> Unit = {},
     onRetry: () -> Unit,
     onEditServer: () -> Unit = {},
 ) {
@@ -198,6 +201,7 @@ fun LazyListScope.topChartsItems(
                     subscribed = result.feedUrl in subscribedFeedUrls,
                     onToggleSubscribe = { onToggleSubscribe(result) },
                     position = index + 1,
+                    onOpen = { onPreview(result) },
                 )
             }
         }

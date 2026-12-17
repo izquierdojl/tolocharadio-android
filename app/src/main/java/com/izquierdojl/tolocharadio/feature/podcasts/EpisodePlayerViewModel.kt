@@ -44,6 +44,8 @@ data class EpisodePlayerUi(
     val recovering: Boolean = false,
     val skipBackSeconds: Int = HeadsetControlSettings.DEFAULT_SKIP_BACK_SECONDS,
     val skipForwardSeconds: Int = HeadsetControlSettings.DEFAULT_SKIP_FORWARD_SECONDS,
+    /** `true` si el episodio cargado está fallido y la acción debe reintentar. */
+    val failed: Boolean = false,
     val message: String? = null,
 )
 
@@ -163,11 +165,13 @@ class EpisodePlayerViewModel
             state: State,
             previous: EpisodePlayerUi,
         ): EpisodePlayerUi {
+            val resolutionFailed = loaded.message != null && state.episodeId() == null
             val shown =
                 base.copy(
                     episode = loaded.episode,
                     podcast = loaded.podcast,
                     loading = loaded.resolving,
+                    failed = resolutionFailed,
                     message = base.message ?: loaded.message,
                 )
             if (state.episodeId() != loaded.episode.id) return shown
@@ -193,6 +197,7 @@ class EpisodePlayerViewModel
                     kept.copy(
                         positionMs = state.positionMs,
                         rate = state.rate,
+                        failed = true,
                         message = state.message,
                     )
                 is State.Cued ->
