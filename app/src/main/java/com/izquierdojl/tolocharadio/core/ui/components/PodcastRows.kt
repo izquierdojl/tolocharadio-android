@@ -111,6 +111,7 @@ fun PodcastSearchRow(
     onToggleSubscribe: () -> Unit,
     modifier: Modifier = Modifier,
     position: Int? = null,
+    onOpen: () -> Unit = {},
 ) {
     val colors = LocalTolochaColors.current
     ListItem(
@@ -119,7 +120,9 @@ fun PodcastSearchRow(
                 .padding(horizontal = TolochaSpacing.small, vertical = TolochaSpacing.small)
                 .tolochaCardSurface(
                     containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                ),
+                )
+                .testTag(TolochaTestTags.PODCAST_SEARCH_ROW)
+                .clickable(onClick = onOpen),
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         headlineContent = {
             Text(
@@ -127,6 +130,7 @@ fun PodcastSearchRow(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.clickable(onClick = onOpen),
             )
         },
         supportingContent = {

@@ -171,4 +171,19 @@ object TolochaTestTags {
 
     /** Plantilla «Sin escuchar» del editor inteligente. */
     const val SMART_TEMPLATE_SIN_ESCUCHAR = "tolocha_smart_template_sin_escuchar"
+
+    /** Tarjeta de resultado del directorio/ranking (spec 0070). */
+    const val PODCAST_SEARCH_ROW = "tolocha_podcast_search_row"
+
+    /** Hoja de previsualización de podcast (spec 0070). */
+    const val PODCAST_PREVIEW_SHEET = "tolocha_podcast_preview_sheet"
+
+    /** Indicador de carga de la previsualización (spec 0070). */
+    const val PODCAST_PREVIEW_LOADING = "tolocha_podcast_preview_loading"
+
+    /** Contenedor de error de la previsualización (spec 0070). */
+    const val PODCAST_PREVIEW_ERROR = "tolocha_podcast_preview_error"
+
+    /** Fila de episodio de la previsualización (spec 0070). */
+    const val PODCAST_PREVIEW_EPISODE = "tolocha_podcast_preview_episode"
 }

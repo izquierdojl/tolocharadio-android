@@ -59,6 +59,7 @@ fun DiscoverContent(
     onExportOpml: () -> Unit,
     onBrowseSubscriptions: () -> Unit,
     onToggleSubscribe: (PodcastSearchResult) -> Unit,
+    onOpenPreview: (PodcastSearchResult) -> Unit = {},
     onCountryChange: (TopCountry) -> Unit,
     onGenreChange: (TopGenre) -> Unit,
     onRetryTopCharts: () -> Unit,
@@ -172,6 +173,7 @@ fun DiscoverContent(
                                     result = result,
                                     subscribed = result.feedUrl in ui.subscribedFeedUrls,
                                     onToggleSubscribe = { onToggleSubscribe(result) },
+                                    onOpen = { onOpenPreview(result) },
                                 )
                             }
                         }
@@ -185,6 +187,7 @@ fun DiscoverContent(
                         onCountryChange = onCountryChange,
                         onGenreChange = onGenreChange,
                         onToggleSubscribe = onToggleSubscribe,
+                        onPreview = onOpenPreview,
                         onRetry = onRetryTopCharts,
                         onEditServer = onEditServer,
                     )

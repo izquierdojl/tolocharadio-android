@@ -443,6 +443,7 @@ fun TolochaNavGraph(
                         onBrowseSubscriptions = { navController.navigate(Routes.PODCAST_SUBSCRIPTIONS) },
                         onEditServer = editActiveServer,
                         snackbar = snackbar,
+                        onOpenShow = { navController.navigate(Routes.podcastShow(it)) },
                     )
                 }
                 composable(Routes.PODCAST_SUBSCRIPTIONS) {

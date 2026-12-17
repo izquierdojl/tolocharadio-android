@@ -12,6 +12,7 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -23,6 +24,8 @@ import com.izquierdojl.tolocharadio.core.ui.theme.TolochaTheme
 import com.izquierdojl.tolocharadio.data.remote.dto.PodcastSearchResult
 import com.izquierdojl.tolocharadio.feature.podcasts.DiscoverUi
 import com.izquierdojl.tolocharadio.feature.podcasts.TopChartsUi
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -42,6 +45,8 @@ class DiscoverContentTest {
         top: TopChartsUi = TopChartsUi(visible = true),
         onEditServer: () -> Unit = {},
         onClearSearch: () -> Unit = {},
+        onToggleSubscribe: (PodcastSearchResult) -> Unit = {},
+        onOpenPreview: (PodcastSearchResult) -> Unit = {},
         height: Dp? = null,
     ) {
         compose.setContent {
@@ -63,7 +68,8 @@ class DiscoverContentTest {
                         onImportOpml = {},
                         onExportOpml = {},
                         onBrowseSubscriptions = {},
-                        onToggleSubscribe = {},
+                        onToggleSubscribe = onToggleSubscribe,
+                        onOpenPreview = onOpenPreview,
                         onCountryChange = {},
                         onGenreChange = {},
                         onRetryTopCharts = {},
@@ -95,6 +101,40 @@ class DiscoverContentTest {
 
         compose.onNodeWithText("Resultado búsqueda").assertIsDisplayed()
         compose.onAllNodesWithText("Populares").assertCountEquals(0)
+    }
+
+    @Test
+    fun tocarTarjetaOTituloDeResultadoAbrePrevisualizacion() {
+        var opened: PodcastSearchResult? = null
+        content(
+            ui = DiscoverUi(query = "jazz", submittedQuery = "jazz", results = listOf(searchItem)),
+            top = TopChartsUi(visible = false),
+            onOpenPreview = { opened = it },
+        )
+
+        compose.onNodeWithText("Resultado búsqueda").performClick()
+        assertEquals(searchItem, opened)
+
+        opened = null
+        compose.onNodeWithTag(TolochaTestTags.PODCAST_SEARCH_ROW).performClick()
+        assertEquals(searchItem, opened)
+    }
+
+    @Test
+    fun suscribirseEnResultadoNoAbrePrevisualizacion() {
+        var subscribed: PodcastSearchResult? = null
+        var opened: PodcastSearchResult? = null
+        content(
+            ui = DiscoverUi(query = "jazz", submittedQuery = "jazz", results = listOf(searchItem)),
+            top = TopChartsUi(visible = false),
+            onToggleSubscribe = { subscribed = it },
+            onOpenPreview = { opened = it },
+        )
+
+        compose.onNodeWithContentDescription("Suscribirse a Resultado búsqueda").performClick()
+
+        assertEquals(searchItem, subscribed)
+        assertNull(opened)
     }
 
     @Test

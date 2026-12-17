@@ -15,6 +15,7 @@ import com.izquierdojl.tolocharadio.domain.podcasts.TopCountry
 import com.izquierdojl.tolocharadio.domain.podcasts.TopGenre
 import com.izquierdojl.tolocharadio.feature.podcasts.TopChartsUi
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -36,6 +37,7 @@ class TopChartsSectionTest {
         ui: TopChartsUi,
         subscribed: Set<String> = emptySet(),
         onToggle: (PodcastSearchResult) -> Unit = {},
+        onPreview: (PodcastSearchResult) -> Unit = {},
         onRetry: () -> Unit = {},
         onEditServer: () -> Unit = {},
         onCountry: (TopCountry) -> Unit = {},
@@ -49,6 +51,7 @@ class TopChartsSectionTest {
                     onCountryChange = onCountry,
                     onGenreChange = onGenre,
                     onToggleSubscribe = onToggle,
+                    onPreview = onPreview,
                     onRetry = onRetry,
                     onEditServer = onEditServer,
                 )
@@ -80,6 +83,25 @@ class TopChartsSectionTest {
         compose.onAllNodesWithText("Suscribirse").assertCountEquals(0)
         compose.onNodeWithContentDescription("Suscribirse a Podcast A").performClick()
         assertTrue(subscribed)
+    }
+
+    @Test
+    fun tocarTarjetaDelRankingAbrePrevisualizacionYElIconoDeSuscripcionNo() {
+        var opened: PodcastSearchResult? = null
+        var subscribed: PodcastSearchResult? = null
+        content(
+            TopChartsUi(visible = true, items = listOf(item)),
+            onPreview = { opened = it },
+            onToggle = { subscribed = it },
+        )
+
+        compose.onNodeWithTag(TolochaTestTags.PODCAST_SEARCH_ROW).performClick()
+        assertEquals(item, opened)
+
+        opened = null
+        compose.onNodeWithContentDescription("Suscribirse a Podcast A").performClick()
+        assertEquals(item, subscribed)
+        assertNull(opened)
     }
 
     @Test

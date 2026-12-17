@@ -9,9 +9,11 @@ import com.izquierdojl.tolocharadio.data.remote.dto.PodcastSummary
 import com.izquierdojl.tolocharadio.data.repo.EpisodesRepo
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -24,7 +26,12 @@ class PodcastHomeViewModelTest {
     @get:Rule
     val main = MainDispatcherRule()
 
+    private val invalidated = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     private val repo: EpisodesRepo = mockk()
+
+    init {
+        every { repo.homeInvalidated } returns invalidated
+    }
 
     private fun podcast(id: Long) =
         PodcastSummary(
@@ -117,5 +124,26 @@ class PodcastHomeViewModelTest {
 
             assertTrue(viewModel.ui.value is PodcastHomeUi.Empty)
             assertFalse(viewModel.refreshing.value)
+        }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `la invalidacion del inicio provoca una recarga silenciosa`() =
+        runTest {
+            coEvery { repo.home() } returnsMany
+                listOf(
+                    ApiResult.Ok(home(1)),
+                    ApiResult.Ok(home(1, 2)),
+                )
+            val viewModel = PodcastHomeViewModel(repo)
+            advanceUntilIdle()
+            assertEquals(1, (viewModel.ui.value as PodcastHomeUi.Content).home.subscriptions.size)
+
+            invalidated.emit(Unit)
+            advanceUntilIdle()
+
+            val content = viewModel.ui.value as PodcastHomeUi.Content
+            assertEquals(2, content.home.subscriptions.size)
+            coVerify(exactly = 2) { repo.home() }
         }
 }

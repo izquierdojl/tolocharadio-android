@@ -14,7 +14,9 @@ import com.izquierdojl.tolocharadio.feature.podcasts.show.EpisodeFilter
 import com.izquierdojl.tolocharadio.feature.podcasts.show.PodcastShowViewModel
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -28,6 +30,11 @@ class HomeShowViewModelTest {
     val main = MainDispatcherRule()
 
     private val repo: EpisodesRepo = mockk()
+
+    init {
+        every { repo.homeInvalidated } returns MutableSharedFlow()
+    }
+
     private val show = PodcastSummary(7L, "https://a.example/f.xml", "Tolocha")
 
     private fun ep(id: Long) = PodcastEpisode(id, 7L, "E$id")

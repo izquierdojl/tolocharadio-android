@@ -7,6 +7,9 @@ import com.izquierdojl.tolocharadio.data.remote.dto.PodcastEpisodePage
 import com.izquierdojl.tolocharadio.data.remote.dto.PodcastEpisodeSearchPage
 import com.izquierdojl.tolocharadio.data.remote.dto.PodcastHome
 import com.izquierdojl.tolocharadio.data.remote.dto.PodcastSummary
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -18,6 +21,20 @@ import javax.inject.Singleton
 class EpisodesRepo
     @Inject
     constructor(private val api: PodcastsApi) {
+        private val _homeInvalidated = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+        /**
+         * Emite cuando una suscripción cambia y la portada debe refrescarse
+         * (spec 0070, D4). No tiene replay: si la portada no está montada,
+         * su siguiente creación cargará datos frescos.
+         */
+        val homeInvalidated: SharedFlow<Unit> = _homeInvalidated.asSharedFlow()
+
+        /** Invalida el estado observado de la portada tras un cambio de suscripción. */
+        fun invalidateHome() {
+            _homeInvalidated.tryEmit(Unit)
+        }
+
         suspend fun home(): ApiResult<PodcastHome> = safeCall { api.home() }
 
         suspend fun detail(podcastId: Long): ApiResult<PodcastSummary> {

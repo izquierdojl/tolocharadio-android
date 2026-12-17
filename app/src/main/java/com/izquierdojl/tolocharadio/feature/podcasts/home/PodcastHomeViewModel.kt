@@ -47,6 +47,9 @@ class PodcastHomeViewModel
 
         init {
             refresh()
+            viewModelScope.launch {
+                repo.homeInvalidated.collect { refreshSilently() }
+            }
         }
 
         fun refresh() {
