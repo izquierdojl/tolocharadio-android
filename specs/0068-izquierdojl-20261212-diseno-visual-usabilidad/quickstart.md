@@ -79,10 +79,20 @@ y del panel compacto de `0061`.
 
 ### US5 — Gestión y estadísticas
 
-1. Configuración: secciones con título y descripción, cada opción con etiqueta y valor.
+1. Configuración: secciones con título y descripción, cada opción con etiqueta y valor;
+   al final no aparece la fila «Gráficas» y «Acerca de» sigue accesible al desplazarse.
 2. Servidores con dos entradas: el activo se distingue sin solo color.
 3. Estadísticas en oscuro y en claro: colores del tema, leyendas legibles; descargas con
    progreso y estados vacío/error con la estructura común.
+4. Menú lateral (FR-028/SC-011): abre el menú y comprueba que sus entradas son
+   Temporizador, Servidores, Gráficas y Configuración, en ese orden, con «Gráficas»
+   inmediatamente antes de «Configuración»; pulsa «Gráficas» en modo radio y en modo
+   podcast y verifica que se abre la pantalla de estadísticas correspondiente con la misma
+   información, filtros y estados que mostraba antes la fila de Configuración, y que el
+   menú se cierra. Repite en claro/oscuro y con fuente al 200 % en 320 dp: la etiqueta
+   se muestra en una sola línea con elipsis si no cabe, sin solapes, con zona táctil
+   ≥48 dp y nombre accesible completo. Comprueba que el resto de entradas conserva orden
+   y destino.
 
 ## Comprobación con personas (SC-003, tarea T046)
 
@@ -106,6 +116,6 @@ tiempo indicado. Registra el resultado por persona (sin datos personales).
 
 ## Criterios de aceptación ligados
 
-Comprueba el inventario completo de SC-001…SC-010 contra el contrato visual enlazado
+Comprueba el inventario completo de SC-001…SC-011 contra el contrato visual enlazado
 antes de dar la pantalla por buena; cualquier desviación de tokens, alturas del panel de
 `0061` o copys de estado fijados es regresión, no criterio.

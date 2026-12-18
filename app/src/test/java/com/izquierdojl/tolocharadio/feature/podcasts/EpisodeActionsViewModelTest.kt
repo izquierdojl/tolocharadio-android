@@ -22,7 +22,12 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -42,6 +47,7 @@ class EpisodeActionsViewModelTest {
     private val progress = mockk<ProgressRepo>(relaxed = true)
     private val system = mockk<SystemRepo>(relaxed = true)
     private val cleanup = mockk<CleanupDownloadsUseCase>(relaxed = true)
+    private val progressEvents = MutableSharedFlow<Long>(extraBufferCapacity = 1)
 
     private fun vm(
         loaded: Boolean = true,
@@ -53,6 +59,7 @@ class EpisodeActionsViewModelTest {
         coEvery { favorites.toggle(any(), any()) } returns ApiResult.Ok(Unit)
         every { downloads.records } returns MutableStateFlow(emptyMap<Long, DownloadRecord>())
         every { downloads.progress } returns MutableStateFlow(emptyMap<Long, DownloadProgress>())
+        every { progress.progressChanged } returns progressEvents
         coEvery { downloads.refresh() } just Runs
         coEvery { cleanup(any()) } just Runs
         coEvery { system.podcastCapabilities() } returns ApiResult.Ok(PodcastCapabilities())
@@ -165,6 +172,21 @@ class EpisodeActionsViewModelTest {
             advanceUntilIdle()
 
             coVerify(exactly = 1) { queue.load() }
+        }
+
+    @Test
+    fun `progressChanged reenvia eventos del repositorio de progreso`() =
+        runTest {
+            val viewModel = vm()
+            val received =
+                async(UnconfinedTestDispatcher(testScheduler), start = CoroutineStart.UNDISPATCHED) {
+                    viewModel.progressChanged.first()
+                }
+
+            progressEvents.emit(33L)
+            advanceUntilIdle()
+
+            assertEquals(33L, received.await())
         }
 
     @Test

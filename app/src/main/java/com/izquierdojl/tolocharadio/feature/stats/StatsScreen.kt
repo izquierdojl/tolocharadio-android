@@ -37,8 +37,8 @@ import com.izquierdojl.tolocharadio.feature.stats.blocks.StatsTimelineChart
 import com.izquierdojl.tolocharadio.feature.stats.blocks.TopStationsChart
 
 /**
- * Gráficas de escucha (entrada: fila "Gráficas" en Configuración,
- * FR-001). [StatsScreenContent] es stateless para el test de UI.
+ * Gráficas de escucha (entrada: menú lateral desplegable,
+ * FR-001/FR-028). [StatsScreenContent] es stateless para el test de UI.
  */
 @Composable
 fun StatsScreen(

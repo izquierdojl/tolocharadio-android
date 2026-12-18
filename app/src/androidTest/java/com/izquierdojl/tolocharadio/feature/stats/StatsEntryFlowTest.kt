@@ -4,17 +4,18 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import com.izquierdojl.tolocharadio.core.ui.navigation.TolochaDrawerContent
 import com.izquierdojl.tolocharadio.core.ui.theme.TolochaTheme
 import com.izquierdojl.tolocharadio.domain.stats.StatsPeriod
-import com.izquierdojl.tolocharadio.feature.settings.SettingsActionRow
+import com.izquierdojl.tolocharadio.feature.player.SleepTimerUiState
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
 /**
- * Flujo crítico de UI (FR-001/FR-007): la fila "Gráficas" de
- * Configuración abre la vista y el estado de error ofrece reintento.
+ * Flujo crítico de UI (FR-001/FR-007/FR-028): la entrada "Gráficas" del
+ * menú lateral abre la vista y el estado de error ofrece reintento.
  * Componentes puros sin Hilt (patrón de `CommonUiTest`).
  */
 class StatsEntryFlowTest {
@@ -22,14 +23,17 @@ class StatsEntryFlowTest {
     val compose = createComposeRule()
 
     @Test
-    fun filaGraficas_enConfiguracion_abreLaVista() {
+    fun entradaGraficas_enMenuLateral_abreLaVista() {
         var opened = false
         compose.setContent {
             TolochaTheme {
-                SettingsActionRow(
-                    label = "Gráficas",
-                    description = "Ver gráficas de escucha",
-                    onClick = { opened = true },
+                TolochaDrawerContent(
+                    sleepTimerUiState = SleepTimerUiState.Inactive,
+                    onStartTimer = {},
+                    onCancelTimer = {},
+                    onServers = {},
+                    onStats = { opened = true },
+                    onSettings = {},
                 )
             }
         }

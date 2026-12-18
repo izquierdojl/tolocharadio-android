@@ -76,6 +76,9 @@ class EpisodeActionsViewModel
         val progressChanged: SharedFlow<Long> = _progressChanged.asSharedFlow()
 
         init {
+            viewModelScope.launch {
+                progress.progressChanged.collect { _progressChanged.tryEmit(it) }
+            }
             viewModelScope.launch { favorites.list() }
             viewModelScope.launch {
                 downloads.refresh()

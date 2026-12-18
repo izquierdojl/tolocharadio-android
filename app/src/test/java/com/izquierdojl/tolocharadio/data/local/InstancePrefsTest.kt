@@ -11,6 +11,7 @@ import com.izquierdojl.tolocharadio.core.ui.ViewMode
 import com.izquierdojl.tolocharadio.core.ui.navigation.PodcastStartScreen
 import com.izquierdojl.tolocharadio.domain.playback.BufferProfile
 import com.izquierdojl.tolocharadio.domain.playback.HeadsetControlSettings
+import com.izquierdojl.tolocharadio.domain.podcasts.EpisodeFilter
 import com.izquierdojl.tolocharadio.domain.podcasts.TopCountry
 import com.izquierdojl.tolocharadio.domain.podcasts.TopGenre
 import kotlinx.coroutines.flow.Flow
@@ -237,5 +238,28 @@ class InstancePrefsTest {
             assertEquals(HeadsetControlSettings.DEFAULT_SKIP_BACK_SECONDS, settings.skipBackSeconds)
             assertEquals(HeadsetControlSettings.DEFAULT_SKIP_FORWARD_SECONDS, settings.skipForwardSeconds)
             assertEquals(false, settings.gesturesEnabled)
+        }
+
+    @Test
+    fun `defaultEpisodeFilter tiene ALL por defecto y persiste los cuatro estados`() =
+        runTest {
+            val prefs = InstancePrefs(FakeDataStore())
+            assertEquals(EpisodeFilter.ALL, prefs.defaultEpisodeFilter.first())
+
+            EpisodeFilter.entries.forEach { filter ->
+                prefs.setDefaultEpisodeFilter(filter)
+                assertEquals(filter, prefs.defaultEpisodeFilter.first())
+            }
+        }
+
+    @Test
+    fun `defaultEpisodeFilter corrupto cae a ALL`() =
+        runTest {
+            val store = FakeDataStore()
+            store.state.value =
+                mutablePreferencesOf(stringPreferencesKey("default_episode_filter") to "XXX")
+            val prefs = InstancePrefs(store)
+
+            assertEquals(EpisodeFilter.ALL, prefs.defaultEpisodeFilter.first())
         }
 }

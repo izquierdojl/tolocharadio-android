@@ -5,6 +5,7 @@ import com.izquierdojl.tolocharadio.MainDispatcherRule
 import com.izquierdojl.tolocharadio.core.network.ApiResult
 import com.izquierdojl.tolocharadio.core.network.DomainError
 import com.izquierdojl.tolocharadio.data.remote.dto.PodcastEpisode
+import com.izquierdojl.tolocharadio.data.remote.dto.PodcastEpisodeProgress
 import com.izquierdojl.tolocharadio.data.remote.dto.PodcastList
 import com.izquierdojl.tolocharadio.data.repo.PodcastListDetail
 import com.izquierdojl.tolocharadio.data.repo.PodcastListsRepo
@@ -92,6 +93,29 @@ class PodcastListDetailViewModelTest {
             val ui = viewModel().ui.value
 
             assertEquals(PodcastListDetailStatus.GONE, ui.status)
+        }
+
+    @Test
+    fun `refresco silencioso conserva los elementos y aplica el progreso actualizado`() =
+        runTest {
+            val pending = ep(11)
+            val completed =
+                pending.copy(progress = PodcastEpisodeProgress(positionSec = 1_800L, completed = true))
+            val initialList = PodcastList(1, "Coche", "Viajes", 3, 1, items = listOf(pending))
+            val updatedList = initialList.copy(items = listOf(completed))
+            coEvery { repo.detail(1) } returnsMany
+                listOf(
+                    ApiResult.Ok(PodcastListDetail(initialList)),
+                    ApiResult.Ok(PodcastListDetail(updatedList)),
+                )
+            val vm = viewModel()
+            assertEquals(PodcastListDetailStatus.READY, vm.ui.value.status)
+
+            vm.refreshSilently()
+
+            assertEquals(PodcastListDetailStatus.READY, vm.ui.value.status)
+            assertEquals(true, vm.ui.value.items.single().progress?.completed)
+            coVerify(exactly = 2) { repo.detail(1) }
         }
 
     @Test

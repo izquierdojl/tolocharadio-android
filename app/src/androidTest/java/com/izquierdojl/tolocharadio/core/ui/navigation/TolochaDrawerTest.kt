@@ -14,14 +14,15 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
-/** Cajón con Temporizador, Servidores y Configuración (US3). */
+/** Cajón con Temporizador, Servidores, Gráficas y Configuración (US3/US5). */
 class TolochaDrawerTest {
     @get:Rule
     val compose = createComposeRule()
 
     @Test
-    fun muestraLasTresEntradasYNavega() {
+    fun muestraLasCuatroEntradasYNavega() {
         var servers = false
+        var stats = false
         var settings = false
         compose.setContent {
             TolochaTheme {
@@ -30,6 +31,7 @@ class TolochaDrawerTest {
                     onStartTimer = { },
                     onCancelTimer = { },
                     onServers = { servers = true },
+                    onStats = { stats = true },
                     onSettings = { settings = true },
                 )
             }
@@ -37,10 +39,19 @@ class TolochaDrawerTest {
 
         compose.onNodeWithText("Temporizador").assertIsDisplayed()
         compose.onNodeWithText("Servidores").assertIsDisplayed()
+        compose.onNodeWithText("Gráficas").assertIsDisplayed()
         compose.onNodeWithText("Configuración").assertIsDisplayed()
+
+        val timerY = compose.onNodeWithText("Temporizador").fetchSemanticsNode().positionInRoot.y
+        val serversY = compose.onNodeWithText("Servidores").fetchSemanticsNode().positionInRoot.y
+        val statsY = compose.onNodeWithText("Gráficas").fetchSemanticsNode().positionInRoot.y
+        val settingsY = compose.onNodeWithText("Configuración").fetchSemanticsNode().positionInRoot.y
+        assertTrue(timerY < serversY && serversY < statsY && statsY < settingsY)
 
         compose.onNodeWithText("Servidores").performClick()
         assertTrue(servers)
+        compose.onNodeWithText("Gráficas").performClick()
+        assertTrue(stats)
         compose.onNodeWithText("Configuración").performClick()
         assertTrue(settings)
     }
@@ -59,6 +70,7 @@ class TolochaDrawerTest {
                         state = SleepTimerUiState.Inactive
                     },
                     onServers = { },
+                    onStats = { },
                     onSettings = { },
                 )
             }
@@ -79,6 +91,7 @@ class TolochaDrawerTest {
                     onStartTimer = { },
                     onCancelTimer = { },
                     onServers = { },
+                    onStats = { },
                     onSettings = { },
                 )
             }
@@ -87,6 +100,7 @@ class TolochaDrawerTest {
         // «Listas» es el único acceso a las descargas (spec 0065, FR-005).
         compose.onNodeWithText("Descargas").assertDoesNotExist()
         compose.onNodeWithText("Servidores").assertIsDisplayed()
+        compose.onNodeWithText("Gráficas").assertIsDisplayed()
         compose.onNodeWithText("Configuración").assertIsDisplayed()
     }
 }

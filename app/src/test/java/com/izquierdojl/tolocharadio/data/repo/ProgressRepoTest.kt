@@ -8,13 +8,22 @@ import com.izquierdojl.tolocharadio.data.remote.api.PodcastsApi
 import com.izquierdojl.tolocharadio.data.remote.dto.ReportEpisodeProgressBody
 import io.mockk.coEvery
 import io.mockk.mockk
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
+import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import retrofit2.Response
 
 /** Progreso: reporte, keepalive y descarte (T036, Red→Green). */
+@OptIn(ExperimentalCoroutinesApi::class)
 class ProgressRepoTest {
     private val api: PodcastsApi = mockk()
     private val repo = ProgressRepo(api)
@@ -104,5 +113,55 @@ class ProgressRepoTest {
             val r = repo.dismiss(11L)
             assertTrue(r is ApiResult.Ok)
             assertEquals(true, (r as ApiResult.Ok).value)
+        }
+
+    @Test
+    fun `report con completed emite el episodio en progressChanged`() =
+        runTest {
+            coEvery { api.reportProgress(11L, any()) } returns Response.success(wrapper())
+            val received =
+                async(UnconfinedTestDispatcher(testScheduler), start = CoroutineStart.UNDISPATCHED) {
+                    repo.progressChanged.first()
+                }
+
+            repo.report(11L, "s1", 1, 1_800, listenedMs = 1_800_000, completed = true)
+            advanceUntilIdle()
+
+            assertEquals(11L, received.await())
+        }
+
+    @Test
+    fun `report sin completed no emite en progressChanged`() =
+        runTest {
+            coEvery { api.reportProgress(11L, any()) } returns Response.success(wrapper())
+            val received =
+                async(UnconfinedTestDispatcher(testScheduler), start = CoroutineStart.UNDISPATCHED) {
+                    repo.progressChanged.first()
+                }
+
+            repo.report(11L, "s1", 1, 60, listenedMs = 30_000, completed = null)
+            advanceUntilIdle()
+
+            assertFalse(received.isCompleted)
+            received.cancel()
+        }
+
+    @Test
+    fun `keepalive y error no emiten en progressChanged`() =
+        runTest {
+            coEvery { api.keepaliveProgress(11L, any()) } returns Response.success(wrapper())
+            coEvery { api.reportProgress(11L, any()) } returns
+                Response.error(500, """{"error":{"code":"UNAVAILABLE","message":"x","status":500}}""".toResponseBody())
+            val received =
+                async(UnconfinedTestDispatcher(testScheduler), start = CoroutineStart.UNDISPATCHED) {
+                    repo.progressChanged.first()
+                }
+
+            repo.keepalive(11L, "s1", 1, 60, listenedMs = 1_000)
+            repo.report(11L, "s1", 2, 60, listenedMs = 1_000, completed = true)
+            advanceUntilIdle()
+
+            assertFalse(received.isCompleted)
+            received.cancel()
         }
 }

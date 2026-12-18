@@ -4,13 +4,18 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.izquierdojl.tolocharadio.core.network.ApiResult
 import com.izquierdojl.tolocharadio.core.network.userMessage
+import com.izquierdojl.tolocharadio.data.local.InstancePrefs
+import com.izquierdojl.tolocharadio.data.remote.dto.PodcastEpisode
 import com.izquierdojl.tolocharadio.data.remote.dto.PodcastHome
 import com.izquierdojl.tolocharadio.data.repo.EpisodesRepo
+import com.izquierdojl.tolocharadio.domain.podcasts.EpisodeFilter
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -20,16 +25,25 @@ sealed interface PodcastHomeUi {
 
     data object Empty : PodcastHomeUi
 
-    data class Content(val home: PodcastHome) : PodcastHomeUi
+    data class Content(
+        val home: PodcastHome,
+        val filter: EpisodeFilter = EpisodeFilter.ALL,
+        val continueListeningVisible: List<PodcastEpisode> = home.continueListening,
+        val latestEpisodesVisible: List<PodcastEpisode> = home.latestEpisodes,
+    ) : PodcastHomeUi
 
     data class Error(val message: String) : PodcastHomeUi
 }
 
 /** Portada agregada de podcasts (US6). */
 @HiltViewModel
+@Suppress("TooManyFunctions")
 class PodcastHomeViewModel
     @Inject
-    constructor(private val repo: EpisodesRepo) : ViewModel() {
+    constructor(
+        private val repo: EpisodesRepo,
+        private val prefs: InstancePrefs,
+    ) : ViewModel() {
         private val _ui = MutableStateFlow<PodcastHomeUi>(PodcastHomeUi.Loading)
         val ui: StateFlow<PodcastHomeUi> = _ui.asStateFlow()
 
@@ -44,12 +58,33 @@ class PodcastHomeViewModel
         val message: StateFlow<String?> = _message.asStateFlow()
 
         private var loadJob: Job? = null
+        private var activeFilter: EpisodeFilter = EpisodeFilter.ALL
+        private var filterTouched = false
 
         init {
             refresh()
             viewModelScope.launch {
                 repo.homeInvalidated.collect { refreshSilently() }
             }
+            viewModelScope.launch {
+                val initial = prefs.defaultEpisodeFilter.first()
+                if (!filterTouched) {
+                    activeFilter = initial
+                    applyFilterToCurrent()
+                }
+            }
+        }
+
+        /** Cambia el filtro solo en la visita actual; no persiste la preferencia. */
+        fun setFilter(filter: EpisodeFilter) {
+            filterTouched = true
+            activeFilter = filter
+            applyFilterToCurrent()
+        }
+
+        /** Restablece el filtro de la visita actual a Todos. */
+        fun showAll() {
+            setFilter(EpisodeFilter.ALL)
         }
 
         fun refresh() {
@@ -110,7 +145,27 @@ class PodcastHomeViewModel
                 ) {
                     PodcastHomeUi.Empty
                 } else {
-                    PodcastHomeUi.Content(home)
+                    contentWithFilter(home, activeFilter)
                 }
         }
+
+        private fun applyFilterToCurrent() {
+            _ui.update { current ->
+                if (current is PodcastHomeUi.Content) {
+                    contentWithFilter(current.home, activeFilter)
+                } else {
+                    current
+                }
+            }
+        }
+
+        private fun contentWithFilter(
+            home: PodcastHome,
+            filter: EpisodeFilter,
+        ) = PodcastHomeUi.Content(
+            home = home,
+            filter = filter,
+            continueListeningVisible = home.continueListening.filter(filter::matches),
+            latestEpisodesVisible = home.latestEpisodes.filter(filter::matches),
+        )
     }

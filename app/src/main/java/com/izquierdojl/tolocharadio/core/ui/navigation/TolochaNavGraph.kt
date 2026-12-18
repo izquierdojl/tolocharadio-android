@@ -228,6 +228,10 @@ fun TolochaNavGraph(
                         restoreState = true
                     }
                 },
+                onStats = {
+                    closeMenu()
+                    navController.navigate(Routes.statsRoute(podcastMode))
+                },
                 onSettings = {
                     closeMenu()
                     navController.navigate(Routes.SETTINGS) { launchSingleTop = true }
@@ -406,9 +410,7 @@ fun TolochaNavGraph(
                     )
                 }
                 composable(Routes.SETTINGS) {
-                    SettingsScreen(
-                        onStats = { navController.navigate(Routes.statsRoute(podcastMode)) },
-                    )
+                    SettingsScreen()
                 }
                 composable(Routes.DOWNLOADS) {
                     DownloadsScreen(snackbar = snackbar)

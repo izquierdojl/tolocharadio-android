@@ -55,6 +55,7 @@ import com.izquierdojl.tolocharadio.core.ui.theme.TolochaSpacing
 import com.izquierdojl.tolocharadio.domain.playback.BufferProfile
 import com.izquierdojl.tolocharadio.domain.playback.HeadsetControlSettings
 import com.izquierdojl.tolocharadio.domain.podcasts.DownloadRetention
+import com.izquierdojl.tolocharadio.domain.podcasts.EpisodeFilter
 import java.util.Locale
 
 /**
@@ -63,10 +64,7 @@ import java.util.Locale
  * primer nivel (FR-006); no hay cierre de sesión (FR-008).
  */
 @Composable
-fun SettingsScreen(
-    onStats: () -> Unit = {},
-    viewModel: SettingsViewModel = hiltViewModel(),
-) {
+fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
     val ui by viewModel.ui.collectAsState()
     val appInfoUiState by viewModel.appInfoUiState.collectAsState()
     val snackbar = remember { SnackbarHostState() }
@@ -84,6 +82,7 @@ fun SettingsScreen(
                     onThemeModeChange = viewModel::onThemeModeChange,
                     onStartScreenChange = viewModel::onStartScreenChange,
                     onPodcastStartScreenChange = viewModel::onPodcastStartScreenChange,
+                    onDefaultEpisodeFilterChange = viewModel::onDefaultEpisodeFilterChange,
                     onDefaultSectionChange = viewModel::onDefaultSectionChange,
                     onBufferProfileChange = viewModel::onBufferProfileChange,
                     onResumeOnConnectivityChange = viewModel::onResumeOnConnectivityChange,
@@ -93,7 +92,6 @@ fun SettingsScreen(
                     onDownloadRetentionChange = viewModel::onDownloadRetentionChange,
                     onClearEpisodeCache = viewModel::onClearCache,
                     onAutoCheckUpdatesChange = viewModel::onAutoCheckUpdatesChange,
-                    onStats = onStats,
                     onAbout = viewModel::showAppInfoDialog,
                 ),
             modifier = Modifier.weight(1f),
@@ -123,6 +121,7 @@ internal data class SettingsActions(
     val onThemeModeChange: (ThemeMode) -> Unit = {},
     val onStartScreenChange: (StartScreen) -> Unit = {},
     val onPodcastStartScreenChange: (PodcastStartScreen) -> Unit = {},
+    val onDefaultEpisodeFilterChange: (EpisodeFilter) -> Unit = {},
     val onDefaultSectionChange: (ContentMode) -> Unit = {},
     val onBufferProfileChange: (BufferProfile) -> Unit = {},
     val onResumeOnConnectivityChange: (Boolean) -> Unit = {},
@@ -132,15 +131,14 @@ internal data class SettingsActions(
     val onDownloadRetentionChange: (Int) -> Unit = {},
     val onClearEpisodeCache: () -> Unit = {},
     val onAutoCheckUpdatesChange: (Boolean) -> Unit = {},
-    val onStats: () -> Unit = {},
     val onAbout: () -> Unit = {},
 )
 
 /**
  * Contenido desplazable de Configuración, sin Hilt (patrón de test sin
  * ViewModel). El [SectionHeader] queda fijo fuera; el resto se desplaza para
- * que "Gráficas" y "Acerca de" sigan siendo accesibles aunque la sección de
- * reproducción ocupe más alto del disponible.
+ * que «Acerca de» siga siendo accesible aunque la sección de reproducción
+ * ocupe más alto del disponible.
  */
 @Composable
 internal fun SettingsContent(
@@ -230,6 +228,19 @@ internal fun SettingsContent(
         )
 
         Spacer(Modifier.height(16.dp))
+        Text("Filtro de episodios por defecto", style = MaterialTheme.typography.titleSmall)
+        Text(
+            "Se aplica al abrir Inicio y los episodios de tus suscripciones.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(4.dp))
+        DefaultEpisodeFilterSection(
+            current = ui.defaultEpisodeFilter,
+            onChange = actions.onDefaultEpisodeFilterChange,
+        )
+
+        Spacer(Modifier.height(16.dp))
         Text("Sección inicial", style = MaterialTheme.typography.titleSmall)
         Spacer(Modifier.height(4.dp))
         SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
@@ -296,11 +307,6 @@ internal fun SettingsContent(
         }
 
         Spacer(Modifier.height(24.dp))
-        SettingsActionRow(
-            label = "Gráficas",
-            description = "Ver gráficas de escucha",
-            onClick = actions.onStats,
-        )
         SettingsActionRow(
             label = "Acerca de",
             description = "Acerca de la aplicación",

@@ -7,6 +7,9 @@ import com.izquierdojl.tolocharadio.data.remote.api.PodcastProgressValue
 import com.izquierdojl.tolocharadio.data.remote.api.PodcastsApi
 import com.izquierdojl.tolocharadio.data.remote.dto.PodcastEpisodeProgress
 import com.izquierdojl.tolocharadio.data.remote.dto.ReportEpisodeProgressBody
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -32,6 +35,15 @@ private const val PROGRESS_SOURCE = "android"
 class ProgressRepo
     @Inject
     constructor(private val api: PodcastsApi) {
+        private val _progressChanged = MutableSharedFlow<Long>(extraBufferCapacity = 1)
+
+        /**
+         * Emite el id del episodio cuando un `report` exitoso cambia su estado
+         * de reproducido/pendiente (`completed != null`). No emite en keepalive
+         * periódico ni en errores; sirve para refrescar badge y filtros.
+         */
+        val progressChanged: SharedFlow<Long> = _progressChanged.asSharedFlow()
+
         /** Progreso guardado; sin reporte previo es null (404 reconciliado). */
         suspend fun load(episodeId: Long): ApiResult<PodcastEpisodeProgress?> {
             return when (val r = safeCall { api.progress(episodeId) }) {
@@ -66,7 +78,10 @@ class ProgressRepo
                     source = PROGRESS_SOURCE,
                 )
             return when (val r = safeCall { api.reportProgress(episodeId, body) }) {
-                is ApiResult.Ok -> ApiResult.Ok(r.value.progress.toDto())
+                is ApiResult.Ok -> {
+                    if (completed != null) _progressChanged.tryEmit(episodeId)
+                    ApiResult.Ok(r.value.progress.toDto())
+                }
                 is ApiResult.Err -> r
             }
         }

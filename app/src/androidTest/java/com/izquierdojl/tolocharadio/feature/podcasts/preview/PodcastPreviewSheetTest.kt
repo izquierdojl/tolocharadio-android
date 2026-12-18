@@ -153,7 +153,7 @@ class PodcastPreviewSheetTest {
     }
 
     @Test
-    fun filaConProgresoCompletadoMuestraEtiqueta() {
+    fun filaConProgresoCompletadoMuestraInsigniaAccesible() {
         content(
             ready(
                 episodes =
@@ -166,7 +166,24 @@ class PodcastPreviewSheetTest {
             ),
         )
 
-        compose.onNodeWithText("Completado", substring = true).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag(TolochaTestTags.EPISODE_PLAYED_BADGE, useUnmergedTree = true).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithContentDescription("Reproducido", useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("Completado").assertDoesNotExist()
+    }
+
+    @Test
+    fun filaSinEmpezarOEnProgresoNoMuestraInsignia() {
+        content(
+            ready(
+                episodes =
+                    listOf(
+                        episode(1),
+                        episode(2, progress = PodcastEpisodeProgress(positionSec = 300L, durationSec = 1_800L)),
+                    ),
+            ),
+        )
+
+        compose.onAllNodesWithTag(TolochaTestTags.EPISODE_PLAYED_BADGE, useUnmergedTree = true).assertCountEquals(0)
     }
 
     @Test

@@ -1,6 +1,6 @@
 # Implementation Plan: Diseño visual y usabilidad
 
-**Branch**: `0068-izquierdojl-20261212-diseno-visual-usabilidad` (desde `main` `fa37018` en el checkout principal) | **Date**: 2026-12-12 | **Spec**: [spec.md](spec.md) — directorio `specs/0068-izquierdojl-20261212-diseno-visual-usabilidad/`
+**Branch**: `0068-izquierdojl-20261212-diseno-visual-usabilidad` (desde `main` `fa37018` en el checkout principal) | **Date**: 2026-12-12 (revisión FR-028: 2026-12-18) | **Spec**: [spec.md](spec.md) — directorio `specs/0068-izquierdojl-20261212-diseno-visual-usabilidad/`
 
 **Input**: Feature specification from `/specs/0068-izquierdojl-20261212-diseno-visual-usabilidad/spec.md`
 
@@ -16,7 +16,7 @@ primera impresión (inicio pública y formulario de servidor) con marca y ayudas
 reproductores completos protagonistas en hoja inferior casi a altura completa (clarificado
 Q2) con feedback de pulsación (escala + fundidos), háptica breve acotada a play/pausa y
 saltos (Q5), indicador efímero `±N s`, ecualizador al sonar y respeto real a la reducción
-de animaciones del sistema. Decisiones detalladas en [research.md](research.md) (D1–D10),
+de animaciones del sistema. Decisiones detalladas en [research.md](research.md) (D1–D11),
 [inventario visual y contratos](contracts/ui-visual-contract.md) y validación en
 [quickstart.md](quickstart.md). Alcance de layouts según clarificación Q1 (opción B):
 sistema común en todo + ajustes locales solo donde la auditoría lo justifica.
@@ -26,6 +26,12 @@ la pastilla de texto «Suscribirse»/«Suscrito» se sustituye por el icono circ
 todo el ancho al título y los metadatos; la ficha del programa conserva la pastilla con
 texto. Se implementa en `PodcastRows.kt` con la biblioteca de iconos ya presente, sin
 dependencias ni cambios de comportamiento (tareas T047–T049 de [tasks.md](tasks.md)).
+Revisión 2026-12-18 (FR-028): las gráficas y estadísticas dejan de ofrecerse como fila
+«Gráficas» dentro de Configuración y pasan a ser una entrada del menú lateral
+desplegable de Material, inmediatamente anterior a «Configuración» (después de
+«Servidores»). Reutiliza las mismas pantallas, rutas (`Routes.statsRoute(podcastMode)`),
+datos y estados existentes; solo cambia el punto de acceso y se actualizan los tests de
+UI de entrada (tareas T052–T055 de [tasks.md](tasks.md)).
 
 ## Technical Context
 
@@ -39,9 +45,10 @@ Media3/ExoPlayer (sin cambios: solo cambia la presentación de sus estados)
 
 **Testing**: JUnit 5 + Turbine + MockK (`testDebugUnitTest`); Compose UI solo flujos
 críticos (`connectedDebugAndroidTest`: mini-player, reproductores completos de radio y
-episodio, navegación). Al no tocar `domain`/`data`/ViewModels no hay lógica nueva que
-exija tests unitarios Red-Green (constitución III); los componentes visuales nuevos
-(ecualizador, escala al pulsar, indicador de salto) se cubren por los tests de UI
+episodio, navegación, menú lateral, Configuración y entrada a gráficas). Al no tocar
+`domain`/`data`/ViewModels no hay lógica nueva que exija tests unitarios Red-Green
+(constitución III); los componentes visuales nuevos (ecualizador, escala al pulsar,
+indicador de salto, entrada de gráficas en el menú lateral) se cubren por los tests de UI
 críticos existentes actualizados y la revisión visual de [quickstart.md](quickstart.md)
 
 **Target Platform**: Android, `minSdk` 26, `compileSdk`/`targetSdk` 37
@@ -54,14 +61,17 @@ mucho una animación continua a la vez (el ecualizador de la reproducción activ
 
 **Constraints**: HTTPS-only y sin PII (sin cambios); sin dependencias ni módulos nuevos
 (FR-022, constitución V); sin cambios de rutas, destinos, permisos, contrato de red ni
-modelo de datos (FR-021); conservar los criterios cerrados de `0061`/`0039` (FR-023);
-UI en español; gates obligatorios (`assembleDebug`, `testDebugUnitTest`,
-`detekt ktlintCheck lintDebug`)
+modelo de datos (FR-021, con la única excepción de FR-028: nueva entrada «Gráficas» en el
+menú lateral antes de «Configuración» sin alterar el orden relativo del resto); conservar
+los criterios cerrados de `0061`/`0039` (FR-023); UI en español; gates obligatorios
+(`assembleDebug`, `testDebugUnitTest`, `detekt ktlintCheck lintDebug`)
 
 **Scale/Scope**: 22 pantallas de contenido/gestión inventariadas en el contrato visual,
 5 historias (P1 sistema + primera impresión + reproductores, P2 catálogos, P3 gestión y
 estadísticas), 15 llamadas `AsyncImage` afectadas por el fundido global, 3 listas con
-reordenación animada (favoritas ya hecha, cola y suscripciones)
+reordenación animada (favoritas ya hecha, cola y suscripciones); revisión FR-028: 1
+entrada nueva en el menú lateral y 1 fila retirada de Configuración, sin pantallas ni
+rutas nuevas
 
 ## Constitution Check
 
@@ -78,6 +88,10 @@ reordenación animada (favoritas ya hecha, cola y suscripciones)
 Sin violaciones: no se requiere tabla de justificación en Complexity Tracking.
 La reevaluación post-diseño mantiene los cinco principios en ✅ (los artefactos de
 diseño no introducen accesos a Android fuera de la capa de UI ni estado nuevo en dominio).
+La revisión 2026-12-18 (FR-028) tampoco introduce violaciones: es un cambio de
+presentación/navegación en `core/ui` y `feature/ui` sin tocar `domain`, `data` ni
+ViewModels, sin dependencias nuevas y con los mismos destinos de estadísticas ya
+existentes.
 
 ## Project Structure
 
@@ -86,7 +100,7 @@ diseño no introducen accesos a Android fuera de la capa de UI ni estado nuevo e
 ```text
 specs/0068-izquierdojl-20261212-diseno-visual-usabilidad/
 ├── plan.md              # This file
-├── research.md          # Phase 0 output (D1–D10)
+├── research.md          # Phase 0 output (D1–D11)
 ├── data-model.md        # Phase 1 output (tokens y conceptos presentacionales)
 ├── quickstart.md        # Phase 1 output (validación)
 ├── contracts/
@@ -117,7 +131,9 @@ app/src/main/java/com/izquierdojl/tolocharadio/
 │   │   └── MotionFeedback.kt            # NUEVO: escala al pulsar, reducción de movimiento,
 │   │                                    #   indicador efímero de salto, hitos de iconos (D5–D8)
 │   └── navigation/
-│       └── TolochaNavGraph.kt           # MODIFICAR: fundido + micro-desplazamiento y su corte con reducción (D5/D6)
+│       ├── TolochaNavGraph.kt           # MODIFICAR: fundido + micro-desplazamiento y su corte con reducción (D5/D6);
+│       │                                #   conectar onStats del menú lateral con Routes.statsRoute(podcastMode) (FR-028)
+│       └── TolochaDrawer.kt             # MODIFICAR: entrada «Gráficas» entre Servidores y Configuración (D11, FR-028)
 ├── feature/
 │   ├── home/HomeScreen.kt               # MODIFICAR: bienvenida con emblema (US2)
 │   ├── servers/                         # MODIFICAR: ayudas/errores por campo y marca en el formulario; activo distinguible en la lista (US2/US5)
@@ -141,9 +157,13 @@ app/src/main/java/com/izquierdojl/tolocharadio/
 │   │   ├── PlayerUi.kt                  # MODIFICAR: hoja completa protagonista (carátula grande, insignia en directo, plataforma de controles), fundidos y háptica (US3)
 │   │   ├── FullPlayerControls.kt        # NUEVO: insignia «En directo» y pastillas de acciones secundarias (extraídas de PlayerUi.kt al crecer el archivo)
 │   │   └── EpisodePlayerControls.kt     # MODIFICAR: play dominante ≥64 dp, segundos visibles en saltos, velocidad en pastilla (US3)
-│   ├── settings/SettingsScreen.kt       # MODIFICAR: secciones agrupadas con descripción (US5)
-│   └── stats/                           # MODIFICAR: colores del tema en gráficos (ChartPrimitives) y bloques (US5)
-└── app/src/androidTest/.../player/, .../navigation/  # ACTUALIZAR solo aserciones de presentación si cambian (conservando contentDescription)
+│   ├── settings/SettingsScreen.kt       # MODIFICAR: secciones agrupadas con descripción (US5);
+│   │                                    #   retirar fila y callback «Gráficas» (FR-028)
+│   ├── stats/                           # MODIFICAR: colores del tema en gráficos (ChartPrimitives) y bloques (US5);
+│   │                                    #   actualizar KDoc de entrada (FR-028)
+├── app/src/main/res/values/strings.xml  # MODIFICAR: recurso menu_stats = «Gráficas» para el menú (FR-028)
+└── app/src/androidTest/.../player/, .../navigation/, .../feature/settings/, .../feature/stats/
+                                           # ACTUALIZAR aserciones de presentación y entrada a gráficas (conservando contentDescription)
 ```
 
 **Structure Decision**: módulo único `app` (constitución I/V); todo el cambio vive en
@@ -154,3 +174,33 @@ de la estructura actual. Sin archivos en `domain/` ni `data/`. Tests en
 ## Complexity Tracking
 
 > Sin violaciones de constitución; tabla no aplicable.
+
+## Revisión 2026-12-18: acceso a gráficas desde el menú lateral (FR-028)
+
+**Alcance acotado**: solo cambia el punto de acceso a las gráficas/estadísticas ya
+existentes. No se crean pantallas, rutas, ViewModels, consultas ni datos nuevos.
+
+1. **Menú lateral (`TolochaDrawer.kt`)**: añadir `onStats: () -> Unit` a
+   `TolochaDrawerContent` y un `NavigationDrawerItem` con etiqueta del nuevo recurso
+   `menu_stats` («Gráficas», `Text` a una línea con `TextOverflow.Ellipsis` si no cabe,
+   conservando el nombre accesible completo) e icono `Icons.Filled.BarChart` de la
+   biblioteca ya presente (`material-icons-extended`), situado entre «Servidores» y
+   «Configuración», con el mismo estilo y área táctil mínima de 48 dp que el resto de
+   entradas.
+2. **Navegación (`TolochaNavGraph.kt`)**: pasar `onStats` al menú lateral con
+   `closeMenu()` + `navController.navigate(Routes.statsRoute(podcastMode))`, reutilizando
+   exactamente la lógica que hoy usa `SettingsScreen`; retirar el callback `onStats` del
+   `composable(Routes.SETTINGS)`. Las rutas `STATS`/`PODCAST_STATS`, el cambio de modo y
+   el cierre del menú conservan su comportamiento actual.
+3. **Configuración (`SettingsScreen.kt`)**: eliminar la fila `SettingsActionRow("Gráficas")`
+   y el campo `onStats` de `SettingsActions`; «Acerca de» conserva su fila, desplazamiento y
+   comportamiento. Actualizar KDocs que mencionan la entrada desde Configuración.
+4. **Textos (`strings.xml`)**: añadir `menu_stats` = «Gráficas» para el menú lateral,
+   manteniendo la etiqueta visible y accesible existente.
+5. **Pruebas de UI**: actualizar `TolochaDrawerTest` (cuatro entradas, orden y callback de
+   «Gráficas»), `SettingsContentTest` (ausencia de «Gráficas» y scroll hasta «Acerca de») y
+   `StatsEntryFlowTest` (la entrada se prueba desde el menú lateral; los estados de error
+   de estadísticas se conservan).
+6. **Validación**: añadir a `quickstart.md` (US5) la comprobación de FR-028/SC-011 en
+   oscuro/claro y fuente 200 % en 320 dp; ejecutar los gates obligatorios y
+   `./gradlew connectedDebugAndroidTest` con los tests de UI actualizados.

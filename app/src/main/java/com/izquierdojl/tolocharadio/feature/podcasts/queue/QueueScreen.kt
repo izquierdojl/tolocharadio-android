@@ -62,6 +62,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import coil.compose.AsyncImage
 import com.izquierdojl.tolocharadio.core.ui.components.EmptyState
+import com.izquierdojl.tolocharadio.core.ui.components.EpisodePlayedBadge
 import com.izquierdojl.tolocharadio.core.ui.components.SectionHeader
 import com.izquierdojl.tolocharadio.core.ui.components.TolochaTestTags
 import com.izquierdojl.tolocharadio.core.ui.components.formatEpisodeDuration
@@ -70,6 +71,7 @@ import com.izquierdojl.tolocharadio.data.remote.dto.PodcastEpisode
 import com.izquierdojl.tolocharadio.data.remote.dto.PodcastSummary
 import com.izquierdojl.tolocharadio.domain.podcasts.remainingLabel
 import com.izquierdojl.tolocharadio.domain.podcasts.restorePositionSec
+import com.izquierdojl.tolocharadio.feature.podcasts.EpisodeActionsViewModel
 import com.izquierdojl.tolocharadio.feature.podcasts.EpisodePlayerUi
 import com.izquierdojl.tolocharadio.feature.podcasts.EpisodePlayerViewModel
 import kotlinx.coroutines.Job
@@ -116,11 +118,15 @@ fun QueueScreen(
     onOpenFullPlayer: () -> Unit,
     viewModel: QueueViewModel = hiltViewModel(),
     player: EpisodePlayerViewModel = hiltViewModel(LocalContext.current as ComponentActivity),
+    episodeActions: EpisodeActionsViewModel = hiltViewModel(LocalContext.current as ComponentActivity),
 ) {
     val ui by viewModel.ui.collectAsState()
     val message by viewModel.message.collectAsState()
     val playerUi by player.ui.collectAsState()
 
+    LaunchedEffect(Unit) {
+        episodeActions.progressChanged.collect { viewModel.refreshSilently() }
+    }
     LaunchedEffect(message) {
         message?.let {
             snackbar.showSnackbar(it)
@@ -332,7 +338,19 @@ private fun QueueCard(
                     shape,
                 ).clickable(onClick = onPlay),
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        headlineContent = { Text(episode.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        headlineContent = {
+            Row(verticalAlignment = Alignment.Top) {
+                Text(
+                    episode.title,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                if (episode.progress?.completed == true) {
+                    EpisodePlayedBadge(modifier = Modifier.padding(start = 4.dp))
+                }
+            }
+        },
         supportingContent = {
             val duration =
                 episode.durationSec?.takeIf { it > 0L }

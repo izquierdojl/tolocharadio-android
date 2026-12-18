@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.OfflinePin
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
@@ -127,12 +126,7 @@ fun EpisodeCard(
                         Spacer(Modifier.width(4.dp))
                     }
                     if (episode.progress?.completed == true) {
-                        Icon(
-                            Icons.Filled.CheckCircle,
-                            contentDescription = "Completado",
-                            tint = MaterialTheme.colorScheme.secondary,
-                            modifier = Modifier.size(14.dp),
-                        )
+                        EpisodePlayedBadge()
                         Spacer(Modifier.width(4.dp))
                     }
                     Text(

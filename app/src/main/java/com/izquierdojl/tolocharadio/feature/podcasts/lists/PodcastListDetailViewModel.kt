@@ -108,6 +108,19 @@ class PodcastListDetailViewModel
             }
         }
 
+        /**
+         * Recarga silenciosa tras cambiar el progreso de un episodio: mantiene
+         * la lista visible mientras llega la respuesta y no pasa por Loading.
+         */
+        fun refreshSilently() {
+            viewModelScope.launch {
+                when (val r = repo.detail(listId)) {
+                    is ApiResult.Ok -> show(r.value.list, r.value.stale)
+                    is ApiResult.Err -> Unit
+                }
+            }
+        }
+
         /** Quita [episodeId] de la lista; no afecta a favoritos, descargas ni cola (FR-013). En smart es no-op. */
         fun remove(episodeId: Long) {
             if (_ui.value.smart) return

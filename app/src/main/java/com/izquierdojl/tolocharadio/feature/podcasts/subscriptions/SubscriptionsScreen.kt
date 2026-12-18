@@ -215,6 +215,7 @@ fun SubscriptionsScreen(
                             onLoadMore = viewModel::loadMoreEpisodes,
                             onRetry = viewModel::searchEpisodes,
                             onProgressChanged = viewModel::onEpisodeProgressChanged,
+                            onFilterChange = viewModel::setEpisodeFilter,
                         )
                     } else {
                         val items = sortSubscriptions(state.items, order, dragOrder ?: manualOrder)
