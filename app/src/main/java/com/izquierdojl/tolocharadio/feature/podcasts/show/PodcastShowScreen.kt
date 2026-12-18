@@ -199,10 +199,10 @@ fun PodcastShowScreen(
         }
         if (ui.items.isEmpty() && !ui.loading) {
             item {
-                if (ui.filter != EpisodeFilter.ALL) {
+                if (ui.filter != EpisodeFilter.ALL && podcast.episodeCount > 0) {
                     EpisodeFilterEmptyState(onShowAll = { viewModel.setFilter(EpisodeFilter.ALL) })
                 } else {
-                    EmptyState(title = "Sin episodios")
+                    EmptyState(title = "Sin episodios para este filtro")
                 }
             }
         } else {

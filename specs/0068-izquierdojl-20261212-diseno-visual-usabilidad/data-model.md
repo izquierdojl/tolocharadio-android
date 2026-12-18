@@ -39,6 +39,15 @@ comprobación están en [contracts/ui-visual-contract.md](contracts/ui-visual-co
   `cargando → contenido | vacío | error`; `vacío/error → cargando` al reintentar.
   El estado `cargando` de listas reserva el espacio del contenido final (sin saltos).
 - `Pantalla.acciones`: sin cambios de destino; cambian presentación, jerarquía y confirmación.
+- `MenuLateral.entradaGraficas` (FR-028, revisión 2026-12-18): en el menú lateral
+  desplegable de Material, entrada «Gráficas» inmediatamente anterior a «Configuración»
+  (orden visible: Temporizador → Servidores → Gráficas → Configuración), con icono,
+  etiqueta en una sola línea con elipsis si no cabe (nombre accesible completo) y área
+  táctil ≥48 dp; al pulsarla cierra el menú y abre la pantalla de
+  estadísticas del modo activo (`Routes.statsRoute(podcastMode)`) con la misma
+  información, filtros, estados y acciones que ofrecía la fila retirada de Configuración.
+  La fila «Gráficas» de Configuración deja de existir; el resto de entradas del menú
+  conserva su orden y destino.
 - `FilaPodcast.accionSuscripcion` (FR-027, revisión 2026-12-13): en la fila de
   directorio/ranking, icono solo circular (~24 dp, área táctil ≥48 dp) centrado en
   vertical a la derecha, sin pastilla ni texto visible; círculo con «＋» = pendiente,

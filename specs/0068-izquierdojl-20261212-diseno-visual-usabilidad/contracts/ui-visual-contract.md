@@ -26,7 +26,8 @@ actualizadas. Los valores concretos de tokens viven en
 | Ficha de programa (show) | Cabecera título/subtítulo y bloques con la superficie común |
 | Inicio pública | Emblema + propuesta de valor breve + acción principal destacada |
 | Servidor (alta/edición) | Marca y contexto, ayudas por campo, error junto al campo; mismo flujo |
-| Configuración | Secciones agrupadas con título y descripción; cada opción con etiqueta y valor/estado |
+| Configuración | Secciones agrupadas con título y descripción; cada opción con etiqueta y valor/estado; sin fila «Gráficas» (FR-028) |
+| Menú lateral desplegable | Temporizador, Servidores, Gráficas y Configuración, en ese orden; «Gráficas» inmediatamente antes de «Configuración» (FR-028) |
 | Servidores | Activo distinguible sin depender solo del color |
 | Estadísticas (radio y podcast) | Bloques con superficie común; leyendas/etiquetas legibles en ambos temas |
 | Descargas | Filas con superficie/progreso según el patrón común |
@@ -69,6 +70,11 @@ actualizadas. Los valores concretos de tokens viven en
     tiempos, play/pausa relleno ≥64 dp, saltos con segundos visibles, velocidad en
     pastilla, y favorito/lista/detener con área táctil ≥48 dp.
   - Ambos: mensajes y acciones de carga/error/reconexión y Cast sin cambios.
+- **Entrada «Gráficas» del menú lateral** (FR-028, revisión 2026-12-18): `NavigationDrawerItem`
+  con icono y etiqueta «Gráficas» en una sola línea con elipsis si no cabe (nombre
+  accesible completo), área táctil ≥48 dp, situado entre «Servidores» y
+  «Configuración»; al pulsarlo cierra el menú y abre las mismas estadísticas de radio o
+  podcast del modo activo. La fila «Gráficas» desaparece de Configuración.
 - **Panel compacto**: intactos los límites de `0061` (altura, dos líneas, acciones);
   gana confirmación animada de iconos y, en episodio, indicador de salto.
 
@@ -91,6 +97,8 @@ actualizadas. Los valores concretos de tokens viven en
 
 ## 6. Prohibido (frontera de la feature)
 
-Cambiar flujos, rutas, destinos u orden de navegación; añadir pantallas, permisos,
-dependencias o módulos; tocar dominio, datos, red, autenticación o reproducción/Cast;
-reabrir criterios de `0061`/`0039` (se conservan y se extienden).
+Cambiar flujos, rutas, destinos u orden de navegación (única excepción: la entrada
+«Gráficas» del menú lateral en la posición fijada por FR-028, sin alterar el orden
+relativo del resto); añadir pantallas, permisos, dependencias o módulos; tocar dominio,
+datos, red, autenticación o reproducción/Cast; reabrir criterios de `0061`/`0039` (se
+conservan y se extienden).

@@ -6,7 +6,7 @@ rama a petición del usuario cuando quedó como único proceso en curso)
 
 **Created**: 2026-12-12
 
-**Status**: Done (2026-12-12; todo verificado + ajustes post-release del tono y de bordes/espaciado de las superficies de contenido como en la cola, revisados en emulador). Revisión 2026-12-13: la acción «Suscribirse»/«Suscrito» de las filas de directorio y ranking se reorganiza (FR-027) — cerrada (T047–T049, icono de círculo «＋»/«✓», verificada manualmente en emulador por el usuario)
+**Status**: Done (2026-12-12; todo verificado + ajustes post-release del tono y de bordes/espaciado de las superficies de contenido como en la cola, revisados en emulador). Revisión 2026-12-13: la acción «Suscribirse»/«Suscrito» de las filas de directorio y ranking se reorganiza (FR-027) — cerrada (T047–T049, icono de círculo «＋»/«✓», verificada manualmente en emulador por el usuario). Revisión 2026-12-18: las gráficas y estadísticas salen de Configuración y pasan al menú lateral desplegable, como entrada inmediatamente anterior a Configuración (FR-028) — cerrada (T052–T055; gates y tests en verde, verificación manual en emulador por el usuario)
 
 **Input**: User description: "Analiza en profundidad el código del poryecto, y propn mejoras
 estéticas visuales, de usabilidad, y de look and feel que hagan más atractivo y más
@@ -28,6 +28,10 @@ recursos que consideres oportuno."
 
 - Q: En las filas de directorio y de ranking de podcast, la acción «Suscribirse»/«Suscrito» ocupa el hueco derecho a casi toda la altura de la fila, con el texto pequeño y robando ancho al título y a los metadatos (que se parten en líneas extra): ¿debe mantenerse a la derecha centrada en vertical, pasar a una línea propia bajo los metadatos o reducirse a un icono sin texto? (FR-027) → A: Línea propia bajo los metadatos de actividad, alineada a la derecha y en pastilla compacta (sin estirarse a la altura de la fila); el título y los metadatos recuperan todo el ancho entre la portada y el borde. «Suscribirse» conserva protagonismo como acción pendiente y «Suscrito» se atenúa como estado ya logrado (con marca), sin depender solo del color. *(Decisión sustituida el mismo día tras revisar el emulador; véase la pregunta siguiente.)*
 - Q: Revisada en el emulador la fila con la pastilla, esta sigue ocupando mucha pantalla: ¿puede sustituirse el texto por un icono o dibujo que ocupe menos en las filas? (FR-027) → A: Sí — en las filas de directorio/ranking, icono solo (~24 dp) centrado en vertical a la derecha, con zona táctil de 48 dp; círculo con «＋» = pendiente de suscribir, círculo relleno con «✓» en tono de marca = ya suscrito, distinguibles por el glifo y el relleno, no solo por el color. El nombre accesible conserva el verbo completo con el programa («Suscribirse a …» / «Cancelar suscripción a …») para compensar la pérdida de texto visible. En la ficha del programa se conserva la pastilla con texto, donde hay espacio y es el momento de decidir. *(Una primera implementación con campana se descartó al revisarla en el emulador: se leía como alarma/notificaciones, no como suscripción.)*
+
+### Session 2026-12-18
+
+- Q: Las gráficas y estadísticas están actualmente en Configuración (fila «Gráficas»): ¿dónde deben quedar y qué alcance tiene el cambio? → A: Quitarlas de Configuración y trasladarlas al menú principal Material (el lateral desplegable), como entrada inmediatamente anterior a «Configuración» (después de «Servidores»); debe abrir exactamente la misma información de estadísticas (radio y podcast según el modo activo) conservando el resto de entradas y su orden.
 
 ## Auditoría previa (hallazgos que motivan esta spec)
 
@@ -264,6 +268,14 @@ valor queda claro y que nada ha cambiado de comportamiento.
 4. **Given** Descargas con elementos en curso, **When** la persona observa la lista,
    **Then** el progreso de cada elemento se lee con el mismo patrón visual que en el resto
    de la app y los estados vacío/error comparten la estructura común.
+5. **Given** Configuración, **When** la persona la recorre hasta el final, **Then** no
+   aparece ninguna fila o acción de gráficas/estadísticas, y «Acerca de» conserva su sitio
+   y comportamiento.
+6. **Given** el menú lateral desplegable, **When** la persona lo abre, **Then** la entrada
+   «Gráficas» aparece inmediatamente antes de «Configuración» (después de «Servidores») y,
+   al pulsarla, abre las mismas pantallas de estadísticas de radio o podcast según el modo
+   activo con la misma información, filtros, estados y acciones que había en Configuración;
+   el resto de entradas del menú conserva su orden y funcionamiento.
 
 ---
 
@@ -302,6 +314,11 @@ valor queda claro y que nada ha cambiado de comportamiento.
   conserva su zona táctil de 48 dp a la derecha sin crecer con la fuente ni solapar la
   portada ni los metadatos, y sigue visible aunque no haya datos de actividad; el nombre
   accesible completo no depende del tamaño de letra.
+- **Entrada «Gráficas» en el menú lateral con fuente grande (200 %) y pantalla estrecha
+  (320 dp)**: la etiqueta se muestra en una sola línea, con elipsis si no cabe, sin
+  solapar las entradas contiguas, y conserva la zona táctil mínima de 48 dp y su nombre
+  accesible completo; en modo podcast abre las estadísticas de podcast y en modo radio
+  las de radio, sin importar desde qué sección se abrió el menú.
 
 ## Requirements *(mandatory)*
 
@@ -454,7 +471,9 @@ valor queda claro y que nada ha cambiado de comportamiento.
 
 - **FR-021**: La mejora MUST NOT cambiar la lógica de negocio, los datos mostrados, el
   contrato con el servidor, la autenticación por servidor, la reproducción local o por
-  Cast, los permisos, las rutas, los destinos ni el orden de la barra inferior y del menú.
+  Cast, los permisos, las rutas, los destinos ni el orden de la barra inferior y del menú
+  (única excepción: la incorporación de la entrada «Gráficas» al menú lateral en la
+  posición fijada por FR-028, sin alterar el orden relativo del resto de entradas).
   Solo cambian presentación, jerarquía visual, textos de apoyo y respuesta visual.
 - **FR-022**: La mejora MUST NOT añadir dependencias ni módulos nuevos: MUST reutilizar la
   base visual y de componentes ya presente en el proyecto (tema, componentes comunes,
@@ -490,6 +509,18 @@ valor queda claro y que nada ha cambiado de comportamiento.
   compacto y en la insignia de lista/tarjeta, que se detenga al pausar, al cargar o con la
   reducción de animaciones activa. La información de estado MUST seguir disponible en texto
   y en el nombre accesible aunque la animación esté desactivada.
+- **FR-028** (revisión 2026-12-18; ajusta FR-019 y la excepción de FR-021): La entrada a
+  las gráficas y estadísticas de escucha (radio y podcast según el modo activo) MUST
+  retirarse de Configuración —sin dejar visible la fila «Gráficas» ni su descripción— y
+  MUST incorporarse al menú lateral desplegable principal de Material como entrada
+  inmediatamente anterior a «Configuración», es decir, después de «Servidores» y antes de
+  «Configuración» en el orden visible. La entrada MUST seguir el mismo estilo y área táctil
+  mínima de 48 dp que el resto de entradas del menú (icono, etiqueta y nombre accesible).
+  Al pulsarla MUST cerrar el menú y abrir las mismas pantallas de estadísticas que abría
+  antes la fila de Configuración, mostrando exactamente la misma información, datos,
+  filtros, estados (carga, vacío, error y contenido) y acciones (incluida la edición de
+  servidor si procede), tanto en modo radio como en modo podcast; el resto de entradas del
+  menú y sus destinos MUST conservar su orden y comportamiento.
 
 ### Key Entities
 
@@ -553,6 +584,13 @@ No se introducen entidades ni datos nuevos. Los conceptos afectados son presenta
   suscrito (círculo relleno con «✓») se distingue del pendiente (círculo con «＋») sin depender
   solo del color; el nombre accesible anuncia la acción completa con el programa en el
   100 % de las filas (comprobable con TalkBack o en las pruebas de UI).
+- **SC-011**: En la comprobación manual de Configuración y del menú lateral (fuente 100 % y
+  200 %, oscuro y claro), el 100 % de los recorridos muestra «Gráficas» ausente de
+  Configuración y presente en el menú lateral inmediatamente antes de «Configuración»
+  (después de «Servidores»), con área táctil ≥48 dp; al pulsarla en modo radio y en modo
+  podcast se abre la pantalla de estadísticas correspondiente con la misma información,
+  filtros y estados que ofrecía la fila anterior, y el resto de entradas del menú conserva
+  su orden y destino.
 
 ## Assumptions
 
@@ -599,6 +637,12 @@ No se introducen entidades ni datos nuevos. Los conceptos afectados son presenta
   de decidir. El verbo desaparece solo de la fila: el nombre accesible completo con el
   programa («Suscribirse a …» / «Cancelar suscripción a …») mantiene la acción inequívoca
   para quien no ve el icono.
+- **Revisión de ubicación de gráficas (2026-12-18)**: las estadísticas de radio y podcast
+  ya existían como pantallas propias alcanzables desde la fila «Gráficas» de Configuración;
+  el cambio es únicamente de acceso: se retira esa fila y se añade la entrada al menú
+  lateral justo antes de «Configuración» (FR-028), sin cambiar pantallas, datos, consultas
+  ni comportamiento de las estadísticas (se mantiene todo lo que FR-021 fija salvo esa
+  única excepción de orden del menú).
 - **Fuera de alcance**: rediseño de la marca/logotipo, pantallas nuevas, widgets y
   notificaciones del sistema, adaptación específica a pantallas grandes/tablet, cambios
   en la app web y cualquier funcionalidad nueva (nuevos ajustes, gestos o flujos).

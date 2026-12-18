@@ -222,3 +222,9 @@ Task: "T026 SubscriptionSearchResultsTest: chips y vacío filtrado"
 - Las citas `data-model.md → Entidad.campo` son la referencia canónica de campos y restricciones; no se duplican aquí salvo aclaraciones propias de la tarea.
 - No se añaden endpoints, DTOs, dependencias ni módulos; no se modifica la ficha existente más allá del filtro inicial y los chips compartidos.
 - El evento `ProgressRepo.progressChanged` es solo notificación de lectura; no modifica el comportamiento de reproducción ni de cola.
+
+---
+
+## Phase 7: Convergence
+
+- [X] T042 Ajustar `app/src/main/java/com/izquierdojl/tolocharadio/feature/podcasts/show/PodcastShowScreen.kt` para mostrar `EpisodeFilterEmptyState` solo cuando el filtro sea distinto de `EpisodeFilter.ALL` y el podcast tenga episodios de origen (`podcast.episodeCount > 0`), conservando el mensaje vacío existente cuando el filtro sea `ALL`, per FR-009 / T030 (partial)

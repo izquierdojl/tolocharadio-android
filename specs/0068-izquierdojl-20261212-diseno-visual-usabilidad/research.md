@@ -171,3 +171,22 @@ no compila, se aplica el fallback indicado sin cambiar el comportamiento visible
   una limpieza separable si algún día se aborda.
 - **Alternatives considered**: Migración total a `strings.xml` — rechazado por alcance:
   convertiría una mejora visual en un refactorizado de 180 literales con pruebas nuevas.
+
+## D11 — Gráficas como entrada del menú lateral (revisión FR-028, 2026-12-18)
+
+- **Decision**: Trasladar el acceso a gráficas/estadísticas de la fila «Gráficas» de
+  Configuración a `TolochaDrawerContent`: añadir un parámetro `onStats: () -> Unit` y un
+  `NavigationDrawerItem` con etiqueta `menu_stats` («Gráficas») e icono
+  `Icons.Filled.BarChart` de `material-icons-extended` (ya presente), ubicado entre
+  «Servidores» y «Configuración». `TolochaNavGraph` lo conecta con `closeMenu()` y el
+  mismo `Routes.statsRoute(podcastMode)` que usaba Configuración; la fila de Configuración
+  y su callback `onStats` se eliminan. Se actualizan los KDocs afectados.
+- **Rationale**: FR-028 pide el mismo destino, información y comportamiento con un único
+  cambio de punto de entrada. Reutiliza rutas, pantallas, estados y el patrón visual del
+  menú lateral existente; no añade dependencias, ViewModels ni lógica de dominio.
+- **Alternatives considered**: (a) Mantener la fila en Configuración además del menú —
+  rechazado: el usuario pidió quitarla de allí y duplicaría accesos. (b) Crear una ruta o
+  pantalla nueva de estadísticas — rechazado: ya existen `STATS` y `PODCAST_STATS` con el
+  mismo contenido y el modo activo. (c) Gestionar la navegación dentro de un ViewModel —
+  rechazado: la navegación es responsabilidad de la capa UI/NavGraph y FR-021 prohíbe
+  cambios de lógica innecesarios.

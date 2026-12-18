@@ -23,16 +23,14 @@ import org.junit.Test
 
 /**
  * Regresión del bug 0043: con poco alto disponible, el contenido de
- * Configuración debe poder desplazarse hasta "Gráficas" y "Acerca de".
+ * Configuración debe poder desplazarse hasta "Acerca de"; «Gráficas» ya no
+ * se ofrece aquí (FR-028).
  */
 class SettingsContentTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private fun content(
-        onStats: () -> Unit = {},
-        onAbout: () -> Unit = {},
-    ) {
+    private fun content(onAbout: () -> Unit = {}) {
         compose.setContent {
             TolochaTheme {
                 Box(Modifier.fillMaxWidth().height(320.dp)) {
@@ -40,7 +38,6 @@ class SettingsContentTest {
                         ui = SettingsUi(),
                         actions =
                             SettingsActions(
-                                onStats = onStats,
                                 onAbout = onAbout,
                             ),
                         modifier = Modifier.fillMaxSize(),
@@ -51,14 +48,11 @@ class SettingsContentTest {
     }
 
     @Test
-    fun conPocoAltoSePuedeLlegarAGraficasYAcercaDe() {
-        var stats = false
+    fun conPocoAltoSePuedeLlegarAAcercaDeYSinGraficas() {
         var about = false
-        content(onStats = { stats = true }, onAbout = { about = true })
+        content(onAbout = { about = true })
 
-        compose.onNodeWithText("Gráficas").performScrollTo().assertIsDisplayed().performClick()
-        assertTrue(stats)
-
+        compose.onNodeWithText("Gráficas").assertDoesNotExist()
         compose.onNodeWithText("Acerca de").performScrollTo().assertIsDisplayed().performClick()
         assertTrue(about)
     }

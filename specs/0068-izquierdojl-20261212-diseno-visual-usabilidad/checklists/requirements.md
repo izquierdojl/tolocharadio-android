@@ -54,4 +54,15 @@
   habitual de «seguir»: círculo con «＋» (pendiente) y círculo relleno con «✓» en tono de
   marca (suscrito), distinguibles por glifo y relleno. Nombre accesible y comportamiento
   sin cambios; documentos de la revisión actualizados.
+- Revalidación 2026-12-18 (revisión FR-028, acceso a gráficas/estadísticas): sin
+  marcadores `[NEEDS CLARIFICATION]` nuevos; el traslado de la entrada de Configuración al
+  menú lateral (inmediatamente antes de Configuración) queda cubierto por US5.5–US5.6,
+  FR-028, SC-011, el caso límite de fuente grande/320 dp y la nota de supuestos, con la
+  excepción explícita en FR-021. Sincronizada en plan (sección de revisión FR-028),
+  research (D11), data-model (`MenuLateral.entradaGraficas`), contrato visual, quickstart
+  (US5 punto 4) y tareas T052–T055; implementación y pruebas automáticas en verde,
+  verificación manual en emulador por el usuario (T055).
+  No se ejecutó el hook `before_specify`: la spec 0068 ya
+  existe y su rama está mergeada en `main` (preset aplicable solo a specs nuevas); la
+  revisión se aplica sobre la spec vigente.
 - Items marked incomplete require spec updates before `/speckit.clarify` or `/speckit.plan`

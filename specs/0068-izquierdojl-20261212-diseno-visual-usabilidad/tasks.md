@@ -2,7 +2,7 @@
 
 **Input**: Design documents from `/specs/0068-izquierdojl-20261212-diseno-visual-usabilidad/`
 
-**Prerequisites**: plan.md, spec.md (historias US1–US5), research.md (D1–D10), data-model.md, contracts/ui-visual-contract.md, quickstart.md
+**Prerequisites**: plan.md, spec.md (historias US1–US5), research.md (D1–D11), data-model.md, contracts/ui-visual-contract.md, quickstart.md
 
 **Tests**: No se añaden suites nuevas (sin lógica de `domain`/`data`/ViewModel nueva). Se actualizan y mantienen en verde los tests de UI de flujos críticos ya existentes de las pantallas tocadas, conservando los `contentDescription` que buscan.
 
@@ -179,6 +179,7 @@
 - **User Stories (Phases 3–7)**: Dependen de Foundational. Orden recomendado por prioridad: US1 → US2 → US3 (todas P1) → US4 (P2) → US5 (P3)
 - **Polish (Phase 8)**: Depende de las historias que se entreguen
 - **Revisión FR-027 (Phase 9)**: Depende de US4 (toca `PodcastRows.kt` de T028) y es independiente del resto; se valida con el punto 7 de «US3+US4» de [quickstart.md](quickstart.md)
+- **Revisión FR-028 (Phase 11)**: Depende de US5 (toca `SettingsScreen.kt` de T035, `TolochaDrawer.kt` y `TolochaNavGraph.kt`) y es independiente del resto; secuencia T052 → T053 → T054 → T055 y se valida con el punto 4 de «US5» de [quickstart.md](quickstart.md)
 
 ### User Story Dependencies
 
@@ -187,6 +188,7 @@
 - **User Story 3 (P1)**: Tras Foundational; reutiliza las piezas de feedback de la fase fundacional, sin compartir archivos con US4
 - **User Story 4 (P2)**: Tras Foundational; comparte `ExploreScreen.kt` con US1 (T010) y consume el `StationArtwork` unificado en T023, por lo que conviene ejecutarla después de US1 en un solo hilo
 - **User Story 5 (P3)**: Tras Foundational; independiente del resto
+- **Revisión FR-028 (Phase 11)**: Tras US5; reutiliza el menú lateral y el destino de estadísticas existentes sin dependencias de otras revisiones
 
 ### Within Each User Story
 
@@ -260,3 +262,18 @@ episodio/mini-player) y US5 en paralelo, dejando US1 antes que US4 porque compar
 
 - [x] T050 Situar el error del formulario de servidor junto al campo afectado: pasar el error de validación de cliente a estado por campo en `app/src/main/java/com/izquierdojl/tolocharadio/feature/servers/ServerFormViewModel.kt` y mostrarlo como `supportingText`/`isError` bajo ese campo en `app/src/main/java/com/izquierdojl/tolocharadio/feature/servers/ServerFormScreen.kt` (hoy un único mensaje en `error: String?` se pinta en un banner tras el último campo), manteniendo el banner solo para errores del servidor sin campo claro per FR-010 (partial)
 - [x] T051 Ofrecer la acción de limpiar búsqueda/filtros en el estado vacío de Explorar y Descubrir: pasar a `EmptyState` la acción correspondiente en `app/src/main/java/com/izquierdojl/tolocharadio/feature/explore/ExploreScreen.kt` (hoy «Sin resultados. Prueba con otra búsqueda.» sin acción) y en `app/src/main/java/com/izquierdojl/tolocharadio/feature/podcasts/discover/DiscoverContent.kt` (hoy «Sin resultados» sin acción), reutilizando los mecanismos de limpieza ya existentes de cada pantalla (restablecer filtros en Explorar, limpiar la consulta enviada en Descubrir) per FR-018 (partial)
+
+---
+
+## Phase 11: Revisión 2026-12-18 — Acceso a gráficas desde el menú lateral (FR-028)
+
+**Goal**: Retirar la fila «Gráficas» de Configuración e incorporar la entrada «Gráficas» al menú lateral desplegable de Material, inmediatamente antes de «Configuración» (después de «Servidores»), abriendo las mismas pantallas de estadísticas de radio o podcast con idéntica información, filtros, estados y acciones (US5.5–US5.6, SC-011)
+
+**Independent Test**: Recorrido de [quickstart.md](quickstart.md) «US5» punto 4 (orden del menú, apertura en radio y podcast, Configuración sin «Gráficas», oscuro/claro y fuente 200 % en 320 dp)
+
+### Implementation for User Story 5 (revisión FR-028)
+
+- [x] T052 [P] [US5] Añadir el recurso `menu_stats` = «Gráficas» en `app/src/main/res/values/strings.xml` y la entrada del menú lateral en `app/src/main/java/com/izquierdojl/tolocharadio/core/ui/navigation/TolochaDrawer.kt`: nuevo callback `onStats` en `TolochaDrawerContent` y `NavigationDrawerItem` con etiqueta `stringResource(R.string.menu_stats)` en un `Text` de una línea con `TextOverflow.Ellipsis` (conservando el nombre accesible completo) e icono `Icons.Filled.BarChart` (biblioteca `material-icons-extended` ya presente), situado entre «Servidores» y «Configuración», con el estilo y área táctil ≥48 dp del resto de entradas (`data-model.md` MenuLateral.entradaGraficas, `contracts/ui-visual-contract.md` §2 y §4)
+- [x] T053 [US5] Conectar la nueva entrada en `app/src/main/java/com/izquierdojl/tolocharadio/core/ui/navigation/TolochaNavGraph.kt` con `onStats = { closeMenu(); navController.navigate(Routes.statsRoute(podcastMode)) }` reutilizando el mismo destino y comportamiento actuales, y retirar la fila «Gráficas» de Configuración en `app/src/main/java/com/izquierdojl/tolocharadio/feature/settings/SettingsScreen.kt` (quitar `SettingsActionRow` de «Gráficas», campo `onStats` de `SettingsActions`, parámetro `onStats` de `SettingsScreen` y su paso en `TolochaNavGraph.kt`), conservando «Acerca de» y el scroll; actualizar los KDocs de `SettingsScreen.kt` y `app/src/main/java/com/izquierdojl/tolocharadio/feature/stats/StatsScreen.kt` que mencionan la fila de Configuración (`data-model.md` MenuLateral.entradaGraficas, `data-model.md` Pantalla.acciones)
+- [x] T054 [US5] Actualizar y mantener en verde los tests de UI afectados: `app/src/androidTest/java/com/izquierdojl/tolocharadio/core/ui/navigation/TolochaDrawerTest.kt` (cuatro entradas, orden con «Gráficas» entre «Servidores» y «Configuración», etiqueta en una línea con elipsis si no cabe, nombre accesible completo y callback `onStats`), `app/src/androidTest/java/com/izquierdojl/tolocharadio/feature/settings/SettingsContentTest.kt` (sin «Gráficas» en Configuración y scroll hasta «Acerca de») y `app/src/androidTest/java/com/izquierdojl/tolocharadio/feature/stats/StatsEntryFlowTest.kt` (entrada desde el menú lateral y estados de error de estadísticas conservados)
+- [X] T055 [US5] Validar FR-028/SC-011 en emulador según [quickstart.md](quickstart.md) «US5» punto 4 (orden del menú, apertura en radio y podcast, Configuración sin «Gráficas», oscuro/claro, fuente 200 % en 320 dp) y ejecutar los gates obligatorios `./gradlew assembleDebug testDebugUnitTest detekt ktlintCheck lintDebug` y `./gradlew connectedDebugAndroidTest` con los tests de UI actualizados — gates y tests de UI en verde (2026-12-18); verificado manualmente en emulador por el usuario (2026-12-18)
