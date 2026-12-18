@@ -8,6 +8,7 @@ import com.izquierdojl.tolocharadio.data.local.InstancePrefs
 import com.izquierdojl.tolocharadio.data.remote.dto.PodcastEpisodeProgress
 import com.izquierdojl.tolocharadio.data.remote.dto.PodcastSummary
 import com.izquierdojl.tolocharadio.data.repo.PodcastSubscriptionsRepo
+import com.izquierdojl.tolocharadio.domain.podcasts.EpisodeFilter
 import com.izquierdojl.tolocharadio.domain.podcasts.SEARCH_PAGE_SIZE
 import com.izquierdojl.tolocharadio.domain.podcasts.SearchSubscriptionEpisodesUseCase
 import com.izquierdojl.tolocharadio.domain.podcasts.UnsubscribePodcastUseCase
@@ -19,6 +20,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -48,12 +50,17 @@ data class SubscriptionSearchUi(
     val submittedTerm: String = "",
     val scope: SubscriptionSearchScope = SubscriptionSearchScope.PODCASTS,
     val results: List<SubscriptionEpisodeResult> = emptyList(),
+    val filter: EpisodeFilter = EpisodeFilter.ALL,
     val loading: Boolean = false,
     val loadingMore: Boolean = false,
     val hasMore: Boolean = false,
     val error: String? = null,
     val showResults: Boolean = false,
-)
+) {
+    /** Resultados visibles tras aplicar el filtro de estado de escucha actual. */
+    val visibleResults: List<SubscriptionEpisodeResult>
+        get() = results.filter { filter.matches(it.episode) }
+}
 
 /**
  * Suscripciones propias con baja (US2) y búsqueda por título dentro de las
@@ -95,6 +102,7 @@ class SubscriptionsViewModel
         private var listJob: Job? = null
         private var searchJob: Job? = null
         private var searchGeneration = 0
+        private var filterTouched = false
 
         init {
             refresh()
@@ -105,6 +113,23 @@ class SubscriptionsViewModel
                     }
                 }
             }
+            viewModelScope.launch {
+                val initial = prefs.defaultEpisodeFilter.first()
+                if (!filterTouched) {
+                    _searchUi.update { it.copy(filter = initial) }
+                }
+            }
+        }
+
+        /** Cambia el filtro de resultados de episodios solo en esta visita. */
+        fun setEpisodeFilter(filter: EpisodeFilter) {
+            filterTouched = true
+            _searchUi.update { it.copy(filter = filter) }
+        }
+
+        /** Restablece el filtro de la búsqueda a Todos en la visita actual. */
+        fun showAllEpisodeFilter() {
+            setEpisodeFilter(EpisodeFilter.ALL)
         }
 
         fun refresh() {

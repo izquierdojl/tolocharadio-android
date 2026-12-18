@@ -90,6 +90,9 @@ fun PodcastListDetailScreen(
             viewModel.clearMessage()
         }
     }
+    LaunchedEffect(Unit) {
+        actions.progressChanged.collect { viewModel.refreshSilently() }
+    }
     LaunchedEffect(ui.status) { if (ui.status == PodcastListDetailStatus.GONE) onBack() }
     var refreshing by remember { mutableStateOf(false) }
     LaunchedEffect(ui.status) { if (ui.status == PodcastListDetailStatus.READY) refreshing = false }

@@ -55,6 +55,7 @@ import com.izquierdojl.tolocharadio.core.ui.theme.TolochaSpacing
 import com.izquierdojl.tolocharadio.domain.playback.BufferProfile
 import com.izquierdojl.tolocharadio.domain.playback.HeadsetControlSettings
 import com.izquierdojl.tolocharadio.domain.podcasts.DownloadRetention
+import com.izquierdojl.tolocharadio.domain.podcasts.EpisodeFilter
 import java.util.Locale
 
 /**
@@ -84,6 +85,7 @@ fun SettingsScreen(
                     onThemeModeChange = viewModel::onThemeModeChange,
                     onStartScreenChange = viewModel::onStartScreenChange,
                     onPodcastStartScreenChange = viewModel::onPodcastStartScreenChange,
+                    onDefaultEpisodeFilterChange = viewModel::onDefaultEpisodeFilterChange,
                     onDefaultSectionChange = viewModel::onDefaultSectionChange,
                     onBufferProfileChange = viewModel::onBufferProfileChange,
                     onResumeOnConnectivityChange = viewModel::onResumeOnConnectivityChange,
@@ -123,6 +125,7 @@ internal data class SettingsActions(
     val onThemeModeChange: (ThemeMode) -> Unit = {},
     val onStartScreenChange: (StartScreen) -> Unit = {},
     val onPodcastStartScreenChange: (PodcastStartScreen) -> Unit = {},
+    val onDefaultEpisodeFilterChange: (EpisodeFilter) -> Unit = {},
     val onDefaultSectionChange: (ContentMode) -> Unit = {},
     val onBufferProfileChange: (BufferProfile) -> Unit = {},
     val onResumeOnConnectivityChange: (Boolean) -> Unit = {},
@@ -227,6 +230,19 @@ internal fun SettingsContent(
         Text(
             "Se aplica al arrancar o al cambiar a Podcasts con un servidor que ofrece podcasts.",
             style = MaterialTheme.typography.bodySmall,
+        )
+
+        Spacer(Modifier.height(16.dp))
+        Text("Filtro de episodios por defecto", style = MaterialTheme.typography.titleSmall)
+        Text(
+            "Se aplica al abrir Inicio y los episodios de tus suscripciones.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(4.dp))
+        DefaultEpisodeFilterSection(
+            current = ui.defaultEpisodeFilter,
+            onChange = actions.onDefaultEpisodeFilterChange,
         )
 
         Spacer(Modifier.height(16.dp))

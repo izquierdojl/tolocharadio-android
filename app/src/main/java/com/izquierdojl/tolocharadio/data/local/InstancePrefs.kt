@@ -16,6 +16,7 @@ import com.izquierdojl.tolocharadio.core.ui.theme.ThemeMode
 import com.izquierdojl.tolocharadio.domain.playback.BufferProfile
 import com.izquierdojl.tolocharadio.domain.playback.HeadsetControlSettings
 import com.izquierdojl.tolocharadio.domain.podcasts.DownloadRetention
+import com.izquierdojl.tolocharadio.domain.podcasts.EpisodeFilter
 import com.izquierdojl.tolocharadio.domain.podcasts.TopCountry
 import com.izquierdojl.tolocharadio.domain.podcasts.TopGenre
 import kotlinx.coroutines.flow.Flow
@@ -102,6 +103,17 @@ class InstancePrefs
         val bufferProfile: Flow<BufferProfile> =
             store.data.map { BufferProfile.fromPersisted(it[KEY_BUFFER_PROFILE]) }
 
+        /**
+         * Filtro de episodios por defecto al acceder a Inicio y Suscripciones
+         * (spec 0071). Default ALL; un valor corrupto cae a ALL sin error.
+         */
+        val defaultEpisodeFilter: Flow<EpisodeFilter> =
+            store.data.map {
+                it[KEY_DEFAULT_EPISODE_FILTER]?.let { name ->
+                    runCatching { EpisodeFilter.valueOf(name) }.getOrDefault(EpisodeFilter.ALL)
+                } ?: EpisodeFilter.ALL
+            }
+
         /** Reanudar al recuperar conexión (spec 0042, FR-023). Default true. */
         val resumeOnConnectivity: Flow<Boolean> =
             store.data.map { it[KEY_RESUME_ON_CONNECTIVITY] ?: true }
@@ -181,6 +193,11 @@ class InstancePrefs
         /** Persiste el modo de vista; cada toggle sobrescribe el valor previo (FR-006). */
         suspend fun setViewMode(mode: ViewMode) {
             store.edit { it[KEY_VIEW_MODE] = mode.name }
+        }
+
+        /** Persiste el filtro de episodios por defecto (spec 0071, FR-007). */
+        suspend fun setDefaultEpisodeFilter(filter: EpisodeFilter) {
+            store.edit { it[KEY_DEFAULT_EPISODE_FILTER] = filter.name }
         }
 
         /** Persiste el perfil de buffer local (spec 0042, FR-012). */
@@ -280,6 +297,7 @@ class InstancePrefs
             val KEY_DEFAULT_SECTION = stringPreferencesKey("default_section")
             val KEY_PODCAST_SUBSCRIPTION_ORDER = stringPreferencesKey("podcast_subscription_order")
             val KEY_VIEW_MODE = stringPreferencesKey("view_mode")
+            val KEY_DEFAULT_EPISODE_FILTER = stringPreferencesKey("default_episode_filter")
             val KEY_BUFFER_PROFILE = stringPreferencesKey("buffer_profile")
             val KEY_RESUME_ON_CONNECTIVITY = booleanPreferencesKey("resume_on_connectivity")
             val KEY_VOICE_BOOST = booleanPreferencesKey("voice_boost")

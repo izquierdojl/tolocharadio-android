@@ -38,6 +38,8 @@ import com.izquierdojl.tolocharadio.core.ui.ViewMode
 import com.izquierdojl.tolocharadio.core.ui.components.EmptyState
 import com.izquierdojl.tolocharadio.core.ui.components.EpisodeCard
 import com.izquierdojl.tolocharadio.core.ui.components.EpisodeCardUi
+import com.izquierdojl.tolocharadio.core.ui.components.EpisodeFilterChips
+import com.izquierdojl.tolocharadio.core.ui.components.EpisodeFilterEmptyState
 import com.izquierdojl.tolocharadio.core.ui.components.EpisodeRow
 import com.izquierdojl.tolocharadio.core.ui.components.PodcastCard
 import com.izquierdojl.tolocharadio.core.ui.components.PodcastRow
@@ -52,6 +54,7 @@ import com.izquierdojl.tolocharadio.data.remote.dto.PodcastEpisode
 import com.izquierdojl.tolocharadio.data.remote.dto.PodcastSummary
 import com.izquierdojl.tolocharadio.data.repo.DownloadProgress
 import com.izquierdojl.tolocharadio.data.repo.QueuePosition
+import com.izquierdojl.tolocharadio.domain.podcasts.EpisodeFilter
 import com.izquierdojl.tolocharadio.feature.podcasts.EpisodeActionsViewModel
 import com.izquierdojl.tolocharadio.feature.podcasts.EpisodePlayerViewModel
 import com.izquierdojl.tolocharadio.feature.podcasts.FavoriteFailureEffect
@@ -66,7 +69,7 @@ private const val HOME_SUBSCRIPTIONS_PREVIEW = 8
  * novedades, programas y resumen de la cola, en lista o tarjetas.
  */
 @Composable
-@Suppress("LongParameterList")
+@Suppress("LongParameterList", "CyclomaticComplexMethod")
 fun PodcastHomeScreen(
     onDiscover: () -> Unit,
     onQueue: () -> Unit,
@@ -146,6 +149,7 @@ fun PodcastHomeScreen(
             onOpenShow = onOpenShow,
             onSubscriptions = onSubscriptions,
             onQueueScreen = onQueue,
+            onShowAll = viewModel::showAll,
         )
 
     Column(Modifier.fillMaxSize()) {
@@ -179,11 +183,18 @@ fun PodcastHomeScreen(
                 }
             is PodcastHomeUi.Content -> {
                 val home = state.home
+                val hasSourceEpisodes = home.continueListening.isNotEmpty() || home.latestEpisodes.isNotEmpty()
+                val showFilterEmpty =
+                    state.filter != EpisodeFilter.ALL &&
+                        hasSourceEpisodes &&
+                        state.continueListeningVisible.isEmpty() &&
+                        state.latestEpisodesVisible.isEmpty()
                 val sections =
                     HomeSectionsState(
                         subscriptions = home.subscriptions,
-                        continueListening = home.continueListening,
-                        latestEpisodes = home.latestEpisodes,
+                        continueListening = state.continueListeningVisible,
+                        latestEpisodes = state.latestEpisodesVisible,
+                        showFilterEmpty = showFilterEmpty,
                         favorites = favorites,
                         downloads = downloads,
                         downloadProgress = downloadProgress,
@@ -192,15 +203,21 @@ fun PodcastHomeScreen(
                         queueCount = home.queue.count,
                         queueLimit = home.queue.limit,
                     )
-                PullToRefreshContent(
-                    refreshing = refreshing,
-                    onRefresh = viewModel::refreshManually,
-                    modifier = Modifier.weight(1f).testTag(TolochaTestTags.HOME_PULL_REFRESH),
-                ) {
-                    if (viewMode == ViewMode.GRID) {
-                        HomeGrid(sections = sections, actions = homeActions)
-                    } else {
-                        HomeList(sections = sections, actions = homeActions)
+                Column(Modifier.weight(1f)) {
+                    EpisodeFilterChips(
+                        selected = state.filter,
+                        onSelect = viewModel::setFilter,
+                    )
+                    PullToRefreshContent(
+                        refreshing = refreshing,
+                        onRefresh = viewModel::refreshManually,
+                        modifier = Modifier.weight(1f).testTag(TolochaTestTags.HOME_PULL_REFRESH),
+                    ) {
+                        if (viewMode == ViewMode.GRID) {
+                            HomeGrid(sections = sections, actions = homeActions)
+                        } else {
+                            HomeList(sections = sections, actions = homeActions)
+                        }
                     }
                 }
             }
@@ -222,6 +239,7 @@ private data class HomeSectionsState(
     val subscriptions: List<PodcastSummary>,
     val continueListening: List<PodcastEpisode>,
     val latestEpisodes: List<PodcastEpisode>,
+    val showFilterEmpty: Boolean,
     val favorites: Set<Long>,
     val downloads: Map<Long, DownloadRecord?>,
     val downloadProgress: Map<Long, DownloadProgress>,
@@ -243,6 +261,7 @@ private data class HomeActions(
     val onOpenShow: (Long) -> Unit,
     val onSubscriptions: () -> Unit,
     val onQueueScreen: () -> Unit,
+    val onShowAll: () -> Unit,
 )
 
 /** Portada en lista compacta. */
@@ -269,6 +288,11 @@ private fun HomeList(
                 sections = sections,
                 actions = actions,
             )
+        }
+        if (sections.showFilterEmpty) {
+            item {
+                EpisodeFilterEmptyState(onShowAll = actions.onShowAll)
+            }
         }
         if (sections.subscriptions.isNotEmpty()) {
             item {
@@ -323,6 +347,11 @@ private fun HomeGrid(
             sections = sections,
             actions = actions,
         )
+        if (sections.showFilterEmpty) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                EpisodeFilterEmptyState(onShowAll = actions.onShowAll)
+            }
+        }
         if (sections.subscriptions.isNotEmpty()) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 HomeSectionTitle(

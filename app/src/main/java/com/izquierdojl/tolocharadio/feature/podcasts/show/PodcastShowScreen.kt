@@ -48,6 +48,8 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import coil.compose.AsyncImage
 import com.izquierdojl.tolocharadio.core.ui.components.EmptyState
+import com.izquierdojl.tolocharadio.core.ui.components.EpisodeFilterChips
+import com.izquierdojl.tolocharadio.core.ui.components.EpisodeFilterEmptyState
 import com.izquierdojl.tolocharadio.core.ui.components.EpisodeRow
 import com.izquierdojl.tolocharadio.core.ui.components.SubscribeButton
 import com.izquierdojl.tolocharadio.core.ui.components.downloadUiState
@@ -55,6 +57,7 @@ import com.izquierdojl.tolocharadio.core.ui.theme.TolochaSpacing
 import com.izquierdojl.tolocharadio.data.remote.dto.PodcastEpisode
 import com.izquierdojl.tolocharadio.data.remote.dto.PodcastSummary
 import com.izquierdojl.tolocharadio.data.repo.QueuePosition
+import com.izquierdojl.tolocharadio.domain.podcasts.EpisodeFilter
 import com.izquierdojl.tolocharadio.feature.podcasts.EpisodeActionsViewModel
 import com.izquierdojl.tolocharadio.feature.podcasts.EpisodePlayerViewModel
 import com.izquierdojl.tolocharadio.feature.podcasts.FavoriteFailureEffect
@@ -175,15 +178,10 @@ fun PodcastShowScreen(
             )
         }
         item {
-            ShowChips {
-                EpisodeFilter.entries.forEach { filter ->
-                    FilterChip(
-                        selected = ui.filter == filter,
-                        onClick = { viewModel.setFilter(filter) },
-                        label = { Text(filter.label()) },
-                    )
-                }
-            }
+            EpisodeFilterChips(
+                selected = ui.filter,
+                onSelect = viewModel::setFilter,
+            )
         }
         item {
             ShowChips {
@@ -200,7 +198,13 @@ fun PodcastShowScreen(
             item { LinearProgressIndicator(modifier = Modifier.fillMaxWidth()) }
         }
         if (ui.items.isEmpty() && !ui.loading) {
-            item { EmptyState(title = "Sin episodios para este filtro") }
+            item {
+                if (ui.filter != EpisodeFilter.ALL) {
+                    EpisodeFilterEmptyState(onShowAll = { viewModel.setFilter(EpisodeFilter.ALL) })
+                } else {
+                    EmptyState(title = "Sin episodios")
+                }
+            }
         } else {
             items(ui.items, key = { it.id }) { episode ->
                 EpisodeRow(
@@ -293,14 +297,6 @@ private fun ShowChips(content: @Composable RowScope.() -> Unit) {
         content = content,
     )
 }
-
-private fun EpisodeFilter.label(): String =
-    when (this) {
-        EpisodeFilter.ALL -> "Todos"
-        EpisodeFilter.UNPLAYED -> "Sin empezar"
-        EpisodeFilter.IN_PROGRESS -> "En progreso"
-        EpisodeFilter.COMPLETED -> "Completados"
-    }
 
 private fun EpisodeSort.label(): String =
     when (this) {

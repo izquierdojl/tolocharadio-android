@@ -33,6 +33,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.izquierdojl.tolocharadio.R
+import com.izquierdojl.tolocharadio.core.ui.components.EpisodeFilterChips
+import com.izquierdojl.tolocharadio.core.ui.components.EpisodeFilterEmptyState
 import com.izquierdojl.tolocharadio.core.ui.components.EpisodeRow
 import com.izquierdojl.tolocharadio.core.ui.components.TolochaTestTags
 import com.izquierdojl.tolocharadio.core.ui.components.downloadUiState
@@ -41,10 +43,12 @@ import com.izquierdojl.tolocharadio.data.remote.dto.PodcastEpisode
 import com.izquierdojl.tolocharadio.data.remote.dto.PodcastSummary
 import com.izquierdojl.tolocharadio.data.repo.DownloadProgress
 import com.izquierdojl.tolocharadio.data.repo.QueuePosition
+import com.izquierdojl.tolocharadio.domain.podcasts.EpisodeFilter
 import com.izquierdojl.tolocharadio.feature.podcasts.EpisodeActionsViewModel
 import com.izquierdojl.tolocharadio.feature.podcasts.EpisodePlayerUi
 import com.izquierdojl.tolocharadio.feature.podcasts.EpisodePlayerViewModel
 import com.izquierdojl.tolocharadio.feature.podcasts.FavoriteFailureEffect
+import com.izquierdojl.tolocharadio.feature.podcasts.SubscriptionSearchScope
 import com.izquierdojl.tolocharadio.feature.podcasts.SubscriptionSearchUi
 import com.izquierdojl.tolocharadio.feature.podcasts.sheet.EpisodeSheet
 
@@ -71,6 +75,7 @@ fun SubscriptionSearchResults(
     onLoadMore: () -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
+    onFilterChange: (EpisodeFilter) -> Unit = {},
 ) {
     Column(
         modifier =
@@ -100,6 +105,7 @@ fun SubscriptionSearchResults(
                     onTogglePlayed = onTogglePlayed,
                     onLoadMore = onLoadMore,
                     onRetry = onRetry,
+                    onFilterChange = onFilterChange,
                 )
         }
     }
@@ -174,18 +180,35 @@ private fun SearchResultList(
     onTogglePlayed: (PodcastEpisode) -> Unit,
     onLoadMore: () -> Unit,
     onRetry: () -> Unit,
+    onFilterChange: (EpisodeFilter) -> Unit,
 ) {
+    val visible = state.visibleResults
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
     ) {
+        if (state.scope == SubscriptionSearchScope.EPISODES) {
+            item {
+                EpisodeFilterChips(
+                    selected = state.filter,
+                    onSelect = onFilterChange,
+                )
+            }
+        }
         item {
             SearchResultsHeader(
                 term = state.submittedTerm,
-                count = state.results.size,
+                count = visible.size,
             )
         }
-        items(state.results, key = { it.episode.id }) { result ->
+        if (visible.isEmpty() && state.results.isNotEmpty() && state.filter != EpisodeFilter.ALL) {
+            item {
+                EpisodeFilterEmptyState(
+                    onShowAll = { onFilterChange(EpisodeFilter.ALL) },
+                )
+            }
+        }
+        items(visible, key = { it.episode.id }) { result ->
             val episode =
                 result.episode.copy(isFavorite = result.episode.id in favoriteIds)
             EpisodeRow(
@@ -308,6 +331,7 @@ fun SubscriptionSearchHost(
     onRetry: () -> Unit,
     onProgressChanged: (Long) -> Unit,
     modifier: Modifier = Modifier,
+    onFilterChange: (EpisodeFilter) -> Unit = {},
     player: EpisodePlayerViewModel = hiltViewModel(LocalContext.current as ComponentActivity),
     actions: EpisodeActionsViewModel = hiltViewModel(LocalContext.current as ComponentActivity),
 ) {
@@ -359,6 +383,7 @@ fun SubscriptionSearchHost(
         onLoadMore = onLoadMore,
         onRetry = onRetry,
         modifier = modifier,
+        onFilterChange = onFilterChange,
     )
 
     sheet?.let { (episode, podcast) ->

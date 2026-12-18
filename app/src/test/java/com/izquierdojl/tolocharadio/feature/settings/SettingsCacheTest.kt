@@ -13,6 +13,7 @@ import com.izquierdojl.tolocharadio.domain.playback.HeadsetControlSettings
 import com.izquierdojl.tolocharadio.domain.podcasts.CleanupDownloadsUseCase
 import com.izquierdojl.tolocharadio.domain.podcasts.EpisodeCache
 import com.izquierdojl.tolocharadio.domain.podcasts.EpisodeCacheStats
+import com.izquierdojl.tolocharadio.domain.podcasts.EpisodeFilter
 import com.izquierdojl.tolocharadio.domain.servers.GetServersUseCase
 import com.izquierdojl.tolocharadio.feature.player.PlaybackProfileController
 import com.izquierdojl.tolocharadio.feature.updates.UpdateUiState
@@ -38,6 +39,7 @@ class SettingsCacheTest {
             every { themeMode } returns flowOf(ThemeMode.SYSTEM)
             every { startScreen } returns flowOf(StartScreen.EXPLORE)
             every { podcastStartScreen } returns flowOf(PodcastStartScreen.HOME)
+            every { defaultEpisodeFilter } returns flowOf(EpisodeFilter.ALL)
             every { defaultSection } returns flowOf(ContentMode.RADIO)
             every { bufferProfile } returns flowOf(BufferProfile.BALANCED)
             every { resumeOnConnectivity } returns flowOf(true)

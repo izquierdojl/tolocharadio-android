@@ -186,4 +186,16 @@ object TolochaTestTags {
 
     /** Fila de episodio de la previsualización (spec 0070). */
     const val PODCAST_PREVIEW_EPISODE = "tolocha_podcast_preview_episode"
+
+    /** Insignia de check de episodio reproducido (spec 0071). */
+    const val EPISODE_PLAYED_BADGE = "tolocha_episode_played_badge"
+
+    /** Contenedor del filtro de episodios por estado (spec 0071). */
+    const val EPISODE_FILTER_CHIPS = "tolocha_episode_filter_chips"
+
+    /** Estado vacío de un filtro de episodios sin coincidencias (spec 0071). */
+    const val EPISODE_FILTER_EMPTY = "tolocha_episode_filter_empty"
+
+    /** Selector del filtro de episodios por defecto en Configuración (spec 0071). */
+    const val DEFAULT_EPISODE_FILTER = "tolocha_default_episode_filter"
 }

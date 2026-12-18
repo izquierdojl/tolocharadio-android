@@ -10,10 +10,12 @@ import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
 import com.izquierdojl.tolocharadio.core.ui.theme.TolochaTheme
 import com.izquierdojl.tolocharadio.data.remote.dto.PodcastEpisode
+import com.izquierdojl.tolocharadio.data.remote.dto.PodcastEpisodeProgress
 import com.izquierdojl.tolocharadio.data.remote.dto.PodcastSummary
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -145,6 +147,132 @@ class PodcastCardsTest {
         compose.onNodeWithText("Añadir al final").assertExists()
         compose.onNodeWithText("Marcar como reproducido").assertExists()
         compose.onNodeWithText("Abrir ficha").assertExists()
+    }
+
+    @Test
+    fun laTarjetaDeEpisodioCompletadoMuestraLaInsigniaAccesible() {
+        compose.setContent {
+            TolochaTheme {
+                EpisodeCard(
+                    ui =
+                        EpisodeCardUi(
+                            episode =
+                                PodcastEpisode(
+                                    id = 1L,
+                                    podcastId = 7L,
+                                    title = "Episodio completado",
+                                    durationSec = 1_800L,
+                                    progress =
+                                        PodcastEpisodeProgress(
+                                            positionSec = 1_800L,
+                                            durationSec = 1_800L,
+                                            completed = true,
+                                        ),
+                                ),
+                            podcast = summary(7L, "Podcast de prueba"),
+                        ),
+                    onPlayPause = {},
+                    onOpenDetail = {},
+                    onToggleFavorite = {},
+                )
+            }
+        }
+
+        compose.onNodeWithTag(TolochaTestTags.EPISODE_PLAYED_BADGE, useUnmergedTree = true).assertExists()
+        compose.onNodeWithContentDescription("Reproducido", useUnmergedTree = true).assertExists()
+        compose.onNodeWithContentDescription("Reproducir").assertExists()
+        compose.onNodeWithContentDescription("Añadir a favoritos").assertExists()
+    }
+
+    @Test
+    fun laTarjetaDeEpisodioSinEmpezarNoMuestraInsignia() {
+        compose.setContent {
+            TolochaTheme {
+                EpisodeCard(
+                    ui =
+                        EpisodeCardUi(
+                            episode =
+                                PodcastEpisode(
+                                    id = 1L,
+                                    podcastId = 7L,
+                                    title = "Episodio pendiente",
+                                    durationSec = 1_800L,
+                                ),
+                            podcast = summary(7L, "Podcast de prueba"),
+                        ),
+                    onPlayPause = {},
+                    onOpenDetail = {},
+                    onToggleFavorite = {},
+                )
+            }
+        }
+
+        compose.onAllNodesWithTag(TolochaTestTags.EPISODE_PLAYED_BADGE, useUnmergedTree = true).assertCountEquals(0)
+    }
+
+    @Test
+    fun laFilaDeEpisodioCompletadoMuestraLaInsigniaSinOcultarElPlay() {
+        compose.setContent {
+            TolochaTheme {
+                EpisodeRow(
+                    episode =
+                        PodcastEpisode(
+                            id = 1L,
+                            podcastId = 7L,
+                            title = "Episodio reproducido",
+                            durationSec = 1_800L,
+                            progress =
+                                PodcastEpisodeProgress(
+                                    positionSec = 1_800L,
+                                    durationSec = 1_800L,
+                                    completed = true,
+                                ),
+                        ),
+                    podcast = summary(7L, "Podcast de prueba"),
+                    isPlaying = false,
+                    onPlayPause = {},
+                    onOpenDetail = {},
+                    onToggleFavorite = {},
+                    onTogglePlayed = {},
+                )
+            }
+        }
+
+        compose.onNodeWithTag(TolochaTestTags.EPISODE_PLAYED_BADGE, useUnmergedTree = true).assertExists()
+        compose.onNodeWithContentDescription("Reproducido", useUnmergedTree = true).assertExists()
+        compose.onNodeWithContentDescription("Reproducir").assertExists()
+        compose.onNodeWithText("Completado").assertDoesNotExist()
+    }
+
+    @Test
+    fun laFilaDeEpisodioEnProgresoNoMuestraInsignia() {
+        compose.setContent {
+            TolochaTheme {
+                EpisodeRow(
+                    episode =
+                        PodcastEpisode(
+                            id = 1L,
+                            podcastId = 7L,
+                            title = "Episodio en progreso",
+                            durationSec = 1_800L,
+                            progress =
+                                PodcastEpisodeProgress(
+                                    positionSec = 300L,
+                                    durationSec = 1_800L,
+                                    completed = false,
+                                ),
+                        ),
+                    podcast = summary(7L, "Podcast de prueba"),
+                    isPlaying = false,
+                    onPlayPause = {},
+                    onOpenDetail = {},
+                    onToggleFavorite = {},
+                    onTogglePlayed = {},
+                )
+            }
+        }
+
+        compose.onAllNodesWithTag(TolochaTestTags.EPISODE_PLAYED_BADGE, useUnmergedTree = true).assertCountEquals(0)
     }
 
     @Test

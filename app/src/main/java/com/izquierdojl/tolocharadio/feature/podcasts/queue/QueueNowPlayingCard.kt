@@ -31,6 +31,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import com.izquierdojl.tolocharadio.core.ui.components.EpisodePlayedBadge
 import com.izquierdojl.tolocharadio.core.ui.components.TolochaTestTags
 import com.izquierdojl.tolocharadio.domain.podcasts.progressFraction
 import com.izquierdojl.tolocharadio.feature.podcasts.player.formatPlaybackTime
@@ -87,12 +88,18 @@ fun QueueNowPlayingCard(
             )
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(
-                    episode.title,
-                    style = MaterialTheme.typography.titleSmall,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                Row(verticalAlignment = Alignment.Top) {
+                    Text(
+                        episode.title,
+                        style = MaterialTheme.typography.titleSmall,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (episode.progress?.completed == true) {
+                        EpisodePlayedBadge(modifier = Modifier.padding(start = 4.dp))
+                    }
+                }
                 podcast?.title?.let {
                     Text(
                         it,

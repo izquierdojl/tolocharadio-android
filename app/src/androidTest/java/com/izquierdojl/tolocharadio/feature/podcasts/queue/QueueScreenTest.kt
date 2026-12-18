@@ -219,6 +219,32 @@ class QueueScreenTest {
     }
 
     @Test
+    fun muestraInsigniaEnColaYEnReproduccionSoloSiEstanCompletados() {
+        val completedCurrent =
+            current.copy(
+                progress =
+                    PodcastEpisodeProgress(
+                        positionSec = 1_800L,
+                        durationSec = 1_800L,
+                        completed = true,
+                    ),
+            )
+        val completedPending =
+            pending.copy(
+                durationSec = 300L,
+                progress =
+                    PodcastEpisodeProgress(
+                        positionSec = 300L,
+                        durationSec = 300L,
+                        completed = true,
+                    ),
+            )
+        content(queue(items = listOf(completedPending), episode = completedCurrent))
+
+        compose.onAllNodesWithTag(TolochaTestTags.EPISODE_PLAYED_BADGE, useUnmergedTree = true).assertCountEquals(2)
+    }
+
+    @Test
     fun noMuestraMetadatosSiLaDuracionEsDesconocida() {
         val unknown = pending.copy(durationSec = null, progress = null)
         content(queue(items = listOf(unknown)))

@@ -10,6 +10,7 @@ import com.izquierdojl.tolocharadio.data.remote.dto.PodcastEpisodeSearchItem
 import com.izquierdojl.tolocharadio.data.remote.dto.PodcastEpisodeSearchPage
 import com.izquierdojl.tolocharadio.data.remote.dto.PodcastSummary
 import com.izquierdojl.tolocharadio.data.repo.PodcastSubscriptionsRepo
+import com.izquierdojl.tolocharadio.domain.podcasts.EpisodeFilter
 import com.izquierdojl.tolocharadio.domain.podcasts.SearchSubscriptionEpisodesUseCase
 import com.izquierdojl.tolocharadio.domain.podcasts.UnsubscribePodcastUseCase
 import io.mockk.coEvery
@@ -19,6 +20,7 @@ import io.mockk.mockk
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -46,11 +48,12 @@ class SubscriptionsViewModelTest {
         id: Long,
         podcastId: Long = 1,
         completed: Boolean = false,
+        positionSec: Long = 0L,
     ) = PodcastEpisodeSearchItem(
         id = id,
         podcastId = podcastId,
         title = "Episodio $id",
-        progress = PodcastEpisodeProgress(completed = completed),
+        progress = PodcastEpisodeProgress(positionSec = positionSec, completed = completed),
         podcast = podcast(podcastId, "Podcast $podcastId"),
     )
 
@@ -62,9 +65,13 @@ class SubscriptionsViewModelTest {
         pagination = PaginationDto(hasMore = hasMore),
     )
 
-    private fun vm(items: List<PodcastSummary> = listOf(podcast(1, "Uno"))): SubscriptionsViewModel {
+    private fun vm(
+        items: List<PodcastSummary> = listOf(podcast(1, "Uno")),
+        defaultFilter: EpisodeFilter = EpisodeFilter.ALL,
+    ): SubscriptionsViewModel {
         every { repo.subscriptions } returns MutableStateFlow(items)
         every { prefs.podcastSubscriptionOrder } returns MutableStateFlow<List<Long>>(emptyList())
+        every { prefs.defaultEpisodeFilter } returns flowOf(defaultFilter)
         coEvery { repo.list() } returns ApiResult.Ok(items)
         return SubscriptionsViewModel(repo, unsubscribe, prefs, search)
     }
@@ -224,6 +231,65 @@ class SubscriptionsViewModelTest {
 
             viewModel.onEpisodeProgressChanged(10L)
             assertFalse(viewModel.searchUi.value.results.single().episode.progress?.completed == true)
+        }
+
+    @Test
+    fun `filtro inicial de preferencia y visibleResults`() =
+        runTest {
+            val viewModel = vm(defaultFilter = EpisodeFilter.UNPLAYED)
+            coEvery { search("hola", 0, 20) } returns
+                ApiResult.Ok(
+                    page(
+                        listOf(
+                            item(10, positionSec = 0L),
+                            item(11, positionSec = 30L),
+                            item(12, completed = true),
+                        ),
+                    ),
+                )
+
+            searchFor(viewModel, "hola")
+
+            val state = viewModel.searchUi.value
+            assertEquals(EpisodeFilter.UNPLAYED, state.filter)
+            assertEquals(listOf(10L), state.visibleResults.map { it.episode.id })
+            assertEquals(listOf(10L, 11L, 12L), state.results.map { it.episode.id })
+            coVerify(exactly = 1) { search("hola", 0, 20) }
+        }
+
+    @Test
+    fun `cambiar filtro no lanza nueva busqueda y conserva paginacion y termino`() =
+        runTest {
+            val viewModel = vm()
+            coEvery { search("hola", 0, 20) } returns
+                ApiResult.Ok(page(listOf(item(10), item(11, completed = true)), hasMore = true))
+            searchFor(viewModel, "hola")
+
+            viewModel.setEpisodeFilter(EpisodeFilter.COMPLETED)
+
+            val state = viewModel.searchUi.value
+            assertEquals(EpisodeFilter.COMPLETED, state.filter)
+            assertEquals(listOf(11L), state.visibleResults.map { it.episode.id })
+            assertEquals("hola", state.term)
+            assertEquals("hola", state.submittedTerm)
+            assertTrue(state.hasMore)
+            coVerify(exactly = 1) { search("hola", 0, 20) }
+            coVerify(exactly = 0) { prefs.setDefaultEpisodeFilter(any()) }
+        }
+
+    @Test
+    fun `progreso actualizado recalcula visibleResults`() =
+        runTest {
+            val viewModel = vm()
+            coEvery { search("hola", 0, 20) } returns
+                ApiResult.Ok(page(listOf(item(10, completed = false))))
+            searchFor(viewModel, "hola")
+            viewModel.setEpisodeFilter(EpisodeFilter.COMPLETED)
+            assertTrue(viewModel.searchUi.value.visibleResults.isEmpty())
+
+            viewModel.onEpisodeProgressChanged(10L)
+
+            assertEquals(listOf(10L), viewModel.searchUi.value.visibleResults.map { it.episode.id })
         }
 
     @OptIn(ExperimentalCoroutinesApi::class)

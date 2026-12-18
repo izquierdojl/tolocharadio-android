@@ -13,6 +13,7 @@ import com.izquierdojl.tolocharadio.domain.playback.HeadsetControlSettings
 import com.izquierdojl.tolocharadio.domain.podcasts.CleanupDownloadsUseCase
 import com.izquierdojl.tolocharadio.domain.podcasts.EpisodeCache
 import com.izquierdojl.tolocharadio.domain.podcasts.EpisodeCacheStats
+import com.izquierdojl.tolocharadio.domain.podcasts.EpisodeFilter
 import com.izquierdojl.tolocharadio.domain.servers.GetServersUseCase
 import com.izquierdojl.tolocharadio.domain.servers.SavedServer
 import com.izquierdojl.tolocharadio.feature.player.PlaybackProfileController
@@ -24,6 +25,7 @@ import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -80,10 +82,12 @@ class SettingsViewModelTest {
     private fun vm(
         info: AppBuildInfo = buildInfo,
         servers: List<SavedServer> = emptyList(),
+        defaultEpisodeFilter: EpisodeFilter = EpisodeFilter.ALL,
     ): SettingsViewModel {
         every { prefs.themeMode } returns flowOf(ThemeMode.DARK)
         every { prefs.startScreen } returns flowOf(StartScreen.FAVORITES)
         every { prefs.podcastStartScreen } returns flowOf(PodcastStartScreen.HOME)
+        every { prefs.defaultEpisodeFilter } returns flowOf(defaultEpisodeFilter)
         every { prefs.bufferProfile } returns flowOf(BufferProfile.BALANCED)
         every { prefs.resumeOnConnectivity } returns flowOf(true)
         every { prefs.downloadRetentionDays } returns flowOf(30)
@@ -132,6 +136,23 @@ class SettingsViewModelTest {
             v.onPodcastStartScreenChange(PodcastStartScreen.QUEUE)
             coVerify { prefs.setPodcastStartScreen(PodcastStartScreen.QUEUE) }
             assertEquals(PodcastStartScreen.QUEUE, v.ui.value.podcastStartScreen)
+        }
+
+    @Test
+    fun `ui refleja el filtro de episodios por defecto`() =
+        runTest {
+            val v = vm(defaultEpisodeFilter = EpisodeFilter.UNPLAYED)
+            advanceUntilIdle()
+            assertEquals(EpisodeFilter.UNPLAYED, v.ui.value.defaultEpisodeFilter)
+        }
+
+    @Test
+    fun `cambio del filtro por defecto persiste`() =
+        runTest {
+            val v = vm()
+            v.onDefaultEpisodeFilterChange(EpisodeFilter.COMPLETED)
+            assertEquals(EpisodeFilter.COMPLETED, v.ui.value.defaultEpisodeFilter)
+            coVerify { prefs.setDefaultEpisodeFilter(EpisodeFilter.COMPLETED) }
         }
 
     @Test

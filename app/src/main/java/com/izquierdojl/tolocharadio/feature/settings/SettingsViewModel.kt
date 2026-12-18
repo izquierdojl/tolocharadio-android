@@ -15,6 +15,7 @@ import com.izquierdojl.tolocharadio.domain.podcasts.CleanupDownloadsUseCase
 import com.izquierdojl.tolocharadio.domain.podcasts.DownloadRetention
 import com.izquierdojl.tolocharadio.domain.podcasts.EpisodeCache
 import com.izquierdojl.tolocharadio.domain.podcasts.EpisodeCachePolicy
+import com.izquierdojl.tolocharadio.domain.podcasts.EpisodeFilter
 import com.izquierdojl.tolocharadio.domain.servers.GetServersUseCase
 import com.izquierdojl.tolocharadio.feature.player.PlaybackProfileController
 import com.izquierdojl.tolocharadio.feature.updates.AppUpdateController
@@ -34,6 +35,7 @@ data class SettingsUi(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val startScreen: StartScreen = StartScreen.EXPLORE,
     val podcastStartScreen: PodcastStartScreen = PodcastStartScreen.HOME,
+    val defaultEpisodeFilter: EpisodeFilter = EpisodeFilter.ALL,
     val defaultSection: ContentMode = ContentMode.RADIO,
     val bufferProfile: BufferProfile = BufferProfile.DEFAULT,
     val resumeOnConnectivity: Boolean = true,
@@ -113,6 +115,11 @@ class SettingsViewModel
                 }
             }
             viewModelScope.launch {
+                prefs.defaultEpisodeFilter.collect { filter ->
+                    _ui.value = _ui.value.copy(defaultEpisodeFilter = filter)
+                }
+            }
+            viewModelScope.launch {
                 prefs.defaultSection.collect { section ->
                     _ui.value = _ui.value.copy(defaultSection = section)
                 }
@@ -176,6 +183,12 @@ class SettingsViewModel
         fun onPodcastStartScreenChange(screen: PodcastStartScreen) {
             _ui.value = _ui.value.copy(podcastStartScreen = screen)
             viewModelScope.launch { prefs.setPodcastStartScreen(screen) }
+        }
+
+        /** Filtro de episodios por defecto al acceder a Inicio y Suscripciones (spec 0071). */
+        fun onDefaultEpisodeFilterChange(filter: EpisodeFilter) {
+            _ui.value = _ui.value.copy(defaultEpisodeFilter = filter)
+            viewModelScope.launch { prefs.setDefaultEpisodeFilter(filter) }
         }
 
         /** Sección inicial Radio|Podcasts del arranque (spec 0046, FR-003). */

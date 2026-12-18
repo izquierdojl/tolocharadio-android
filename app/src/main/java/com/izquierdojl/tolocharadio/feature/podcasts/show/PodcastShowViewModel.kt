@@ -4,25 +4,20 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.izquierdojl.tolocharadio.core.network.ApiResult
 import com.izquierdojl.tolocharadio.core.network.userMessage
+import com.izquierdojl.tolocharadio.data.local.InstancePrefs
 import com.izquierdojl.tolocharadio.data.remote.dto.PodcastEpisode
 import com.izquierdojl.tolocharadio.data.remote.dto.PodcastSummary
 import com.izquierdojl.tolocharadio.data.repo.EpisodesRepo
+import com.izquierdojl.tolocharadio.domain.podcasts.EpisodeFilter
 import com.izquierdojl.tolocharadio.domain.podcasts.SubscribePodcastUseCase
 import com.izquierdojl.tolocharadio.domain.podcasts.UnsubscribePodcastUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import javax.inject.Inject
-
-/** Filtros de episodio (paridad web: todos, sin empezar, en progreso, completados). */
-enum class EpisodeFilter(val apiValue: String) {
-    ALL("all"),
-    UNPLAYED("unplayed"),
-    IN_PROGRESS("in_progress"),
-    COMPLETED("completed"),
-}
 
 /** Órdenes de episodio (paridad web). */
 enum class EpisodeSort(val apiValue: String) {
@@ -55,20 +50,36 @@ class PodcastShowViewModel
         private val repo: EpisodesRepo,
         private val subscribe: SubscribePodcastUseCase,
         private val unsubscribe: UnsubscribePodcastUseCase,
+        private val prefs: InstancePrefs,
     ) : ViewModel() {
         private val _ui = MutableStateFlow(PodcastShowUi())
         val ui: StateFlow<PodcastShowUi> = _ui.asStateFlow()
 
         private var podcastId: Long = 0
         private var offset: Int = 0
+        private var filterInitialized = false
+        private var filterTouched = false
 
         fun open(podcastId: Long) {
             if (this.podcastId == podcastId && _ui.value.podcast != null) return
             this.podcastId = podcastId
-            reload()
+            if (!filterInitialized) {
+                filterInitialized = true
+                viewModelScope.launch {
+                    val initial = prefs.defaultEpisodeFilter.first()
+                    if (!filterTouched) {
+                        _ui.value = _ui.value.copy(filter = initial)
+                        reload()
+                    }
+                }
+            } else {
+                reload()
+            }
         }
 
         fun setFilter(filter: EpisodeFilter) {
+            filterInitialized = true
+            filterTouched = true
             _ui.value = _ui.value.copy(filter = filter)
             reload()
         }
