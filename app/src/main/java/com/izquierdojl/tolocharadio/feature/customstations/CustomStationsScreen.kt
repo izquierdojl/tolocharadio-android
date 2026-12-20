@@ -1,5 +1,6 @@
 package com.izquierdojl.tolocharadio.feature.customstations
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -51,7 +52,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -96,7 +96,7 @@ fun CustomStationsScreen(
     onExplore: () -> Unit,
     viewModel: CustomStationsViewModel = hiltViewModel(),
     player: PlayerViewModel = hiltViewModel(),
-    viewModeVm: ViewModeViewModel = hiltViewModel(LocalContext.current as ComponentActivity),
+    viewModeVm: ViewModeViewModel = hiltViewModel(LocalActivity.current as ComponentActivity),
 ) {
     val ui by viewModel.ui.collectAsState()
     val form by viewModel.form.collectAsState()

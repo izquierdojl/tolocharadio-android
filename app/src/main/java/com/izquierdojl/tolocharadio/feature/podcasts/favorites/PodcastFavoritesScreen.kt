@@ -1,5 +1,6 @@
 package com.izquierdojl.tolocharadio.feature.podcasts.favorites
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -23,7 +24,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.izquierdojl.tolocharadio.core.ui.ViewMode
@@ -53,8 +53,8 @@ import com.izquierdojl.tolocharadio.feature.podcasts.sheet.EpisodeSheet
 fun PodcastFavoritesScreen(
     snackbar: SnackbarHostState,
     viewModel: EpisodeFavoritesViewModel = hiltViewModel(),
-    player: EpisodePlayerViewModel = hiltViewModel(LocalContext.current as ComponentActivity),
-    actions: EpisodeActionsViewModel = hiltViewModel(LocalContext.current as ComponentActivity),
+    player: EpisodePlayerViewModel = hiltViewModel(LocalActivity.current as ComponentActivity),
+    actions: EpisodeActionsViewModel = hiltViewModel(LocalActivity.current as ComponentActivity),
 ) {
     val ui by viewModel.ui.collectAsState()
     val playerUi by player.ui.collectAsState()

@@ -1,5 +1,6 @@
 package com.izquierdojl.tolocharadio.feature.history
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -51,7 +52,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -110,7 +110,7 @@ fun HistoryScreen(
     onEditServer: () -> Unit = {},
     viewModel: HistoryViewModel = hiltViewModel(),
     player: PlayerViewModel = hiltViewModel(),
-    viewModeVm: ViewModeViewModel = hiltViewModel(LocalContext.current as ComponentActivity),
+    viewModeVm: ViewModeViewModel = hiltViewModel(LocalActivity.current as ComponentActivity),
 ) {
     val ui by viewModel.ui.collectAsState()
     val mode by viewModeVm.mode.collectAsState()

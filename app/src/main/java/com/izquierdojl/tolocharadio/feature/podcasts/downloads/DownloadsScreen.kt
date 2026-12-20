@@ -2,6 +2,7 @@ package com.izquierdojl.tolocharadio.feature.podcasts.downloads
 import android.text.format.Formatter
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Column
@@ -68,7 +69,7 @@ internal data class DownloadsActions(
 fun DownloadsScreen(
     snackbar: SnackbarHostState,
     viewModel: DownloadsViewModel = hiltViewModel(),
-    player: EpisodePlayerViewModel = hiltViewModel(LocalContext.current as ComponentActivity),
+    player: EpisodePlayerViewModel = hiltViewModel(LocalActivity.current as ComponentActivity),
 ) {
     val ui by viewModel.ui.collectAsState()
     val confirm by viewModel.confirm.collectAsState()

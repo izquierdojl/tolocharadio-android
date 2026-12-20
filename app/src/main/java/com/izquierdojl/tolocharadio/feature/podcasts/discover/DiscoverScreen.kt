@@ -1,6 +1,7 @@
 package com.izquierdojl.tolocharadio.feature.podcasts.discover
 
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.SnackbarHostState
@@ -39,7 +40,7 @@ fun DiscoverScreen(
     viewModel: DiscoverViewModel = hiltViewModel(),
     topChartsViewModel: TopChartsViewModel = hiltViewModel(),
     previewViewModel: PodcastPreviewViewModel = hiltViewModel(),
-    player: EpisodePlayerViewModel = hiltViewModel(LocalContext.current as ComponentActivity),
+    player: EpisodePlayerViewModel = hiltViewModel(LocalActivity.current as ComponentActivity),
 ) {
     val ui by viewModel.ui.collectAsState()
     val topChartsUi by topChartsViewModel.ui.collectAsState()

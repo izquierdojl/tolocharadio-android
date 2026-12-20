@@ -1,6 +1,7 @@
 package com.izquierdojl.tolocharadio.feature.podcasts.lists
 
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -26,7 +27,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -40,7 +40,7 @@ import com.izquierdojl.tolocharadio.domain.podcasts.PodcastActivityFormat
  */
 @Composable
 fun AddToListProvider(
-    viewModel: AddToListViewModel = hiltViewModel(LocalContext.current as ComponentActivity),
+    viewModel: AddToListViewModel = hiltViewModel(LocalActivity.current as ComponentActivity),
     content: @Composable () -> Unit,
 ) {
     val ui by viewModel.ui.collectAsState()

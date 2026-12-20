@@ -1,6 +1,7 @@
 package com.izquierdojl.tolocharadio.feature.podcasts.player
 
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -48,7 +49,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -76,8 +76,8 @@ private const val SKIP_HINT_VISIBLE_MS = 800L
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EpisodeFullPlayerSheet(
-    viewModel: EpisodePlayerViewModel = hiltViewModel(LocalContext.current as ComponentActivity),
-    actions: EpisodeActionsViewModel = hiltViewModel(LocalContext.current as ComponentActivity),
+    viewModel: EpisodePlayerViewModel = hiltViewModel(LocalActivity.current as ComponentActivity),
+    actions: EpisodeActionsViewModel = hiltViewModel(LocalActivity.current as ComponentActivity),
     onDismiss: () -> Unit,
 ) {
     val ui by viewModel.ui.collectAsState()
