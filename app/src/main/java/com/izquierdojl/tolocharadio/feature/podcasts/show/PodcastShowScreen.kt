@@ -1,5 +1,6 @@
 package com.izquierdojl.tolocharadio.feature.podcasts.show
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -42,7 +43,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -76,8 +76,8 @@ fun PodcastShowScreen(
     onBack: () -> Unit,
     snackbar: SnackbarHostState,
     viewModel: PodcastShowViewModel = hiltViewModel(),
-    player: EpisodePlayerViewModel = hiltViewModel(LocalContext.current as ComponentActivity),
-    actions: EpisodeActionsViewModel = hiltViewModel(LocalContext.current as ComponentActivity),
+    player: EpisodePlayerViewModel = hiltViewModel(LocalActivity.current as ComponentActivity),
+    actions: EpisodeActionsViewModel = hiltViewModel(LocalActivity.current as ComponentActivity),
 ) {
     val ui by viewModel.ui.collectAsState()
     val playerUi by player.ui.collectAsState()

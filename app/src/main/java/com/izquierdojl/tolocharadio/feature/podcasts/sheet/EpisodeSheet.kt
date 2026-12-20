@@ -1,6 +1,7 @@
 package com.izquierdojl.tolocharadio.feature.podcasts.sheet
 
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -41,7 +42,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -78,8 +78,8 @@ fun EpisodeSheet(
     downloadsEnabled: Boolean,
     showDismiss: Boolean = false,
     onClose: () -> Unit,
-    player: EpisodePlayerViewModel = hiltViewModel(LocalContext.current as ComponentActivity),
-    actions: EpisodeActionsViewModel = hiltViewModel(LocalContext.current as ComponentActivity),
+    player: EpisodePlayerViewModel = hiltViewModel(LocalActivity.current as ComponentActivity),
+    actions: EpisodeActionsViewModel = hiltViewModel(LocalActivity.current as ComponentActivity),
 ) {
     val playerUi by player.ui.collectAsState()
     val playingThis = playerUi.episode?.id == episode.id && playerUi.playing

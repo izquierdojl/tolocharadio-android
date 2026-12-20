@@ -1,5 +1,6 @@
 package com.izquierdojl.tolocharadio.feature.explore
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -38,7 +39,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.izquierdojl.tolocharadio.core.ui.ViewMode
@@ -74,7 +74,7 @@ fun ExploreScreen(
     onStation: (String) -> Unit,
     player: PlayerViewModel,
     viewModel: ExploreViewModel = hiltViewModel(),
-    viewModeVm: ViewModeViewModel = hiltViewModel(LocalContext.current as ComponentActivity),
+    viewModeVm: ViewModeViewModel = hiltViewModel(LocalActivity.current as ComponentActivity),
 ) {
     val ui by viewModel.ui.collectAsState()
     val mode by viewModeVm.mode.collectAsState()
