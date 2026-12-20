@@ -1,5 +1,6 @@
 package com.izquierdojl.tolocharadio.feature.podcasts.queue
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -49,7 +50,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.heading
@@ -117,8 +117,8 @@ fun QueueScreen(
     snackbar: SnackbarHostState,
     onOpenFullPlayer: () -> Unit,
     viewModel: QueueViewModel = hiltViewModel(),
-    player: EpisodePlayerViewModel = hiltViewModel(LocalContext.current as ComponentActivity),
-    episodeActions: EpisodeActionsViewModel = hiltViewModel(LocalContext.current as ComponentActivity),
+    player: EpisodePlayerViewModel = hiltViewModel(LocalActivity.current as ComponentActivity),
+    episodeActions: EpisodeActionsViewModel = hiltViewModel(LocalActivity.current as ComponentActivity),
 ) {
     val ui by viewModel.ui.collectAsState()
     val message by viewModel.message.collectAsState()

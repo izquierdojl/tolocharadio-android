@@ -1,5 +1,6 @@
 package com.izquierdojl.tolocharadio.feature.favorites
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -58,7 +59,6 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -154,7 +154,7 @@ fun FavoritesScreen(
     onEditServer: () -> Unit = {},
     viewModel: FavoritesViewModel = hiltViewModel(),
     player: PlayerViewModel = hiltViewModel(),
-    viewModeVm: ViewModeViewModel = hiltViewModel(LocalContext.current as ComponentActivity),
+    viewModeVm: ViewModeViewModel = hiltViewModel(LocalActivity.current as ComponentActivity),
 ) {
     val ui by viewModel.ui.collectAsState()
     val mode by viewModeVm.mode.collectAsState()
