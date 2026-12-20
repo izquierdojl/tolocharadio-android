@@ -10,7 +10,7 @@ Proceso en español. **No commitear, pushear ni abrir PR sin petición explícit
 ## 1. Informe (solo lectura)
 
 ```bash
-python3 -I .claude/skills/monthly-update/check_versions.py
+python3 -I .agents/skills/monthly-update/check_versions.py
 ```
 
 Muestra Gradle, plataforma/build-tools SDK, AGP, Kotlin y cada entrada de `gradle/libs.versions.toml` (solo versiones estables). Marca `[MAJOR]` los saltos de versión mayor.

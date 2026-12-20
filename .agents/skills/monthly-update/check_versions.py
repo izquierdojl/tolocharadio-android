@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Informe de versiones: Gradle, AGP, Android SDK y dependencias del catálogo.
 
-Uso: python3 -I .claude/skills/monthly-update/check_versions.py
+Uso: python3 -I .agents/skills/monthly-update/check_versions.py
 Solo lectura: no modifica ningún fichero. Solo versiones ESTABLES.
 """
 import re
