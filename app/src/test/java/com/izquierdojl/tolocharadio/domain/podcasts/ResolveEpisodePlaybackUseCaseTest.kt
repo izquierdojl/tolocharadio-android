@@ -1,5 +1,6 @@
 package com.izquierdojl.tolocharadio.domain.podcasts
 
+import com.izquierdojl.tolocharadio.cast.CastPlayerManager
 import com.izquierdojl.tolocharadio.core.network.ApiResult
 import com.izquierdojl.tolocharadio.data.local.InstancePrefs
 import com.izquierdojl.tolocharadio.data.remote.api.PodcastsApi
@@ -24,7 +25,8 @@ class ResolveEpisodePlaybackUseCaseTest {
         mockk {
             every { baseUrl } returns kotlinx.coroutines.flow.MutableStateFlow("https://srv.example")
         }
-    private val useCase = ResolveEpisodePlaybackUseCase(api, downloads, prefs)
+    private val cast = mockk<CastPlayerManager> { every { isCastConnected } returns false }
+    private val useCase = ResolveEpisodePlaybackUseCase(api, downloads, prefs, cast)
     private val episode = PodcastEpisode(11L, 7L, "E1")
 
     @Test
@@ -49,6 +51,17 @@ class ResolveEpisodePlaybackUseCaseTest {
             val source = (r as ApiResult.Ok).value
             assertFalse(source.local)
             assertEquals("https://srv.example/api/v1/podcasts/episodes/11/stream?sig=x", source.uri)
+        }
+
+    @Test
+    fun `emitiendo omite la descarga y pide la url firmada`() =
+        runTest {
+            every { cast.isCastConnected } returns true
+            coEvery { downloads.localUriFor(11L) } returns "content://descargas/11"
+            coEvery { api.issuePlayback(11L) } returns
+                Response.success(IssuedToken("/api/v1/podcasts/episodes/11/stream?sig=x", 9_999_999_999L))
+            val source = (useCase(episode) as ApiResult.Ok).value
+            assertFalse(source.local)
         }
 
     @Test

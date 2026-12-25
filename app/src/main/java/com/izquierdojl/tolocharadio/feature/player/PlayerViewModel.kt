@@ -533,6 +533,7 @@ class PlayerViewModel
             if (effectiveState() is PlayerState.Buffering) {
                 castPlayerManager.activePlayer.stop()
                 castPlayerManager.activePlayer.clearMediaItems()
+                castPlayerManager.cancelPendingLoad()
                 _state.value = PlayerState.Idle
                 activeStationHolder.clear()
                 syncCastState()
@@ -575,6 +576,7 @@ class PlayerViewModel
             _fullPlayerVisible.value = false
             castPlayerManager.activePlayer.stop()
             castPlayerManager.activePlayer.clearMediaItems()
+            castPlayerManager.cancelPendingLoad()
             _state.value = PlayerState.Idle
             activeStationHolder.clear()
             syncCastState()
@@ -596,7 +598,6 @@ class PlayerViewModel
             availabilityJob?.cancel()
             attachedPlayer?.removeListener(listener)
             attachedPlayer = null
-            castPlayerManager.release()
             controller?.release()
             super.onCleared()
         }
