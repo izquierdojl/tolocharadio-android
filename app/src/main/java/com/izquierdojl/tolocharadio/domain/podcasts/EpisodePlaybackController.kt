@@ -8,6 +8,7 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import com.izquierdojl.tolocharadio.cast.CastPlayerManager
+import com.izquierdojl.tolocharadio.core.network.ApiResult
 import com.izquierdojl.tolocharadio.core.network.ConnectivityMonitor
 import com.izquierdojl.tolocharadio.data.remote.dto.PodcastEpisode
 import com.izquierdojl.tolocharadio.data.remote.dto.PodcastSummary
@@ -103,6 +104,7 @@ class EpisodePlaybackController
         private val episodePrefetch: EpisodePrefetch,
         private val voiceBoost: VoiceBoostController,
         private val connectivity: ConnectivityMonitor,
+        private val resolve: ResolveEpisodePlaybackUseCase,
         private val clock: PlaybackClock,
         @ApplicationScope private val scope: CoroutineScope,
     ) {
@@ -241,7 +243,9 @@ class EpisodePlaybackController
             scope.launch(Dispatchers.Main.immediate) {
                 cast.connectionState.collect {
                     val current = _state.value as? State.Active ?: return@collect
-                    if (!cast.isCastConnected && current.casting) {
+                    if (cast.isCastConnected && !current.casting) {
+                        handOffToCast(current)
+                    } else if (!cast.isCastConnected && current.casting) {
                         resumeLocally(current)
                     }
                 }
@@ -466,6 +470,54 @@ class EpisodePlaybackController
         ) {
             if (!casting) engine.player.setPlaybackSpeed(rate.coerceIn(1f, 2f))
         }
+
+        /**
+         * Pasa al receptor el episodio que estaba en local al conectar, desde su
+         * posición y respetando la pausa (spec 011 FR-004, bug 0073).
+         */
+        private suspend fun handOffToCast(current: State.Active) {
+            val local = lastSource ?: return
+            // Se suelta antes la escucha: el foco que pide Cast pausa el motor local.
+            detach()
+            val position = localPosition()
+            lastPositionMs = position
+            episodePrefetch.stop()
+            engine.player.stop()
+            engine.player.clearMediaItems()
+            voiceBoost.setCastConnected(true)
+            _state.value = current.copy(positionMs = position, casting = true)
+            // El receptor no puede leer una descarga ni una URL firmada ya vencida.
+            val unusable = local.local || resolve.needsRefresh(local, System.currentTimeMillis() / MS_PER_SEC)
+            val source = if (unusable) remoteSource(current.episode) else local
+            val latest = _state.value as? State.Active
+            // Durante la espera pudo cambiar el episodio o terminar la sesión.
+            if (latest?.episode?.id != current.episode.id || lastSource !== local || !cast.isCastConnected) return
+            if (source == null) {
+                fail(current.episode, lastPositionMs, "No se pudo enviar el episodio al dispositivo.")
+                return
+            }
+            lastSource = source
+            _state.value = latest.copy(local = false)
+            if (cast.isRemoteMedia(source.uri)) {
+                activePlayer().playWhenReady = latest.playing
+            } else {
+                cast.connectToEpisode(
+                    uri = source.uri,
+                    title = latest.episode.title,
+                    artist = latest.podcast?.title,
+                    startMs = lastPositionMs,
+                    playWhenReady = latest.playing,
+                )
+            }
+            attach(activePlayer())
+            if (latest.playing) startTicker()
+        }
+
+        private suspend fun remoteSource(episode: PodcastEpisode): EpisodePlaybackSource? =
+            (resolve(episode) as? ApiResult.Ok)?.value?.takeIf { !it.local }
+
+        /** Posición del motor local; a 0 (sin preparar) manda la última conocida. */
+        private fun localPosition(): Long = engine.player.currentPosition.takeIf { it > 0 } ?: lastPositionMs
 
         @OptIn(UnstableApi::class)
         private fun resumeLocally(current: State.Active) {

@@ -27,6 +27,10 @@ import com.izquierdojl.tolocharadio.feature.player.PlaybackVolumeController
 import com.izquierdojl.tolocharadio.feature.player.PlayerState
 import com.izquierdojl.tolocharadio.feature.player.PlayerStateType
 import com.izquierdojl.tolocharadio.feature.player.StationMediaItemFactory
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -34,6 +38,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -46,7 +51,7 @@ sealed interface CastNotice {
 
 @Singleton
 @OptIn(UnstableApi::class)
-@Suppress("LongParameterList")
+@Suppress("LongParameterList", "TooManyFunctions")
 class CastPlayerManager
     @Inject
     constructor(
@@ -58,6 +63,7 @@ class CastPlayerManager
         private val volume: PlaybackVolumeController,
         private val sessionState: PlaybackSessionState,
         private val localSessionPlayer: Player,
+        private val scope: CoroutineScope,
     ) {
         val exoPlayer: ExoPlayer
             get() = engine.player
@@ -69,6 +75,11 @@ class CastPlayerManager
 
         private val _notices = MutableSharedFlow<CastNotice>(extraBufferCapacity = 1)
         val notices: SharedFlow<CastNotice> = _notices.asSharedFlow()
+
+        private val _handoffs = MutableSharedFlow<StationDto>(extraBufferCapacity = 1)
+
+        /** Emisora que sonaba en local al conectar y debe pasar al receptor (bug 0073). */
+        val handoffs: SharedFlow<StationDto> = _handoffs.asSharedFlow()
 
         /** La app pidió desconectar: implica receptor detenido de forma segura. */
         private var userDisconnectRequested = false
@@ -83,6 +94,10 @@ class CastPlayerManager
 
         /** Error de reproducción remoto pendiente de mostrar (se limpia al recargar). */
         private var castError: PlayerState.Error? = null
+
+        /** Emisora enviada (o a punto de enviarse) que el receptor aún no ha empezado a cargar. */
+        private var loadPending = false
+        private var loadTimeout: Job? = null
 
         // FR-009: Audio focus management
         private val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
@@ -117,6 +132,11 @@ class CastPlayerManager
             castPlayer?.let { session.setPlayer(it) }
         }
 
+        /** El servicio libera su sesión: el gestor vive más que ella (bug 0073). */
+        fun clearMediaSession(session: androidx.media3.session.MediaSession) {
+            if (mediaSession === session) mediaSession = null
+        }
+
         private fun initCastContext() {
             if (!CastPermissions.areGranted(context)) {
                 android.util.Log.w(
@@ -147,8 +167,9 @@ class CastPlayerManager
                     sessionId: String,
                 ) {
                     userDisconnectRequested = false
-                    _connectionState.value = CastConnectionState.CONNECTED
-                    createCastPlayer(session)
+                    // Antes de crear el player: pedir el foco pausa el motor local.
+                    val handoff = CastHandoffPolicy.onSessionStarted(activeStationHolder.playerState)
+                    onConnected(session) { handoff }
                 }
 
                 override fun onSessionStartFailed(
@@ -196,8 +217,15 @@ class CastPlayerManager
                     session: CastSession,
                     wasSuspended: Boolean,
                 ) {
-                    _connectionState.value = CastConnectionState.CONNECTED
-                    createCastPlayer(session)
+                    val radioState = activeStationHolder.playerState
+                    val localActive = exoPlayer.playWhenReady && exoPlayer.playbackState != Player.STATE_IDLE
+                    onConnected(session) {
+                        CastHandoffPolicy.onSessionResumed(
+                            radioState = radioState,
+                            localEngineActive = localActive,
+                            remoteHasMedia = (castPlayer?.mediaItemCount ?: 0) > 0,
+                        )
+                    }
                 }
 
                 override fun onSessionResumeFailed(
@@ -226,6 +254,22 @@ class CastPlayerManager
                     _connectionState.value = CastConnectionState.RECONNECTING
                 }
             }
+
+        /**
+         * Publica `CONNECTED` con el `CastPlayer` ya creado: quien reacciona a la
+         * conexión envía el medio en el acto y antes se perdía (bug 0073).
+         */
+        private fun onConnected(
+            session: CastSession,
+            shouldHandOff: () -> Boolean,
+        ) {
+            createCastPlayer(session)
+            val station = activeStationHolder.station?.takeIf { shouldHandOff() }
+            if (station != null) markLoadPending()
+            _connectionState.value = CastConnectionState.CONNECTED
+            updateCastState()
+            station?.let { _handoffs.tryEmit(it) }
+        }
 
         /**
          * Crea el `CastPlayer` solo si no existe. En `onSessionResumed` NO se
@@ -257,7 +301,6 @@ class CastPlayerManager
             // FR-009: Request audio focus when connecting to Cast
             requestAudioFocus()
             lastDeviceName = currentDeviceName()
-            updateCastState()
         }
 
         /**
@@ -287,6 +330,7 @@ class CastPlayerManager
             castPlayer?.release()
             castPlayer = null
             castError = null
+            clearLoadPending()
             // FR-009: Abandon audio focus when disconnecting from Cast
             abandonAudioFocus()
             // Restore MediaSession to ExoPlayer
@@ -344,6 +388,10 @@ class CastPlayerManager
         private val castPlayerListener =
             object : Player.Listener {
                 override fun onPlaybackStateChanged(playbackState: Int) {
+                    if (playbackState == Player.STATE_BUFFERING || playbackState == Player.STATE_READY) {
+                        clearLoadPending()
+                        castError = null
+                    }
                     updateCastState()
                 }
 
@@ -354,6 +402,7 @@ class CastPlayerManager
                 override fun onPlayerError(error: PlaybackException) {
                     val station = activeStationHolder.station ?: return
                     android.util.Log.w("CastPlayerManager", "Error de reproducción Cast code=${error.errorCode}", error)
+                    clearLoadPending()
                     castError = PlayerState.Error(station, "No se pudo reproducir en el dispositivo.")
                     updateCastState()
                 }
@@ -375,13 +424,66 @@ class CastPlayerManager
 
         /** Estado real del reproductor remoto (`CastPlayer`), no del holder local. */
         private fun castPlaybackState(station: StationDto): PlayerState =
-            when (castPlayer?.playbackState) {
-                Player.STATE_READY ->
+            when {
+                loadPending -> PlayerState.Buffering(station)
+                castPlayer?.playbackState == Player.STATE_READY ->
                     if (castPlayer?.isPlaying == true) PlayerState.Playing(station) else PlayerState.Paused(station)
-                Player.STATE_BUFFERING -> PlayerState.Buffering(station)
-                Player.STATE_ENDED, Player.STATE_IDLE -> PlayerState.Idle
+                castPlayer?.playbackState == Player.STATE_ENDED ||
+                    castPlayer?.playbackState == Player.STATE_IDLE -> PlayerState.Idle
                 else -> PlayerState.Buffering(station)
             }
+
+        /**
+         * «Cargando…» hasta que el receptor empiece. `CastPlayer` no notifica los
+         * `LOAD` fallidos (`getPlayerError()` es siempre `null`): sin este límite
+         * el fallo sería mudo.
+         */
+        private fun markLoadPending() {
+            castError = null
+            loadPending = true
+            loadTimeout?.cancel()
+            loadTimeout =
+                scope.launch(Dispatchers.Main.immediate) {
+                    delay(LOAD_TIMEOUT_MS)
+                    android.util.Log.w("CastPlayerManager", "El receptor no ha empezado a cargar la emisora")
+                    reportLoadError("No se pudo reproducir en el dispositivo.")
+                }
+        }
+
+        private fun clearLoadPending() {
+            loadPending = false
+            loadTimeout?.cancel()
+            loadTimeout = null
+        }
+
+        /** El usuario canceló o paró antes de que el receptor empezara. */
+        fun cancelPendingLoad() {
+            if (!loadPending) return
+            clearLoadPending()
+            updateCastState()
+        }
+
+        /** La emisora activa no puede sonar en el receptor: se muestra como error. */
+        fun reportLoadError(message: String) {
+            clearLoadPending()
+            castError = PlayerState.Error(activeStationHolder.station ?: return, message)
+            updateCastState()
+        }
+
+        /** `true` si el receptor ya tiene cargado [uri]. */
+        fun isRemoteMedia(uri: String): Boolean {
+            val remote = castPlayer?.currentMediaItem?.localConfiguration?.uri
+            return remote?.toString() == uri
+        }
+
+        /** Player remoto, o `null` con aviso: un envío perdido no debe ser mudo. */
+        private fun connectedPlayer(): CastPlayer? {
+            val player = castPlayer.takeIf { isCastConnected }
+            if (player == null) {
+                android.util.Log.w("CastPlayerManager", "Envío descartado: sin receptor (${_connectionState.value})")
+            }
+            return player
+        }
 
         /** Estado del reproductor local (se refleja en el holder). */
         private fun localPlaybackState(station: StationDto): PlayerState =
@@ -403,15 +505,16 @@ class CastPlayerManager
             station: StationDto,
             source: PlaybackSource,
         ) {
-            if (!isCastConnected) return
-            val player = castPlayer ?: return
+            val player = connectedPlayer() ?: return
 
-            castError = null
             val baseUrl = runBlocking { prefs.baseUrl.first() }
             val item = mediaItemFactory.createForCast(station, source, baseUrl)
+            markLoadPending()
+            // Antes del item: Media3 envía el LOAD con `autoplay = playWhenReady`.
+            player.playWhenReady = true
             player.setMediaItem(item)
             player.prepare()
-            player.playWhenReady = true
+            updateCastState()
         }
 
         /**
@@ -424,17 +527,18 @@ class CastPlayerManager
             title: String,
             artist: String?,
             startMs: Long,
+            playWhenReady: Boolean = true,
         ) {
-            if (!isCastConnected) return
-            val player = castPlayer ?: return
+            val player = connectedPlayer() ?: return
 
+            clearLoadPending()
             castError = null
+            player.playWhenReady = playWhenReady
             player.setMediaItem(
                 mediaItemFactory.createEpisodeCastItem(uri, title, artist),
                 startMs.coerceAtLeast(0),
             )
             player.prepare()
-            player.playWhenReady = true
         }
 
         /**
@@ -451,11 +555,8 @@ class CastPlayerManager
             _castState.value = CastPlayerState.Local(state)
         }
 
-        fun release() {
-            sessionManagerListener?.let { listener ->
-                castContext?.sessionManager?.removeSessionManagerListener(listener, CastSession::class.java)
-            }
-            releaseCastPlayer()
-            castContext = null
+        private companion object {
+            /** Margen sobre el arranque más lento medido en un receptor real (~5 s). */
+            const val LOAD_TIMEOUT_MS = 30_000L
         }
     }

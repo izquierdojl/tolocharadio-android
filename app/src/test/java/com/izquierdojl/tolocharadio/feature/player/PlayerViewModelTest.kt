@@ -402,6 +402,13 @@ class PlayerViewModelTest {
     }
 
     @Test
+    fun `parar descarta el envio pendiente al receptor`() {
+        vm().stop()
+
+        verify(exactly = 1) { castPlayerManager.cancelPendingLoad() }
+    }
+
+    @Test
     fun `toggle pausa el CastPlayer cuando el estado efectivo es Playing`() {
         every { castPlayerManager.castState } returns
             MutableStateFlow<CastPlayerState>(

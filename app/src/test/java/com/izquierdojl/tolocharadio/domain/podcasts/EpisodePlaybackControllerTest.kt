@@ -7,6 +7,8 @@ import androidx.media3.exoplayer.ExoPlayer
 import com.izquierdojl.tolocharadio.MainDispatcherRule
 import com.izquierdojl.tolocharadio.cast.CastConnectionState
 import com.izquierdojl.tolocharadio.cast.CastPlayerManager
+import com.izquierdojl.tolocharadio.core.network.ApiResult
+import com.izquierdojl.tolocharadio.core.network.DomainError
 import com.izquierdojl.tolocharadio.core.network.FakeConnectivityMonitor
 import com.izquierdojl.tolocharadio.data.remote.dto.PodcastSummary
 import com.izquierdojl.tolocharadio.feature.player.EpisodeMediaSourceFactory
@@ -14,6 +16,7 @@ import com.izquierdojl.tolocharadio.feature.player.PlaybackClock
 import com.izquierdojl.tolocharadio.feature.player.PlaybackEngine
 import com.izquierdojl.tolocharadio.feature.player.VoiceBoostController
 import com.izquierdojl.tolocharadio.support.testEpisode
+import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
@@ -41,6 +44,9 @@ class EpisodePlaybackControllerTest {
     private val episodeSources = mockk<EpisodeMediaSourceFactory>(relaxed = true)
     private val episodePrefetch = mockk<EpisodePrefetch>(relaxed = true)
     private val voiceBoost = mockk<VoiceBoostController>(relaxed = true)
+    private val connectionState = MutableStateFlow(CastConnectionState.DISCONNECTED)
+    private val remotePlayer = mockk<Player>(relaxed = true)
+    private val resolve = mockk<ResolveEpisodePlaybackUseCase>(relaxed = true)
     private val connectivity = FakeConnectivityMonitor(initialOnline = true)
 
     private val episode = testEpisode(id = 3L)
@@ -51,7 +57,7 @@ class EpisodePlaybackControllerTest {
         every { engine.player } returns localPlayer
         every { cast.isCastConnected } returns false
         every { cast.activePlayer } returns localPlayer
-        every { cast.connectionState } returns MutableStateFlow(CastConnectionState.DISCONNECTED)
+        every { cast.connectionState } returns connectionState
         every { localPlayer.playbackState } returns Player.STATE_READY
         every { localPlayer.playerError } returns null
         return EpisodePlaybackController(
@@ -61,6 +67,7 @@ class EpisodePlaybackControllerTest {
             episodePrefetch = episodePrefetch,
             voiceBoost = voiceBoost,
             connectivity = connectivity,
+            resolve = resolve,
             clock = PlaybackClock { testScheduler.currentTime },
             scope = backgroundScope,
         )
@@ -96,6 +103,7 @@ class EpisodePlaybackControllerTest {
                     episodePrefetch = episodePrefetch,
                     voiceBoost = voiceBoost,
                     connectivity = connectivity,
+                    resolve = resolve,
                     clock = PlaybackClock { testScheduler.currentTime },
                     scope = backgroundScope,
                 )
@@ -325,5 +333,84 @@ class EpisodePlaybackControllerTest {
             listener.onIsPlayingChanged(true)
 
             assertEquals(true, controller.playingNow())
+        }
+
+    private fun connectCast() {
+        every { cast.isCastConnected } returns true
+        every { cast.activePlayer } returns remotePlayer
+        connectionState.value = CastConnectionState.CONNECTED
+    }
+
+    @Test
+    fun `conectar a mitad de episodio lo envia a Cast con su posicion`() =
+        runTest {
+            val controller = controller()
+            controller.play(source, episode, podcast, startMs = 0L, rate = 1f)
+            every { localPlayer.currentPosition } returns 95_000L
+
+            connectCast()
+
+            verify(exactly = 1) { cast.connectToEpisode(source.uri, episode.title, podcast.title, 95_000L) }
+            verify { localPlayer.stop() }
+            val active = controller.state.value as EpisodePlaybackController.State.Active
+            assertTrue(active.casting)
+            assertTrue(active.playing)
+            assertEquals(95_000L, active.positionMs)
+        }
+
+    @Test
+    fun `conectar con el episodio en pausa lo carga sin reproducir`() =
+        runTest {
+            val controller = controller()
+            controller.play(source, episode, podcast, startMs = 40_000L, rate = 1f)
+            controller.pause()
+
+            connectCast()
+
+            verify(exactly = 1) {
+                cast.connectToEpisode(source.uri, episode.title, podcast.title, 40_000L, playWhenReady = false)
+            }
+            assertEquals(false, controller.playingNow())
+        }
+
+    @Test
+    fun `una descarga se envia a Cast con su url firmada`() =
+        runTest {
+            val download = EpisodePlaybackSource("content://descargas/3", local = true, expiresAt = Long.MAX_VALUE)
+            coEvery { resolve(episode) } returns ApiResult.Ok(source)
+            val controller = controller()
+            controller.play(download, episode, podcast, startMs = 10_000L, rate = 1f)
+
+            connectCast()
+
+            verify(exactly = 1) { cast.connectToEpisode(source.uri, episode.title, podcast.title, 10_000L) }
+            verify(exactly = 0) { cast.connectToEpisode(download.uri, any(), any(), any(), any()) }
+        }
+
+    @Test
+    fun `sin url firmada la descarga acaba en error y no en silencio`() =
+        runTest {
+            val download = EpisodePlaybackSource("content://descargas/3", local = true, expiresAt = Long.MAX_VALUE)
+            coEvery { resolve(episode) } returns ApiResult.Err(DomainError.NotFound("x"))
+            val controller = controller()
+            controller.play(download, episode, podcast, startMs = 10_000L, rate = 1f)
+
+            connectCast()
+
+            assertTrue(controller.state.value is EpisodePlaybackController.State.Error)
+            verify(exactly = 0) { cast.connectToEpisode(any(), any(), any(), any(), any()) }
+        }
+
+    @Test
+    fun `reconectar con el episodio ya en el receptor no lo recarga`() =
+        runTest {
+            every { cast.isRemoteMedia(source.uri) } returns true
+            val controller = controller()
+            controller.play(source, episode, podcast, startMs = 0L, rate = 1f)
+
+            connectCast()
+
+            verify(exactly = 0) { cast.connectToEpisode(any(), any(), any(), any(), any()) }
+            assertTrue((controller.state.value as EpisodePlaybackController.State.Active).casting)
         }
 }

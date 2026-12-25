@@ -133,6 +133,7 @@ object PlayerModule {
         volume: PlaybackVolumeController,
         sessionState: PlaybackSessionState,
         recoveryAwarePlayer: RecoveryAwarePlayer,
+        @ApplicationScope scope: CoroutineScope,
     ): CastPlayerManager =
         CastPlayerManager(
             context = context,
@@ -143,5 +144,6 @@ object PlayerModule {
             volume = volume,
             sessionState = sessionState,
             localSessionPlayer = recoveryAwarePlayer,
+            scope = scope,
         )
 }

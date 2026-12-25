@@ -1,5 +1,6 @@
 package com.izquierdojl.tolocharadio.domain.podcasts
 
+import com.izquierdojl.tolocharadio.cast.CastPlayerManager
 import com.izquierdojl.tolocharadio.core.network.ApiResult
 import com.izquierdojl.tolocharadio.core.network.safeCall
 import com.izquierdojl.tolocharadio.data.local.InstancePrefs
@@ -23,6 +24,9 @@ const val PLAYBACK_REFRESH_MARGIN_SEC = 300L
 /**
  * Resuelve cómo reproducir: archivo local completo si existe
  * (ahorro de datos, FR-024) o URL firmada del servidor (research D3).
+ *
+ * Emitiendo se omite el archivo local: el receptor no puede leer un
+ * `content://` del móvil (bug 0073).
  */
 class ResolveEpisodePlaybackUseCase
     @Inject
@@ -30,9 +34,11 @@ class ResolveEpisodePlaybackUseCase
         private val api: PodcastsApi,
         private val downloads: DownloadsRepo,
         private val prefs: InstancePrefs,
+        private val cast: CastPlayerManager,
     ) {
         suspend operator fun invoke(episode: PodcastEpisode): ApiResult<EpisodePlaybackSource> {
-            downloads.localUriFor(episode.id)?.let { uri ->
+            val localUri = if (cast.isCastConnected) null else downloads.localUriFor(episode.id)
+            localUri?.let { uri ->
                 return ApiResult.Ok(EpisodePlaybackSource(uri, local = true, expiresAt = Long.MAX_VALUE))
             }
             return when (val r = safeCall { api.issuePlayback(episode.id) }) {

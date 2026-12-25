@@ -17,6 +17,7 @@ import androidx.media3.session.SessionError
 import androidx.media3.session.SessionResult
 import com.google.common.util.concurrent.Futures
 import com.izquierdojl.tolocharadio.R
+import com.izquierdojl.tolocharadio.cast.CastHandoffController
 import com.izquierdojl.tolocharadio.cast.CastPlayerManager
 import com.izquierdojl.tolocharadio.data.local.HeadsetControlSettingsCache
 import com.izquierdojl.tolocharadio.data.local.InstancePrefs
@@ -73,6 +74,9 @@ class RadioPlaybackService : MediaSessionService() {
 
     @Inject
     lateinit var recoveryManager: PlaybackRecoveryManager
+
+    @Inject
+    lateinit var castHandoff: CastHandoffController
 
     @Inject
     lateinit var recoveryAwarePlayer: RecoveryAwarePlayer
@@ -280,6 +284,7 @@ class RadioPlaybackService : MediaSessionService() {
         castPlayerManager.setMediaSession(session!!)
         updateMediaButtons()
         recoveryManager.start()
+        castHandoff.start()
         observeLocalPlayer()
         setMediaNotificationProvider(
             DefaultMediaNotificationProvider(this).apply {
@@ -412,6 +417,7 @@ class RadioPlaybackService : MediaSessionService() {
     override fun onDestroy() {
         serviceScope.cancel()
         recoveryManager.stop()
+        session?.let(castPlayerManager::clearMediaSession)
         session?.release()
         engine.player.stop()
         engine.player.clearMediaItems()
