@@ -37,7 +37,7 @@ class ResolveEpisodePlaybackUseCase
         private val cast: CastPlayerManager,
     ) {
         suspend operator fun invoke(episode: PodcastEpisode): ApiResult<EpisodePlaybackSource> {
-            val localUri = if (cast.isCastConnected) null else downloads.localUriFor(episode.id)
+            val localUri = if (cast.isCastActive) null else downloads.localUriFor(episode.id)
             localUri?.let { uri ->
                 return ApiResult.Ok(EpisodePlaybackSource(uri, local = true, expiresAt = Long.MAX_VALUE))
             }

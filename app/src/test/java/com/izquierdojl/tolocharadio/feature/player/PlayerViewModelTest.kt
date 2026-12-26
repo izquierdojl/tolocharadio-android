@@ -214,7 +214,7 @@ class PlayerViewModelTest {
     @Test
     fun `reproduccion en Cast no registra historial local`() =
         runTest {
-            every { castPlayerManager.isCastConnected } returns true
+            every { castPlayerManager.isCastActive } returns true
             coEvery { playback.status("u1") } returns
                 ApiResult.Ok(PlaybackStatusDto("u1", true, null))
             val viewModel = vm()
@@ -414,7 +414,7 @@ class PlayerViewModelTest {
             MutableStateFlow<CastPlayerState>(
                 CastPlayerState.Cast(PlayerState.Playing(station), "TV", CastConnectionState.CONNECTED),
             )
-        every { castPlayerManager.isCastConnected } returns true
+        every { castPlayerManager.isCastActive } returns true
         val castPlayer = mockk<Player>(relaxed = true)
         every { castPlayerManager.activePlayer } returns castPlayer
 
@@ -429,7 +429,7 @@ class PlayerViewModelTest {
             MutableStateFlow<CastPlayerState>(
                 CastPlayerState.Cast(PlayerState.Paused(station), "TV", CastConnectionState.CONNECTED),
             )
-        every { castPlayerManager.isCastConnected } returns true
+        every { castPlayerManager.isCastActive } returns true
         val castPlayer = mockk<Player>(relaxed = true)
         every { castPlayerManager.activePlayer } returns castPlayer
 
@@ -446,7 +446,7 @@ class PlayerViewModelTest {
                 MutableStateFlow<CastPlayerState>(
                     CastPlayerState.Cast(PlayerState.Error(station, "boom"), "TV", CastConnectionState.CONNECTED),
                 )
-            every { castPlayerManager.isCastConnected } returns true
+            every { castPlayerManager.isCastActive } returns true
             coEvery { playback.status("u1") } returns ApiResult.Ok(PlaybackStatusDto("u1", true, null))
 
             val viewModel = vm()
@@ -495,7 +495,7 @@ class PlayerViewModelTest {
     @Test
     fun `sesion Cast perdida reenvia la emisora al reconectar`() =
         runTest {
-            every { castPlayerManager.isCastConnected } returns true
+            every { castPlayerManager.isCastActive } returns true
             coEvery { playback.status("u1") } returns ApiResult.Ok(PlaybackStatusDto("u1", true, null))
             val viewModel = vm()
             viewModel.play(station)
@@ -516,7 +516,7 @@ class PlayerViewModelTest {
     @Test
     fun `retry con Cast conectado en idle reenvia la emisora`() =
         runTest {
-            every { castPlayerManager.isCastConnected } returns true
+            every { castPlayerManager.isCastActive } returns true
             every { castPlayerManager.castState } returns
                 MutableStateFlow<CastPlayerState>(
                     CastPlayerState.Cast(PlayerState.Idle, "TV", CastConnectionState.CONNECTED),
@@ -539,7 +539,7 @@ class PlayerViewModelTest {
     @Test
     fun `sesion Cast perdida no reenvia a un dispositivo distinto`() =
         runTest {
-            every { castPlayerManager.isCastConnected } returns true
+            every { castPlayerManager.isCastActive } returns true
             every { castPlayerManager.castState } returns
                 MutableStateFlow<CastPlayerState>(
                     CastPlayerState.Cast(PlayerState.Idle, "TV LG", CastConnectionState.CONNECTED),

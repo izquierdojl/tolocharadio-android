@@ -63,6 +63,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.google.android.gms.cast.framework.CastButtonFactory
+import com.izquierdojl.tolocharadio.cast.CastNotice
 import com.izquierdojl.tolocharadio.cast.CastPlayerState
 import com.izquierdojl.tolocharadio.core.ui.components.TolochaTestTags
 import com.izquierdojl.tolocharadio.core.ui.components.rememberReducedMotion
@@ -524,6 +525,16 @@ private fun TolochaMiniPlayer(
     onOpenEpisode: () -> Unit,
 ) {
     if (episodeUi.episode != null) {
+        // La radio muestra esta pérdida en su propio estado; el episodio queda en pausa.
+        LaunchedEffect(playerVm) {
+            playerVm.castPlayerManager.notices.collect { notice ->
+                if (notice is CastNotice.SessionLost) {
+                    snackbar.showSnackbar(
+                        "Se perdió la conexión con ${notice.deviceName}. Puede seguir sonando allí.",
+                    )
+                }
+            }
+        }
         EpisodeMiniPlayer(onOpenFullPlayer = onOpenEpisode)
     } else {
         MiniPlayer(viewModel = playerVm, snackbar = snackbar, onEditServer = onEditServer)

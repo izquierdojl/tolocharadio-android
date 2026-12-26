@@ -326,7 +326,7 @@ class RadioPlaybackService : MediaSessionService() {
             engine.playerFlow.collect { player ->
                 recoveryAwarePlayer.updateDelegate(player)
                 applySkipIncrements(player)
-                if (!castPlayerManager.isCastConnected) {
+                if (!castPlayerManager.isCastActive) {
                     session?.setPlayer(recoveryAwarePlayer)
                 }
                 engine.takePendingRelease()?.let { old ->
@@ -347,7 +347,7 @@ class RadioPlaybackService : MediaSessionService() {
         try {
             val station = activeStationHolder.station
             val wasPlaying = engine.player.playWhenReady
-            val castConnected = castPlayerManager.isCastConnected
+            val castConnected = castPlayerManager.isCastActive
             val swap = engine.swap(profile)
             swap.old.stop()
             swap.old.clearMediaItems()

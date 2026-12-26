@@ -56,6 +56,7 @@ class EpisodePlaybackControllerTest {
     private fun TestScope.controller(): EpisodePlaybackController {
         every { engine.player } returns localPlayer
         every { cast.isCastConnected } returns false
+        every { cast.isCastActive } returns false
         every { cast.activePlayer } returns localPlayer
         every { cast.connectionState } returns connectionState
         every { localPlayer.playbackState } returns Player.STATE_READY
@@ -93,6 +94,7 @@ class EpisodePlaybackControllerTest {
     fun `play en Cast propaga la posicion de reanudacion`() =
         runTest {
             every { cast.isCastConnected } returns true
+            every { cast.isCastActive } returns true
             every { cast.activePlayer } returns localPlayer
             every { cast.connectionState } returns MutableStateFlow(CastConnectionState.CONNECTED)
             val controller =
@@ -337,6 +339,7 @@ class EpisodePlaybackControllerTest {
 
     private fun connectCast() {
         every { cast.isCastConnected } returns true
+        every { cast.isCastActive } returns true
         every { cast.activePlayer } returns remotePlayer
         connectionState.value = CastConnectionState.CONNECTED
     }
@@ -412,5 +415,207 @@ class EpisodePlaybackControllerTest {
 
             verify(exactly = 0) { cast.connectToEpisode(any(), any(), any(), any(), any()) }
             assertTrue((controller.state.value as EpisodePlaybackController.State.Active).casting)
+        }
+
+    private fun suspendCast() {
+        every { cast.isCastConnected } returns false
+        connectionState.value = CastConnectionState.RECONNECTING
+    }
+
+    private fun endCast(byUser: Boolean) {
+        every { cast.isCastConnected } returns false
+        every { cast.isCastActive } returns false
+        every { cast.activePlayer } returns localPlayer
+        every { cast.endedByUser } returns byUser
+        connectionState.value = CastConnectionState.DISCONNECTED
+    }
+
+    private fun remoteListener(): Player.Listener {
+        val listener = slot<Player.Listener>()
+        verify { remotePlayer.addListener(capture(listener)) }
+        return listener.captured
+    }
+
+    private fun active(controller: EpisodePlaybackController): EpisodePlaybackController.State.Active {
+        return controller.state.value as EpisodePlaybackController.State.Active
+    }
+
+    @Test
+    fun `una suspension de Cast no arranca el movil ni recarga al volver`() =
+        runTest {
+            val controller = controller()
+            controller.play(source, episode, podcast, startMs = 0L, rate = 1f)
+            connectCast()
+
+            suspendCast()
+            assertTrue(active(controller).casting)
+            assertTrue(active(controller).playing)
+            connectCast()
+
+            verify(exactly = 1) { episodeSources.create(any(), any(), any()) }
+            verify(exactly = 1) { cast.connectToEpisode(any(), any(), any(), any(), any()) }
+        }
+
+    @Test
+    fun `perder el receptor deja el episodio en pausa en el movil`() =
+        runTest {
+            val controller = controller()
+            controller.play(source, episode, podcast, startMs = 70_000L, rate = 1f)
+            connectCast()
+            suspendCast()
+
+            endCast(byUser = false)
+
+            assertFalse(active(controller).playing)
+            assertFalse(active(controller).casting)
+            assertEquals(70_000L, active(controller).positionMs)
+            verify { localPlayer.playWhenReady = false }
+            verify(exactly = 1) { localPlayer.playWhenReady = true }
+        }
+
+    @Test
+    fun `al volver al movil se renueva la url firmada vencida`() =
+        runTest {
+            val fresh = source.copy(uri = "https://cdn/e.mp3?nueva")
+            val controller = controller()
+            controller.play(source, episode, podcast, startMs = 0L, rate = 1f)
+            connectCast()
+            every { resolve.needsRefresh(source, any(), any()) } returns true
+            coEvery { resolve(episode) } returns ApiResult.Ok(fresh)
+
+            endCast(byUser = false)
+            connectCast()
+
+            verify(exactly = 2) { episodeSources.create(any(), any(), any()) }
+            verify(exactly = 1) { cast.connectToEpisode(fresh.uri, any(), any(), any(), any()) }
+        }
+
+    @Test
+    fun `reconectar tras una perdida continua sonando en el receptor`() =
+        runTest {
+            val controller = controller()
+            controller.play(source, episode, podcast, startMs = 0L, rate = 1f)
+            connectCast()
+            endCast(byUser = false)
+
+            connectCast()
+
+            assertTrue(active(controller).playing)
+            verify(exactly = 0) {
+                cast.connectToEpisode(any(), any(), any(), any(), playWhenReady = false)
+            }
+        }
+
+    @Test
+    fun `parar Cast a proposito continua sonando en el movil`() =
+        runTest {
+            val controller = controller()
+            controller.play(source, episode, podcast, startMs = 0L, rate = 1f)
+            connectCast()
+
+            endCast(byUser = true)
+
+            assertTrue(active(controller).playing)
+            verify(exactly = 2) { localPlayer.playWhenReady = true }
+        }
+
+    @Test
+    fun `el final en el receptor avanza la cola con la duracion conocida`() =
+        runTest {
+            every { remotePlayer.duration } returns -9_223_372_036_854_775_807L
+            val controller = controller()
+            val events = eventsOf(controller)
+            controller.play(source, episode, podcast, startMs = 0L, rate = 1f)
+            connectCast()
+            val listener = remoteListener()
+            listener.onPlaybackStateChanged(Player.STATE_READY)
+
+            every { cast.hasRemoteFinished() } returns true
+            listener.onPlaybackStateChanged(Player.STATE_IDLE)
+
+            assertEquals(listOf(EpisodePlayerEvent.Ended(episode.id, 1_800L)), events)
+        }
+
+    @Test
+    fun `un reposo del receptor sin final no avanza la cola`() =
+        runTest {
+            val controller = controller()
+            val events = eventsOf(controller)
+            controller.play(source, episode, podcast, startMs = 0L, rate = 1f)
+            connectCast()
+            val listener = remoteListener()
+            listener.onPlaybackStateChanged(Player.STATE_READY)
+
+            listener.onPlaybackStateChanged(Player.STATE_IDLE)
+
+            assertTrue(events.isEmpty())
+        }
+
+    @Test
+    fun `el final del episodio anterior no salta el que aun no ha cargado`() =
+        runTest {
+            val controller = controller()
+            val events = eventsOf(controller)
+            connectCast()
+            every { cast.hasRemoteFinished() } returns true
+
+            controller.play(source, episode, podcast, startMs = 0L, rate = 1f)
+            testScheduler.advanceTimeBy(5_000)
+
+            assertTrue(events.isEmpty())
+        }
+
+    @Test
+    fun `si termino durante la suspension la cola avanza al volver`() =
+        runTest {
+            val controller = controller()
+            val events = eventsOf(controller)
+            controller.play(source, episode, podcast, startMs = 0L, rate = 1f)
+            connectCast()
+            remoteListener().onPlaybackStateChanged(Player.STATE_READY)
+            suspendCast()
+            every { cast.hasRemoteFinished() } returns true
+            testScheduler.advanceTimeBy(3_000)
+            assertTrue(events.isEmpty())
+
+            connectCast()
+            testScheduler.advanceTimeBy(3_000)
+
+            assertEquals(1, events.size)
+        }
+
+    @Test
+    fun `un episodio elegido durante la suspension se envia al volver`() =
+        runTest {
+            val controller = controller()
+            controller.play(source, episode, podcast, startMs = 0L, rate = 1f)
+            connectCast()
+            suspendCast()
+            every { remotePlayer.currentPosition } returns 900_000L
+            val other = testEpisode(id = 4L)
+            val otherSource = source.copy(uri = "https://cdn/f.mp3")
+
+            controller.play(otherSource, other, podcast, startMs = 20_000L, rate = 1f)
+            testScheduler.advanceTimeBy(3_000)
+            verify(exactly = 0) { cast.connectToEpisode(otherSource.uri, any(), any(), any(), any()) }
+            connectCast()
+
+            verify(exactly = 1) {
+                cast.connectToEpisode(otherSource.uri, other.title, podcast.title, 20_000L)
+            }
+        }
+
+    @Test
+    fun `pausar durante la suspension se recuerda para el receptor`() =
+        runTest {
+            val controller = controller()
+            controller.play(source, episode, podcast, startMs = 0L, rate = 1f)
+            connectCast()
+            suspendCast()
+
+            controller.pause()
+
+            verify { cast.deferPlayWhenReady(false) }
+            assertFalse(active(controller).playing)
         }
 }
