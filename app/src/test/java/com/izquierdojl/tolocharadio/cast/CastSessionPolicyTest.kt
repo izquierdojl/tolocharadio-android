@@ -23,6 +23,18 @@ class CastSessionPolicyTest {
     }
 
     @Test
+    fun `hay relevo si falta el medio y se espera un episodio`() {
+        val idle = Player.STATE_IDLE
+        val loading = Player.STATE_BUFFERING
+        assertTrue(CastSessionPolicy.isRelaying(true, resolving = true, episodePlaying = false, idle))
+        assertTrue(CastSessionPolicy.isRelaying(true, resolving = false, episodePlaying = true, idle))
+        assertFalse(CastSessionPolicy.isRelaying(true, resolving = false, episodePlaying = false, idle))
+        assertFalse(CastSessionPolicy.isRelaying(false, resolving = true, episodePlaying = true, idle))
+        assertFalse(CastSessionPolicy.isRelaying(true, resolving = false, episodePlaying = true, Player.STATE_READY))
+        assertFalse(CastSessionPolicy.isRelaying(true, resolving = false, episodePlaying = true, loading))
+    }
+
+    @Test
     fun `solo el reposo por final cuenta como terminado`() {
         val idle = MediaStatus.PLAYER_STATE_IDLE
         assertTrue(CastSessionPolicy.hasFinished(idle, MediaStatus.IDLE_REASON_FINISHED))

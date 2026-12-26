@@ -26,6 +26,19 @@ object CastSessionPolicy {
         playerState == MediaStatus.PLAYER_STATE_IDLE &&
             idleReason == MediaStatus.IDLE_REASON_FINISHED
 
+    /**
+     * El receptor está sin medio entre dos episodios: uno se está resolviendo o
+     * ya se envió y aún no carga.
+     */
+    fun isRelaying(
+        active: Boolean,
+        resolving: Boolean,
+        episodePlaying: Boolean,
+        playbackState: Int,
+    ): Boolean =
+        active && (resolving || episodePlaying) &&
+            playbackState != Player.STATE_READY && playbackState != Player.STATE_BUFFERING
+
     /** El móvil solo debe seguir despierto mientras el receptor reproduce o carga. */
     fun shouldStayAwake(
         active: Boolean,
