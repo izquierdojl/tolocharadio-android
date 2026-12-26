@@ -6,17 +6,14 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.GraphicEq
@@ -27,9 +24,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
@@ -42,6 +41,14 @@ private const val EQUALIZER_BAR_COUNT = 3
 private const val EQUALIZER_BAR_MIN_DP = 5f
 private const val EQUALIZER_BAR_RANGE_DP = 8f
 private const val EQUALIZER_BAR_STATIC_DP = 10f
+private val EQUALIZER_BAR_WIDTH = 3.dp
+private val EQUALIZER_BAR_GAP = 2.dp
+
+/** Hueco del indicador, común a todos los estados para que el badge no cambie de tamaño. */
+private val BADGE_INDICATOR_SIZE = 14.dp
+
+/** Con el hueco de 14 dp da 20 dp: el alto de línea de `titleSmall`, sin estirar la fila. */
+private val COMPACT_BADGE_PADDING = 3.dp
 
 /**
  * Indicador de estado de una emisora en tarjetas y filas.
@@ -69,17 +76,17 @@ fun StationPlaybackBadge(
         contentColor = colors.onSurface,
     ) {
         if (compact) {
-            Box(Modifier.padding(4.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.padding(COMPACT_BADGE_PADDING), contentAlignment = Alignment.Center) {
                 if (state == StationPlaybackUiState.Loading) {
                     CircularProgressIndicator(
-                        modifier = Modifier.size(12.dp),
+                        modifier = Modifier.size(BADGE_INDICATOR_SIZE),
                         strokeWidth = 1.5.dp,
                         color = colors.onSurface,
                     )
                 } else if (state == StationPlaybackUiState.Playing) {
                     EqualizerBars(color = colors.onSurface)
                 } else {
-                    Icon(icon!!, contentDescription = null, modifier = Modifier.size(14.dp))
+                    Icon(icon!!, contentDescription = null, modifier = Modifier.size(BADGE_INDICATOR_SIZE))
                 }
             }
         } else {
@@ -89,14 +96,14 @@ fun StationPlaybackBadge(
             ) {
                 if (state == StationPlaybackUiState.Loading) {
                     CircularProgressIndicator(
-                        modifier = Modifier.size(12.dp),
+                        modifier = Modifier.size(BADGE_INDICATOR_SIZE),
                         strokeWidth = 1.5.dp,
                         color = colors.onSurface,
                     )
                 } else if (state == StationPlaybackUiState.Playing) {
                     EqualizerBars(color = colors.onSurface)
                 } else {
-                    Icon(icon!!, contentDescription = null, modifier = Modifier.size(14.dp))
+                    Icon(icon!!, contentDescription = null, modifier = Modifier.size(BADGE_INDICATOR_SIZE))
                 }
                 Spacer(Modifier.width(4.dp))
                 Text(text, style = MaterialTheme.typography.labelSmall, maxLines = 1)
@@ -135,43 +142,49 @@ private fun badgeIcon(state: StationPlaybackUiState): ImageVector? =
  * Barras de ecualización del estado «sonando» (spec 0068, FR-026): tres barras con
  * transición infinita declarativa. Con reducción de movimiento quedan estáticas.
  * Es el único elemento animado en bucle del catálogo (la reproducción activa).
+ *
+ * El tamaño de layout es fijo y la animación solo se lee al dibujar: si cambiase la
+ * altura medida, la fila y la lista que la contienen oscilarían (bug 0075).
  */
 @Composable
 private fun EqualizerBars(color: Color) {
     val reducedMotion = rememberReducedMotion()
     val transition = rememberInfiniteTransition(label = "equalizer")
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        repeat(EQUALIZER_BAR_COUNT) { index ->
-            val fraction by
-                transition.animateFloat(
-                    initialValue = 0.45f,
-                    targetValue = 1f,
-                    animationSpec =
-                        infiniteRepeatable(
-                            animation =
-                                tween(
-                                    durationMillis = 420,
-                                    delayMillis = index * 130,
-                                    easing = LinearEasing,
-                                ),
-                            repeatMode = RepeatMode.Reverse,
-                        ),
-                    label = "equalizer-bar-$index",
-                )
+    val fractions =
+        List(EQUALIZER_BAR_COUNT) { index ->
+            transition.animateFloat(
+                initialValue = 0.45f,
+                targetValue = 1f,
+                animationSpec =
+                    infiniteRepeatable(
+                        animation =
+                            tween(
+                                durationMillis = 420,
+                                delayMillis = index * 130,
+                                easing = LinearEasing,
+                            ),
+                        repeatMode = RepeatMode.Reverse,
+                    ),
+                label = "equalizer-bar-$index",
+            )
+        }
+    Canvas(Modifier.size(BADGE_INDICATOR_SIZE)) {
+        val barWidth = EQUALIZER_BAR_WIDTH.toPx()
+        val step = barWidth + EQUALIZER_BAR_GAP.toPx()
+        val startX = (size.width - step * (EQUALIZER_BAR_COUNT - 1) - barWidth) / 2
+        fractions.forEachIndexed { index, fraction ->
             val heightDp =
                 if (reducedMotion) {
                     EQUALIZER_BAR_STATIC_DP
                 } else {
-                    EQUALIZER_BAR_MIN_DP + EQUALIZER_BAR_RANGE_DP * fraction
+                    EQUALIZER_BAR_MIN_DP + EQUALIZER_BAR_RANGE_DP * fraction.value
                 }
-            Box(
-                Modifier
-                    .width(3.dp)
-                    .height(heightDp.dp)
-                    .background(color, RoundedCornerShape(2.dp)),
+            val barHeight = heightDp.dp.toPx()
+            drawRoundRect(
+                color = color,
+                topLeft = Offset(startX + step * index, (size.height - barHeight) / 2),
+                size = Size(barWidth, barHeight),
+                cornerRadius = CornerRadius(barWidth / 2),
             )
         }
     }
