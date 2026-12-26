@@ -35,7 +35,7 @@ Una suspensión de la sesión Cast ya no arranca el móvil: el receptor sigue si
 
 - `./gradlew assembleDebug testDebugUnitTest detekt ktlintCheck lintDebug` -> todo en verde; 1247 tests, 0 fallos
 - Al reintroducir los defectos iniciales fallan 10 tests; con el arreglo pasan todos.
-- Manual checks: los de `test.md`, hechos con la primera corrección (`e25ad23`). **El relevo sin perder el primer plano falta por probar en dispositivo**.
+- Manual checks: los de `test.md`. Cola, primer plano y corte de Wi-Fi comprobados en dispositivo; falta la radio en emisión larga.
 
 ## Deviations from Assessment
 
