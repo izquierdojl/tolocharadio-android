@@ -25,7 +25,7 @@ class ResolveEpisodePlaybackUseCaseTest {
         mockk {
             every { baseUrl } returns kotlinx.coroutines.flow.MutableStateFlow("https://srv.example")
         }
-    private val cast = mockk<CastPlayerManager> { every { isCastConnected } returns false }
+    private val cast = mockk<CastPlayerManager> { every { isCastActive } returns false }
     private val useCase = ResolveEpisodePlaybackUseCase(api, downloads, prefs, cast)
     private val episode = PodcastEpisode(11L, 7L, "E1")
 
@@ -56,7 +56,7 @@ class ResolveEpisodePlaybackUseCaseTest {
     @Test
     fun `emitiendo omite la descarga y pide la url firmada`() =
         runTest {
-            every { cast.isCastConnected } returns true
+            every { cast.isCastActive } returns true
             coEvery { downloads.localUriFor(11L) } returns "content://descargas/11"
             coEvery { api.issuePlayback(11L) } returns
                 Response.success(IssuedToken("/api/v1/podcasts/episodes/11/stream?sig=x", 9_999_999_999L))

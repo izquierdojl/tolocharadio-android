@@ -89,8 +89,9 @@ fun EpisodePlaybackController.State.isAudioActive(): Boolean =
  * presupuesto de [RecoveryPolicy] (bug 0057).
  *
  * Emite al receptor cuando hay sesión Cast (misma política que la
- * radio, T042); si se pierde la conexión, reanuda en local en la
- * última posición conocida. La radio y los episodios nunca suenan a
+ * radio, T042). Una suspensión no lo devuelve al móvil, porque el receptor
+ * sigue sonando; si la sesión termina, queda en local en la última posición
+ * conocida, sonando solo si el usuario la paró (bug 0074). La radio y los episodios nunca suenan a
  * la vez: quien arranca corta al otro (PlayerViewModel ↔ [stopExternal]).
  */
 @Singleton
@@ -182,6 +183,15 @@ class EpisodePlaybackController
         private var lastPositionMs: Long = 0L
         private var pendingReload = false
 
+        /** El episodio actual aún no se ha enviado al receptor (sesión suspendida). */
+        private var pendingSend = false
+
+        /** El receptor llegó a cargar el episodio actual: un final previo no es suyo. */
+        private var remoteStarted = false
+
+        /** Se perdió el receptor mientras sonaba: al volver a conectar, continúa. */
+        private var lostWhilePlaying = false
+
         /** `true` cuando un episodio ocupa el player (la radio debe ignorar eventos). */
         fun isEpisodeActive(): Boolean = _state.value.let { it !is State.Idle && it !is State.Cued }
 
@@ -189,6 +199,7 @@ class EpisodePlaybackController
             object : Player.Listener {
                 override fun onPlaybackStateChanged(playbackState: Int) {
                     when (playbackState) {
+                        Player.STATE_BUFFERING, Player.STATE_READY -> remoteStarted = cast.isCastActive
                         Player.STATE_ENDED -> onEnded()
                         Player.STATE_IDLE -> onPlayerIdle()
                         else -> Unit
@@ -243,10 +254,10 @@ class EpisodePlaybackController
             scope.launch(Dispatchers.Main.immediate) {
                 cast.connectionState.collect {
                     val current = _state.value as? State.Active ?: return@collect
-                    if (cast.isCastConnected && !current.casting) {
-                        handOffToCast(current)
-                    } else if (!cast.isCastConnected && current.casting) {
-                        resumeLocally(current)
+                    when {
+                        cast.isCastConnected && !current.casting -> handOffToCast(current)
+                        cast.isCastConnected && pendingSend -> sendToCast(current)
+                        !cast.isCastActive && current.casting -> resumeLocally(current)
                     }
                 }
             }
@@ -264,6 +275,9 @@ class EpisodePlaybackController
             finalized = false
             userPaused = false
             pendingReload = false
+            pendingSend = false
+            remoteStarted = false
+            lostWhilePlaying = false
             cancelRecovery()
             stopTicker()
             lastSource = source
@@ -272,11 +286,16 @@ class EpisodePlaybackController
             lastRate = rate
             lastPositionMs = startMs
             _state.value = State.Loading(episode)
-            val casting = cast.isCastConnected
+            val casting = cast.isCastActive
             voiceBoost.setEpisodeActive(true)
             voiceBoost.setCastConnected(casting)
             if (casting) {
-                cast.connectToEpisode(source.uri, episode.title, podcast?.title, startMs)
+                if (cast.isCastConnected) {
+                    cast.connectToEpisode(source.uri, episode.title, podcast?.title, startMs)
+                } else {
+                    // Suspendida: se envía cuando el receptor vuelva.
+                    pendingSend = true
+                }
                 attach(activePlayer())
             } else {
                 engine.ensureKind(ContentKind.VOD)
@@ -310,10 +329,12 @@ class EpisodePlaybackController
         fun pause() {
             if (_state.value is State.Cued) return
             userPaused = true
+            lostWhilePlaying = false
             episodePrefetch.stop()
             cancelRecovery()
             markPaused()
             activePlayer().playWhenReady = false
+            cast.deferPlayWhenReady(false)
             reattach()
         }
 
@@ -325,6 +346,7 @@ class EpisodePlaybackController
             // Sin fuente no hay nada que reanudar: la resuelve el coordinador.
             if (_state.value is State.Cued) return
             userPaused = false
+            lostWhilePlaying = false
             val source = lastSource
             val episode = lastEpisode
             val failed = _state.value as? State.Error
@@ -339,6 +361,7 @@ class EpisodePlaybackController
             val paused = _state.value as? State.Active
             if (paused != null) _state.value = paused.copy(playing = true)
             activePlayer().playWhenReady = true
+            cast.deferPlayWhenReady(true)
             if (paused != null && !paused.playing) {
                 startTicker()
                 lastSource?.let { episodePrefetch.start(it, paused.episode.id, knownPosition()) }
@@ -352,6 +375,8 @@ class EpisodePlaybackController
                 _state.value = cued.copy(positionMs = clampTo(position, cued.durationMs))
                 return
             }
+            // Suspendida, el receptor no puede atender el salto: no se finge.
+            if (cast.isCastActive && !cast.isCastConnected && !pendingSend) return
             lastPositionMs = position
             activePlayer().seekTo(position)
             syncPosition()
@@ -413,12 +438,15 @@ class EpisodePlaybackController
             detach()
             activePlayer().stop()
             activePlayer().clearMediaItems()
+            cast.deferStop()
         }
 
         private fun finish(position: Long): Long {
             finalized = true
             userPaused = true
             pendingReload = false
+            pendingSend = false
+            lostWhilePlaying = false
             episodePrefetch.stop()
             cancelRecovery()
             stopTicker()
@@ -447,7 +475,7 @@ class EpisodePlaybackController
 
         private fun reattach() {
             if (_state.value is State.Idle || _state.value is State.Cued) return
-            if (cast.isCastConnected) attach(activePlayer()) else attach(engine.player)
+            if (cast.isCastActive) attach(activePlayer()) else attach(engine.player)
         }
 
         private fun markPaused() {
@@ -485,13 +513,25 @@ class EpisodePlaybackController
             engine.player.stop()
             engine.player.clearMediaItems()
             voiceBoost.setCastConnected(true)
-            _state.value = current.copy(positionMs = position, casting = true)
+            val handedOff =
+                current.copy(playing = current.playing || lostWhilePlaying, positionMs = position, casting = true)
+            lostWhilePlaying = false
+            _state.value = handedOff
+            sendToCast(handedOff)
+        }
+
+        /** Envía al receptor el episodio [current]; si se suspende antes, queda pendiente. */
+        private suspend fun sendToCast(current: State.Active) {
+            val local = lastSource ?: return
+            pendingSend = true
+            remoteStarted = false
             // El receptor no puede leer una descarga ni una URL firmada ya vencida.
             val unusable = local.local || resolve.needsRefresh(local, System.currentTimeMillis() / MS_PER_SEC)
             val source = if (unusable) remoteSource(current.episode) else local
             val latest = _state.value as? State.Active
             // Durante la espera pudo cambiar el episodio o terminar la sesión.
             if (latest?.episode?.id != current.episode.id || lastSource !== local || !cast.isCastConnected) return
+            pendingSend = false
             if (source == null) {
                 fail(current.episode, lastPositionMs, "No se pudo enviar el episodio al dispositivo.")
                 return
@@ -499,6 +539,7 @@ class EpisodePlaybackController
             lastSource = source
             _state.value = latest.copy(local = false)
             if (cast.isRemoteMedia(source.uri)) {
+                remoteStarted = true
                 activePlayer().playWhenReady = latest.playing
             } else {
                 cast.connectToEpisode(
@@ -513,6 +554,15 @@ class EpisodePlaybackController
             if (latest.playing) startTicker()
         }
 
+        /** Tras horas emitiendo, la URL firmada puede haber vencido. */
+        private suspend fun refreshed(
+            source: EpisodePlaybackSource,
+            episode: PodcastEpisode,
+        ): EpisodePlaybackSource {
+            if (!resolve.needsRefresh(source, System.currentTimeMillis() / MS_PER_SEC)) return source
+            return (resolve(episode) as? ApiResult.Ok)?.value ?: source
+        }
+
         private suspend fun remoteSource(episode: PodcastEpisode): EpisodePlaybackSource? =
             (resolve(episode) as? ApiResult.Ok)?.value?.takeIf { !it.local }
 
@@ -520,15 +570,27 @@ class EpisodePlaybackController
         private fun localPosition(): Long = engine.player.currentPosition.takeIf { it > 0 } ?: lastPositionMs
 
         @OptIn(UnstableApi::class)
-        private fun resumeLocally(current: State.Active) {
-            val source = lastSource ?: return
+        private suspend fun resumeLocally(current: State.Active) {
+            val sent = lastSource ?: return
+            // Si se vuelve a conectar durante la espera, el episodio sigue sin enviar.
+            pendingSend = true
+            val source = refreshed(sent, current.episode)
+            val latest = _state.value as? State.Active
+            if (latest?.episode?.id != current.episode.id || lastSource !== sent || cast.isCastActive) return
+            lastSource = source
+            // Si el usuario no lo paró, el receptor puede seguir sonando: en pausa.
+            val playing = latest.playing && cast.endedByUser
+            lostWhilePlaying = latest.playing && !playing
+            pendingSend = false
             detach()
-            loadLocally(source, current.episode, current.podcast, current.positionMs)
-            engine.player.setPlaybackSpeed(current.rate)
-            engine.player.playWhenReady = current.playing
+            if (!playing) stopTicker()
+            engine.ensureKind(ContentKind.VOD)
+            loadLocally(source, latest.episode, latest.podcast, latest.positionMs)
+            engine.player.setPlaybackSpeed(latest.rate)
+            engine.player.playWhenReady = playing
             attach(engine.player)
             voiceBoost.setCastConnected(false)
-            _state.value = current.copy(casting = false)
+            _state.value = latest.copy(playing = playing, local = source.local, casting = false)
         }
 
         private fun onEnded() {
@@ -540,7 +602,12 @@ class EpisodePlaybackController
             episodePrefetch.stop()
             cancelRecovery()
             stopTicker()
-            val durationSec = (durationOf() / MS_PER_SEC).coerceAtLeast(0)
+            // El receptor ya descargó el medio al terminar: vale la última duración vista.
+            val durationMs =
+                durationOf().takeIf { it > 0 }
+                    ?: current.durationMs.takeIf { it > 0 }
+                    ?: knownDurationMs(current.episode)
+            val durationSec = durationMs / MS_PER_SEC
             _events.tryEmit(EpisodePlayerEvent.Ended(current.episode.id, durationSec))
             detach()
             _state.value = State.Idle
@@ -555,10 +622,25 @@ class EpisodePlaybackController
          * controlador. Emitiendo, el final de sesión lo gestiona Cast.
          */
         private fun onPlayerIdle() {
-            if (finalized || cast.isCastConnected || recoveryJob?.isActive == true) return
+            if (cast.isCastActive) {
+                endIfRemoteFinished()
+                return
+            }
+            if (finalized || recoveryJob?.isActive == true) return
             if (activePlayer().playerError != null) return
             val current = _state.value as? State.Active ?: return
             _events.tryEmit(EpisodePlayerEvent.StoppedExternally(current.episode.id, knownPosition()))
+        }
+
+        /**
+         * Final natural en el receptor, que Media3 publica como `IDLE` y nunca
+         * como `ENDED`: sin esto la cola no avanza emitiendo (bug 0074).
+         */
+        private fun endIfRemoteFinished(): Boolean {
+            val loaded = remoteStarted && !pendingSend
+            if (!loaded || !cast.isCastConnected || !cast.hasRemoteFinished()) return false
+            onEnded()
+            return true
         }
 
         private fun knownDurationMs(episode: PodcastEpisode): Long =
@@ -590,7 +672,9 @@ class EpisodePlaybackController
                 scope.launch(Dispatchers.Main.immediate) {
                     while (true) {
                         delay(POSITION_POLL_MS)
-                        if (_state.value !is State.Active) return@launch
+                        val current = _state.value as? State.Active ?: return@launch
+                        // Pudo terminar con la sesión suspendida, sin evento que lo cuente.
+                        if (current.casting && endIfRemoteFinished()) return@launch
                         syncPosition()
                     }
                 }
@@ -639,8 +723,14 @@ class EpisodePlaybackController
                 .coerceAtLeast(0)
         }
 
-        /** La posición del player puede quedar a 0 tras un error; manda la última conocida. */
-        private fun knownPosition(): Long = maxOf(currentPosition(), lastPositionMs)
+        /**
+         * La posición del player puede quedar a 0 tras un error; manda la última
+         * conocida. Con el envío pendiente, el receptor aún tiene el medio anterior.
+         */
+        private fun knownPosition(): Long {
+            if (pendingSend) return lastPositionMs
+            return maxOf(currentPosition(), lastPositionMs)
+        }
 
         /**
          * Un fallo de red se reintenta; formato, decodificación, auth o 4xx no
@@ -648,7 +738,7 @@ class EpisodePlaybackController
          */
         private fun shouldRecover(error: PlaybackException): Boolean {
             val source = lastSource ?: return false
-            if (source.local || cast.isCastConnected) return false
+            if (source.local || cast.isCastActive) return false
             val http = PlaybackErrorClassifier.httpStatus(error)
             if (http != null && http in HTTP_CLIENT_ERROR_MIN..HTTP_CLIENT_ERROR_MAX) return false
             return when (error.errorCode) {

@@ -88,7 +88,7 @@ class PlaybackRecoveryManager
             object : Player.Listener {
                 override fun onPlayerError(error: PlaybackException) {
                     if (episodeOwnsPlayer()) return
-                    if (castPlayerManager.isCastConnected || userPaused) return
+                    if (castPlayerManager.isCastActive || userPaused) return
                     if (profileController.applying.value) return
                     cancelStabilityWindow()
                     val failure = PlaybackErrorClassifier.classify(error, sessionState.route)
@@ -134,7 +134,7 @@ class PlaybackRecoveryManager
                             stalledTicks = 0
                             watchdogJob?.cancel()
                             watchdogJob = null
-                            if (hasPlayedOnce && !userPaused && !castPlayerManager.isCastConnected) {
+                            if (hasPlayedOnce && !userPaused && !castPlayerManager.isCastActive) {
                                 startRecovery(PlaybackFailure(InterruptionCause.STREAM_ENDED))
                             }
                         }
@@ -225,7 +225,7 @@ class PlaybackRecoveryManager
                 scope.launch {
                     connectivity.networkChanges.collect {
                         if (episodeOwnsPlayer()) return@collect
-                        if (castPlayerManager.isCastConnected ||
+                        if (castPlayerManager.isCastActive ||
                             userPaused ||
                             !connectivity.isOnline.value
                         ) {
@@ -273,7 +273,7 @@ class PlaybackRecoveryManager
         fun manualRetry(): Boolean {
             if (episodeOwnsPlayer()) return false
             val station = activeStationHolder.station ?: return false
-            if (castPlayerManager.isCastConnected) return false
+            if (castPlayerManager.isCastActive) return false
             userPaused = false
             engine.player.playWhenReady = true
             if (recoveryJob?.isActive == true) return true
@@ -391,7 +391,7 @@ class PlaybackRecoveryManager
         @Suppress("ReturnCount")
         private fun startRecovery(failure: PlaybackFailure) {
             if (episodeOwnsPlayer()) return
-            if (userPaused || castPlayerManager.isCastConnected || profileController.applying.value) return
+            if (userPaused || castPlayerManager.isCastActive || profileController.applying.value) return
             cancelStabilityWindow()
             if (recoveryJob?.isActive == true) return
             val station = activeStationHolder.station ?: return
@@ -583,7 +583,7 @@ class PlaybackRecoveryManager
         }
 
         private fun externalPlaybackActive(): Boolean {
-            return castPlayerManager.isCastConnected || profileController.applying.value
+            return castPlayerManager.isCastActive || profileController.applying.value
         }
 
         /**
@@ -594,7 +594,7 @@ class PlaybackRecoveryManager
 
         /** Detiene el audio local si Cast tomó el control y cierra el ciclo. */
         private fun stopRecoveryForExternalOwner(): Boolean {
-            if (castPlayerManager.isCastConnected) {
+            if (castPlayerManager.isCastActive) {
                 engine.player.playWhenReady = false
                 _status.value = RecoveryState.Idle
                 return true
@@ -683,7 +683,7 @@ class PlaybackRecoveryManager
                         delay(WATCHDOG_INTERVAL_MS)
                         val player = engine.player
                         val shouldPauseWatchdog =
-                            castPlayerManager.isCastConnected ||
+                            castPlayerManager.isCastActive ||
                                 profileController.applying.value ||
                                 !player.playWhenReady ||
                                 userPaused ||

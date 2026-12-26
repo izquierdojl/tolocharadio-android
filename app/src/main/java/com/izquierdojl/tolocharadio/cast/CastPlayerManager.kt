@@ -5,6 +5,7 @@ import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
 import androidx.annotation.OptIn
+import androidx.annotation.VisibleForTesting
 import androidx.media3.cast.CastPlayer
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
@@ -99,6 +100,22 @@ class CastPlayerManager
         private var loadPending = false
         private var loadTimeout: Job? = null
 
+        /** Órdenes dadas con la sesión suspendida; `CastPlayer` las descarta (bug 0074). */
+        private var pendingStation: StationDto? = null
+        private var pendingPlay: Boolean? = null
+        private var pendingStop = false
+
+        private var resumeJob: Job? = null
+        private var suspendTimeout: Job? = null
+        private val wakeLock = CastWakeLock(context, scope)
+
+        /** La última sesión terminó porque el usuario la paró (receptor en silencio). */
+        var endedByUser = false
+            private set
+
+        @VisibleForTesting
+        internal var createPlayer: (CastContext) -> CastPlayer = { CastPlayer(it) }
+
         // FR-009: Audio focus management
         private val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
         private var audioFocusRequest: AudioFocusRequest? = null
@@ -120,8 +137,19 @@ class CastPlayerManager
         val isCastConnected: Boolean
             get() = _connectionState.value == CastConnectionState.CONNECTED
 
+        /**
+         * El receptor es el dueño de la reproducción, aunque la conexión esté
+         * suspendida. Es lo que debe mirar quien decida si suena el móvil;
+         * [isCastConnected] solo indica que se le pueden enviar órdenes.
+         */
+        val isCastActive: Boolean
+            get() = CastSessionPolicy.isActive(_connectionState.value, castPlayer != null)
+
+        private val isSuspended: Boolean
+            get() = isCastActive && !isCastConnected
+
         val activePlayer: Player
-            get() = if (isCastConnected) castPlayer ?: exoPlayer else exoPlayer
+            get() = if (isCastActive) castPlayer ?: exoPlayer else exoPlayer
 
         init {
             initCastContext()
@@ -178,6 +206,7 @@ class CastPlayerManager
                 ) {
                     userDisconnectRequested = false
                     android.util.Log.w("CastPlayerManager", "Fallo al iniciar la sesión Cast code=$error")
+                    endedByUser = false
                     _connectionState.value = CastConnectionState.DISCONNECTED
                     releaseCastPlayer()
                 }
@@ -190,6 +219,7 @@ class CastPlayerManager
                     session: CastSession,
                     error: Int,
                 ) {
+                    if (alreadyEnded()) return
                     val reasonCode = castContext?.getCastReasonCodeForCastStatusCode(error)
                     val userInitiated =
                         userDisconnectRequested || reasonCode == CastReasonCodes.CASTING_STOPPED
@@ -232,6 +262,7 @@ class CastPlayerManager
                     session: CastSession,
                     error: Int,
                 ) {
+                    if (alreadyEnded()) return
                     val reasonCode = castContext?.getCastReasonCodeForCastStatusCode(error)
                     val userInitiated =
                         userDisconnectRequested || reasonCode == CastReasonCodes.CASTING_STOPPED
@@ -251,24 +282,107 @@ class CastPlayerManager
                     session: CastSession,
                     reason: Int,
                 ) {
+                    android.util.Log.w("CastPlayerManager", "Sesión Cast suspendida reason=$reason")
+                    resumeJob?.cancel()
                     _connectionState.value = CastConnectionState.RECONNECTING
+                    updateCastState()
+                    if (castPlayer != null) startSuspendTimeout()
                 }
             }
+
+        /** El final ya se resolvió (p. ej. por tiempo): `release()` lo vuelve a notificar. */
+        private fun alreadyEnded(): Boolean {
+            val disconnected = _connectionState.value == CastConnectionState.DISCONNECTED
+            return disconnected && castPlayer == null
+        }
+
+        /** Una suspensión que no se recupera acaba como pérdida, no como espera eterna. */
+        private fun startSuspendTimeout() {
+            suspendTimeout?.cancel()
+            suspendTimeout =
+                scope.launch(Dispatchers.Main) {
+                    delay(SUSPEND_TIMEOUT_MS)
+                    if (!isSuspended) return@launch
+                    android.util.Log.w("CastPlayerManager", "La sesión Cast suspendida no se ha recuperado")
+                    handleSessionEnd(userInitiated = false, remoteWasPlaying = false, deviceName = lastDeviceName)
+                }
+        }
 
         /**
          * Publica `CONNECTED` con el `CastPlayer` ya creado: quien reacciona a la
          * conexión envía el medio en el acto y antes se perdía (bug 0073).
+         *
+         * Con un player reutilizado se espera al siguiente turno del hilo: su
+         * escucha de sesión se registró después que esta y todavía no tiene la
+         * sesión, así que descartaría las órdenes (bug 0074).
          */
         private fun onConnected(
             session: CastSession,
             shouldHandOff: () -> Boolean,
         ) {
+            suspendTimeout?.cancel()
+            resumeJob?.cancel()
+            val reused = castPlayer != null
             createCastPlayer(session)
-            val station = activeStationHolder.station?.takeIf { shouldHandOff() }
+            if (reused) {
+                resumeJob = scope.launch(Dispatchers.Main) { publishConnected(shouldHandOff) }
+            } else {
+                publishConnected(shouldHandOff)
+            }
+        }
+
+        private fun publishConnected(shouldHandOff: () -> Boolean) {
+            applyPendingOrders()
+            val station =
+                pendingStation?.takeIf { it.id == activeStationHolder.station?.id }
+                    ?: activeStationHolder.station?.takeIf { shouldHandOff() }
+            pendingStation = null
             if (station != null) markLoadPending()
             _connectionState.value = CastConnectionState.CONNECTED
             updateCastState()
             station?.let { _handoffs.tryEmit(it) }
+            updateWakeLock()
+        }
+
+        private fun applyPendingOrders() {
+            val player = castPlayer
+            if (pendingStop) {
+                player?.stop()
+                player?.clearMediaItems()
+            } else {
+                pendingPlay?.let { player?.playWhenReady = it }
+            }
+            pendingStop = false
+            pendingPlay = null
+        }
+
+        /** Recuerda play/pausa si la sesión está suspendida; si no, no hace nada. */
+        fun deferPlayWhenReady(playWhenReady: Boolean) {
+            if (!isSuspended) return
+            pendingPlay = playWhenReady
+            updateCastState()
+        }
+
+        /** Recuerda la parada si la sesión está suspendida; si no, no hace nada. */
+        fun deferStop() {
+            if (!isSuspended) return
+            pendingStop = true
+            pendingPlay = null
+            pendingStation = null
+        }
+
+        /** El receptor terminó el medio por sí solo (bug 0074). */
+        fun hasRemoteFinished(): Boolean {
+            val client = castContext?.sessionManager?.currentCastSession?.remoteMediaClient
+            return CastSessionPolicy.hasFinished(client?.playerState, client?.idleReason)
+        }
+
+        private fun updateWakeLock() {
+            val player = castPlayer
+            wakeLock.update(
+                player != null &&
+                    CastSessionPolicy.shouldStayAwake(isCastActive, player.playWhenReady, player.playbackState),
+            )
         }
 
         /**
@@ -287,7 +401,7 @@ class CastPlayerManager
             if (castPlayer == null) {
                 castContext?.let { ctx ->
                     castPlayer =
-                        CastPlayer(ctx).apply {
+                        createPlayer(ctx).apply {
                             addListener(castPlayerListener)
                         }
                 }
@@ -314,6 +428,8 @@ class CastPlayerManager
             remoteWasPlaying: Boolean,
             deviceName: String,
         ) {
+            // Antes de publicar el estado: quien reacciona decide con ello si suena el móvil.
+            endedByUser = userInitiated
             _connectionState.value = CastConnectionState.DISCONNECTED
             releaseCastPlayer()
             when (CastFallbackPolicy.decide(userInitiated, remoteWasPlaying)) {
@@ -325,10 +441,17 @@ class CastPlayerManager
         }
 
         private fun releaseCastPlayer() {
+            suspendTimeout?.cancel()
+            resumeJob?.cancel()
+            pendingStop = false
+            pendingPlay = null
             volume.unbind()
-            castPlayer?.removeListener(castPlayerListener)
-            castPlayer?.release()
+            // `release()` cierra la sesión y puede reentrar: el campo se suelta antes.
+            val released = castPlayer
             castPlayer = null
+            released?.removeListener(castPlayerListener)
+            released?.release()
+            wakeLock.release()
             castError = null
             clearLoadPending()
             // FR-009: Abandon audio focus when disconnecting from Cast
@@ -393,10 +516,18 @@ class CastPlayerManager
                         castError = null
                     }
                     updateCastState()
+                    updateWakeLock()
                 }
 
                 override fun onIsPlayingChanged(isPlaying: Boolean) {
                     updateCastState()
+                }
+
+                override fun onPlayWhenReadyChanged(
+                    playWhenReady: Boolean,
+                    reason: Int,
+                ) {
+                    updateWakeLock()
                 }
 
                 override fun onPlayerError(error: PlaybackException) {
@@ -411,7 +542,7 @@ class CastPlayerManager
         private fun updateCastState() {
             val current = activeStationHolder.station ?: return
             _castState.value =
-                if (isCastConnected) {
+                if (isCastActive) {
                     CastPlayerState.Cast(
                         castError ?: castPlaybackState(current),
                         currentDeviceName(),
@@ -426,8 +557,10 @@ class CastPlayerManager
         private fun castPlaybackState(station: StationDto): PlayerState =
             when {
                 loadPending -> PlayerState.Buffering(station)
-                castPlayer?.playbackState == Player.STATE_READY ->
-                    if (castPlayer?.isPlaying == true) PlayerState.Playing(station) else PlayerState.Paused(station)
+                castPlayer?.playbackState == Player.STATE_READY -> {
+                    val playing = pendingPlay ?: (castPlayer?.isPlaying == true)
+                    if (playing) PlayerState.Playing(station) else PlayerState.Paused(station)
+                }
                 castPlayer?.playbackState == Player.STATE_ENDED ||
                     castPlayer?.playbackState == Player.STATE_IDLE -> PlayerState.Idle
                 else -> PlayerState.Buffering(station)
@@ -452,6 +585,7 @@ class CastPlayerManager
 
         private fun clearLoadPending() {
             loadPending = false
+            pendingStation = null
             loadTimeout?.cancel()
             loadTimeout = null
         }
@@ -497,7 +631,8 @@ class CastPlayerManager
 
         private fun currentDeviceName(): String {
             val name = castContext?.sessionManager?.currentCastSession?.castDevice?.friendlyName
-            return name ?: "Chromecast"
+            // Suspendida, el SDK no tiene sesión actual: sigue siendo el mismo receptor.
+            return name ?: lastDeviceName
         }
 
         @OptIn(UnstableApi::class)
@@ -505,6 +640,13 @@ class CastPlayerManager
             station: StationDto,
             source: PlaybackSource,
         ) {
+            if (isSuspended) {
+                // Se envía al recuperar la sesión; si no vuelve, avisa el límite de carga.
+                markLoadPending()
+                pendingStation = station
+                updateCastState()
+                return
+            }
             val player = connectedPlayer() ?: return
 
             val baseUrl = runBlocking { prefs.baseUrl.first() }
@@ -558,5 +700,8 @@ class CastPlayerManager
         private companion object {
             /** Margen sobre el arranque más lento medido en un receptor real (~5 s). */
             const val LOAD_TIMEOUT_MS = 30_000L
+
+            /** Margen para que el SDK recupere solo una sesión suspendida. */
+            const val SUSPEND_TIMEOUT_MS = 300_000L
         }
     }

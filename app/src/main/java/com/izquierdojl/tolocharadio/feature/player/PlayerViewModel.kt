@@ -132,7 +132,7 @@ class PlayerViewModel
         private val listener =
             object : Player.Listener {
                 override fun onPlaybackStateChanged(playbackState: Int) {
-                    if (castPlayerManager.isCastConnected) return
+                    if (castPlayerManager.isCastActive) return
                     if (episodes.isEpisodeActive()) return
                     if (profileController.applying.value) return
                     if (recoveryManager.status.value !is RecoveryState.Idle) return
@@ -154,7 +154,7 @@ class PlayerViewModel
                 }
 
                 override fun onIsPlayingChanged(isPlaying: Boolean) {
-                    if (castPlayerManager.isCastConnected) return
+                    if (castPlayerManager.isCastActive) return
                     if (episodes.isEpisodeActive()) return
                     if (profileController.applying.value) return
                     if (recoveryManager.status.value !is RecoveryState.Idle) return
@@ -459,7 +459,7 @@ class PlayerViewModel
             station: StationDto,
             source: PlaybackSource,
         ) {
-            if (castPlayerManager.isCastConnected) {
+            if (castPlayerManager.isCastActive) {
                 // Cast reproduce por la URL pública (0026): el servidor no
                 // registra la escucha, así que no se inserta en el historial.
                 castPlayerManager.connectToStation(station, source)
@@ -520,7 +520,7 @@ class PlayerViewModel
         }
 
         private fun syncCastState() {
-            if (!castPlayerManager.isCastConnected) {
+            if (!castPlayerManager.isCastActive) {
                 castPlayerManager.updateLocalState(_state.value)
             }
         }
@@ -533,6 +533,7 @@ class PlayerViewModel
             if (effectiveState() is PlayerState.Buffering) {
                 castPlayerManager.activePlayer.stop()
                 castPlayerManager.activePlayer.clearMediaItems()
+                castPlayerManager.deferStop()
                 castPlayerManager.cancelPendingLoad()
                 _state.value = PlayerState.Idle
                 activeStationHolder.clear()
@@ -545,16 +546,18 @@ class PlayerViewModel
             when (val current = effectiveState()) {
                 is PlayerState.Playing -> {
                     player.playWhenReady = false
-                    if (!castPlayerManager.isCastConnected) recoveryManager.cancel()
+                    castPlayerManager.deferPlayWhenReady(false)
+                    if (!castPlayerManager.isCastActive) recoveryManager.cancel()
                 }
                 is PlayerState.Paused -> {
                     val localNeedsRestart =
-                        !castPlayerManager.isCastConnected &&
+                        !castPlayerManager.isCastActive &&
                             (engine.player.playbackState == Player.STATE_IDLE || engine.player.playerError != null)
                     if (localNeedsRestart) {
                         recoveryManager.manualRetry()
                     } else {
                         player.playWhenReady = true
+                        castPlayerManager.deferPlayWhenReady(true)
                     }
                 }
                 else -> Unit
@@ -576,6 +579,7 @@ class PlayerViewModel
             _fullPlayerVisible.value = false
             castPlayerManager.activePlayer.stop()
             castPlayerManager.activePlayer.clearMediaItems()
+            castPlayerManager.deferStop()
             castPlayerManager.cancelPendingLoad()
             _state.value = PlayerState.Idle
             activeStationHolder.clear()

@@ -35,7 +35,7 @@ class CastHandoffControllerTest {
     private val cast =
         mockk<CastPlayerManager>(relaxed = true) {
             every { handoffs } returns this@CastHandoffControllerTest.handoffs
-            every { isCastConnected } returns true
+            every { isCastActive } returns true
         }
     private val holder = ActiveStationHolder().also { it.update(station, PlayerStateType.PLAYING) }
     private val playback = mockk<PlaybackRepo>()

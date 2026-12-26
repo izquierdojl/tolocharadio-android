@@ -52,7 +52,7 @@ class CastHandoffController
             engine.player.playWhenReady = false
             val status = withTimeoutOrNull(STATUS_TIMEOUT_MS) { playback.status(station.id) }
             // El usuario pudo parar, cambiar de emisora o desconectar entretanto.
-            if (!cast.isCastConnected || activeStation.station?.id != station.id) return
+            if (!cast.isCastActive || activeStation.station?.id != station.id) return
             engine.player.stop()
             engine.player.clearMediaItems()
             val availability = (status as? ApiResult.Ok)?.value

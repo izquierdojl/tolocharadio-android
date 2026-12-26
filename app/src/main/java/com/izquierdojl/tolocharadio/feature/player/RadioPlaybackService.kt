@@ -16,9 +16,12 @@ import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionError
 import androidx.media3.session.SessionResult
 import com.google.common.util.concurrent.Futures
+import com.google.common.util.concurrent.ListenableFuture
 import com.izquierdojl.tolocharadio.R
 import com.izquierdojl.tolocharadio.cast.CastHandoffController
 import com.izquierdojl.tolocharadio.cast.CastPlayerManager
+import com.izquierdojl.tolocharadio.cast.CastRelayHold
+import com.izquierdojl.tolocharadio.cast.CastSessionPolicy
 import com.izquierdojl.tolocharadio.data.local.HeadsetControlSettingsCache
 import com.izquierdojl.tolocharadio.data.local.InstancePrefs
 import com.izquierdojl.tolocharadio.domain.playback.BufferProfile
@@ -50,6 +53,7 @@ import javax.inject.Inject
  */
 @AndroidEntryPoint
 @OptIn(UnstableApi::class)
+@Suppress("TooManyFunctions")
 class RadioPlaybackService : MediaSessionService() {
     @Inject
     lateinit var engine: PlaybackEngine
@@ -98,6 +102,10 @@ class RadioPlaybackService : MediaSessionService() {
     private var lastRecovery: RecoveryState = RecoveryState.Idle
     private var headsetSettings: HeadsetControlSettings = HeadsetControlSettings.DEFAULT
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+    private val relayHold by lazy {
+        CastRelayHold(serviceScope, ::isRelayingEpisode, ::triggerNotificationUpdate)
+    }
 
     companion object {
         const val CUSTOM_COMMAND_STOP = "com.izquierdojl.tolocharadio.STOP"
@@ -183,7 +191,7 @@ class RadioPlaybackService : MediaSessionService() {
                 controller: MediaSession.ControllerInfo,
                 customCommand: SessionCommand,
                 args: Bundle,
-            ): com.google.common.util.concurrent.ListenableFuture<SessionResult> {
+            ): ListenableFuture<SessionResult> {
                 when (customCommand.customAction) {
                     CUSTOM_COMMAND_STOP -> {
                         // Parada externa: el episodio queda en pausa, sin liberarlo.
@@ -286,6 +294,7 @@ class RadioPlaybackService : MediaSessionService() {
         recoveryManager.start()
         castHandoff.start()
         observeLocalPlayer()
+        observeEpisode()
         setMediaNotificationProvider(
             DefaultMediaNotificationProvider(this).apply {
                 setSmallIcon(R.drawable.sierra_emblem_mono)
@@ -303,18 +312,43 @@ class RadioPlaybackService : MediaSessionService() {
             }
         }
         serviceScope.launch {
-            episodeController.state.collect { state ->
-                episodeActive = episodeController.isEpisodeActive()
-                updateMediaButtons()
-            }
-        }
-        serviceScope.launch {
             headsetSettingsCache.settings.collect { settings ->
                 headsetSettings = settings
                 applySkipIncrements(engine.player)
                 updateMediaButtons()
             }
         }
+    }
+
+    /** Entre dos episodios en Cast conserva la notificación y el primer plano (bug 0074). */
+    override fun onUpdateNotificationAsync(
+        session: MediaSession,
+        startInForegroundRequired: Boolean,
+    ): ListenableFuture<Void?> {
+        if (relayHold.evaluate()) return Futures.immediateFuture(null)
+        return super.onUpdateNotificationAsync(session, startInForegroundRequired)
+    }
+
+    /** Al acabar o parar la cola no llega otro evento del player que suelte la retención. */
+    private fun observeEpisode() {
+        serviceScope.launch {
+            episodeController.state.collect {
+                episodeActive = episodeController.isEpisodeActive()
+                updateMediaButtons()
+                relayHold.evaluate()
+            }
+        }
+        serviceScope.launch { episodeSession.loaded.collect { relayHold.evaluate() } }
+    }
+
+    private fun isRelayingEpisode(): Boolean {
+        val episode = episodeController.state.value as? EpisodePlaybackController.State.Active
+        return CastSessionPolicy.isRelaying(
+            active = castPlayerManager.isCastActive,
+            resolving = episodeSession.loaded.value?.resolving == true,
+            episodePlaying = episode?.playing == true,
+            playbackState = session?.player?.playbackState ?: Player.STATE_IDLE,
+        )
     }
 
     /**
@@ -326,7 +360,7 @@ class RadioPlaybackService : MediaSessionService() {
             engine.playerFlow.collect { player ->
                 recoveryAwarePlayer.updateDelegate(player)
                 applySkipIncrements(player)
-                if (!castPlayerManager.isCastConnected) {
+                if (!castPlayerManager.isCastActive) {
                     session?.setPlayer(recoveryAwarePlayer)
                 }
                 engine.takePendingRelease()?.let { old ->
@@ -347,7 +381,7 @@ class RadioPlaybackService : MediaSessionService() {
         try {
             val station = activeStationHolder.station
             val wasPlaying = engine.player.playWhenReady
-            val castConnected = castPlayerManager.isCastConnected
+            val castConnected = castPlayerManager.isCastActive
             val swap = engine.swap(profile)
             swap.old.stop()
             swap.old.clearMediaItems()

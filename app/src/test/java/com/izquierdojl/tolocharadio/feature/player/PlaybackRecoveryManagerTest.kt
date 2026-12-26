@@ -69,7 +69,7 @@ class PlaybackRecoveryManagerTest {
     private val sessionState = PlaybackSessionState(PlaybackFeatureFlags(livePlaybackEnabled = true))
     private val cast: CastPlayerManager =
         mockk(relaxed = true) {
-            every { isCastConnected } returns false
+            every { isCastActive } returns false
         }
     private val profileController: PlaybackProfileController =
         mockk(relaxed = true) {
@@ -139,7 +139,7 @@ class PlaybackRecoveryManagerTest {
 
     @Test
     fun `manualRetry con Cast devuelve false`() {
-        every { cast.isCastConnected } returns true
+        every { cast.isCastActive } returns true
         assertFalse(manager().manualRetry())
     }
 
@@ -496,7 +496,7 @@ class PlaybackRecoveryManagerTest {
             val listener = captureListener()
             listener.onPlayerError(httpError(500))
             runCurrent()
-            every { cast.isCastConnected } returns true
+            every { cast.isCastActive } returns true
             advanceTimeBy(16_000)
             runCurrent()
             coVerify(exactly = 1) {

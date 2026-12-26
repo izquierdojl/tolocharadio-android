@@ -14,6 +14,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Mantener la conexión Cast y la cola con la pantalla apagada (bug 0074). -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- Actualización desde GitHub Releases (spec 0066): solo para instalar el APK firmado descargado. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
