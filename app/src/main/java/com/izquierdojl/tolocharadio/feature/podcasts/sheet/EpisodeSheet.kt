@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.PlaylistAdd
 import androidx.compose.material.icons.filled.PlaylistPlay
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -50,6 +51,8 @@ import coil.compose.AsyncImage
 import com.izquierdojl.tolocharadio.core.ui.components.DownloadUiState
 import com.izquierdojl.tolocharadio.core.ui.components.FavoriteButton
 import com.izquierdojl.tolocharadio.core.ui.components.LocalAddToList
+import com.izquierdojl.tolocharadio.core.ui.components.LocalShare
+import com.izquierdojl.tolocharadio.core.ui.components.ShareTarget
 import com.izquierdojl.tolocharadio.core.ui.components.downloadUiState
 import com.izquierdojl.tolocharadio.core.ui.components.formatEpisodeDuration
 import com.izquierdojl.tolocharadio.data.remote.dto.PodcastEpisode
@@ -120,7 +123,21 @@ fun EpisodeSheet(
                         .clip(MaterialTheme.shapes.medium),
             )
             Spacer(Modifier.height(12.dp))
-            Text(episode.title, style = MaterialTheme.typography.headlineSmall)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    episode.title,
+                    style = MaterialTheme.typography.headlineSmall,
+                    modifier = Modifier.weight(1f),
+                )
+                LocalShare.current?.let { share ->
+                    IconButton(onClick = { share(ShareTarget.Episode(episode, podcast)) }) {
+                        Icon(Icons.Filled.Share, contentDescription = "Compartir")
+                    }
+                }
+            }
             podcast?.let { Text(it.title, style = MaterialTheme.typography.bodyMedium) }
             Text(
                 listOfNotNull(

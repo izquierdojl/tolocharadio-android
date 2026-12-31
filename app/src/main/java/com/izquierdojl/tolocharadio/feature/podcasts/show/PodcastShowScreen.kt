@@ -22,6 +22,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -51,6 +52,8 @@ import com.izquierdojl.tolocharadio.core.ui.components.EmptyState
 import com.izquierdojl.tolocharadio.core.ui.components.EpisodeFilterChips
 import com.izquierdojl.tolocharadio.core.ui.components.EpisodeFilterEmptyState
 import com.izquierdojl.tolocharadio.core.ui.components.EpisodeRow
+import com.izquierdojl.tolocharadio.core.ui.components.LocalShare
+import com.izquierdojl.tolocharadio.core.ui.components.ShareTarget
 import com.izquierdojl.tolocharadio.core.ui.components.SubscribeButton
 import com.izquierdojl.tolocharadio.core.ui.components.downloadUiState
 import com.izquierdojl.tolocharadio.core.ui.theme.TolochaSpacing
@@ -277,10 +280,17 @@ private fun ShowHeader(
                 style = MaterialTheme.typography.bodySmall,
             )
             Spacer(Modifier.height(4.dp))
-            SubscribeButton(
-                subscribed = podcast.isSubscribed,
-                onToggle = onToggleSubscribe,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                SubscribeButton(
+                    subscribed = podcast.isSubscribed,
+                    onToggle = onToggleSubscribe,
+                )
+                LocalShare.current?.let { share ->
+                    IconButton(onClick = { share(ShareTarget.Podcast(podcast)) }) {
+                        Icon(Icons.Filled.Share, contentDescription = "Compartir")
+                    }
+                }
+            }
         }
     }
 }

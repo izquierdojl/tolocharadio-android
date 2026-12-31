@@ -25,6 +25,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.OfflinePin
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -57,6 +58,8 @@ import coil.compose.AsyncImage
 import com.izquierdojl.tolocharadio.R
 import com.izquierdojl.tolocharadio.core.ui.components.FavoriteButton
 import com.izquierdojl.tolocharadio.core.ui.components.LocalAddToList
+import com.izquierdojl.tolocharadio.core.ui.components.LocalShare
+import com.izquierdojl.tolocharadio.core.ui.components.ShareTarget
 import com.izquierdojl.tolocharadio.core.ui.components.formatEpisodeDuration
 import com.izquierdojl.tolocharadio.core.ui.theme.LocalTolochaColors
 import com.izquierdojl.tolocharadio.feature.player.EpisodePlayerControls
@@ -245,6 +248,7 @@ fun EpisodeFullPlayerSheet(
                 isFavorite = isFavorite,
                 onToggleFavorite = { actions.toggleFavorite(episode.id, isFavorite) },
                 onAddToList = LocalAddToList.current?.let { open -> { open(episode) } },
+                onShare = LocalShare.current?.let { share -> { share(ShareTarget.Episode(episode, ui.podcast)) } },
                 onStop = {
                     viewModel.stop()
                     closePlayer()
@@ -261,6 +265,7 @@ internal fun EpisodeFullPlayerActions(
     onToggleFavorite: () -> Unit,
     onStop: () -> Unit,
     onAddToList: (() -> Unit)? = null,
+    onShare: (() -> Unit)? = null,
 ) {
     Row(
         modifier =
@@ -277,6 +282,11 @@ internal fun EpisodeFullPlayerActions(
         onAddToList?.let {
             IconButton(onClick = it) {
                 Icon(Icons.Filled.VideoLibrary, contentDescription = "Añadir a lista", modifier = Modifier.size(22.dp))
+            }
+        }
+        onShare?.let {
+            IconButton(onClick = it) {
+                Icon(Icons.Filled.Share, contentDescription = "Compartir", modifier = Modifier.size(22.dp))
             }
         }
         IconButton(

@@ -17,6 +17,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -44,6 +45,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.izquierdojl.tolocharadio.core.ui.components.EpisodePlayedBadge
+import com.izquierdojl.tolocharadio.core.ui.components.LocalShare
+import com.izquierdojl.tolocharadio.core.ui.components.ShareTarget
 import com.izquierdojl.tolocharadio.core.ui.components.TolochaTestTags
 import com.izquierdojl.tolocharadio.core.ui.components.formatEpisodeDuration
 import com.izquierdojl.tolocharadio.core.ui.theme.LocalTolochaColors
@@ -247,6 +250,11 @@ private fun ReadyContent(
                 )
             }
             TextButton(onClick = { onOpenShow(podcast.id) }) { Text("Ver todos") }
+            LocalShare.current?.let { share ->
+                IconButton(onClick = { share(ShareTarget.Podcast(podcast)) }) {
+                    Icon(Icons.Filled.Share, contentDescription = "Compartir")
+                }
+            }
         }
         ui.feedback?.let { feedback ->
             Surface(

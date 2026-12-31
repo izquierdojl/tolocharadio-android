@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
@@ -19,6 +21,7 @@ import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.OfflinePin
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -66,6 +69,7 @@ fun EpisodeActionsSheet(
 ) {
     val downloaded = isDownloaded || downloadState is DownloadUiState.Downloaded
     val completed = episode.progress?.completed == true
+    val share = LocalShare.current
     val run: (() -> Unit) -> Unit = { action ->
         onDismiss()
         action()
@@ -74,7 +78,7 @@ fun EpisodeActionsSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     ) {
-        Column(Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -151,6 +155,11 @@ fun EpisodeActionsSheet(
             }
             onAddToList?.let {
                 ActionRow(Icons.Filled.VideoLibrary, "Añadir a lista") { run(it) }
+            }
+            share?.let { shareEp ->
+                ActionRow(Icons.Filled.Share, "Compartir") {
+                    run { shareEp(ShareTarget.Episode(episode, podcast)) }
+                }
             }
             ActionRow(Icons.Filled.Info, "Abrir ficha") { run(onOpenDetail) }
         }
