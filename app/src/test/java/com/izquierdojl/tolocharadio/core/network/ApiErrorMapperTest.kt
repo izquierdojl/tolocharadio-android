@@ -1,8 +1,11 @@
 package com.izquierdojl.tolocharadio.core.network
 
+import kotlinx.coroutines.test.runTest
+import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import retrofit2.Response
 
 class ApiErrorMapperTest {
     @Test
@@ -49,4 +52,36 @@ class ApiErrorMapperTest {
         assertTrue(DomainError.Unauthorized("X").userMessage().contains("autenticar"))
         assertTrue(DomainError.Unavailable("").userMessage().contains("conexión"))
     }
+
+    private fun errorBody(
+        code: String,
+        status: Int,
+    ) = """{"error":{"code":"$code","message":"Mensaje del servidor","status":$status}}"""
+        .toResponseBody()
+
+    private suspend fun messageError(
+        status: Int,
+        body: okhttp3.ResponseBody,
+    ) = (safeMessageCall<Unit> { Response.error(status, body) } as ApiResult.Err).error
+
+    @Test
+    fun `safeMessageCall conserva codigo y mensaje en 403, 404 y 409`() =
+        runTest {
+            listOf(403 to "SHARING_DISABLED", 404 to "SHARE_NOT_FOUND", 409 to "SHARE_LIMIT_REACHED")
+                .forEach { (status, code) ->
+                    assertEquals(
+                        DomainError.Rejected(code, "Mensaje del servidor"),
+                        messageError(status, errorBody(code, status)),
+                    )
+                }
+        }
+
+    @Test
+    fun `safeMessageCall mantiene el mapeo de 401, 422 y cuerpos ilegibles`() =
+        runTest {
+            assertTrue(messageError(401, errorBody("UNAUTHORIZED", 401)) is DomainError.Unauthorized)
+            assertTrue(messageError(422, errorBody("VALIDATION_ERROR", 422)) is DomainError.Validation)
+            assertTrue(messageError(403, "<html>".toResponseBody()) is DomainError.Unauthorized)
+            assertTrue(messageError(404, "".toResponseBody()) is DomainError.NotFound)
+        }
 }

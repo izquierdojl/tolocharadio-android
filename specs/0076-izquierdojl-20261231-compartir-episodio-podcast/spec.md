@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-31
 
-**Status**: Ampliada el 2027-01-02. Entrega 1 (compartir texto) terminada y verificada el 2026-12-31; entrega 2 (enlaces compartidos) pendiente.
+**Status**: Ampliada el 2027-01-02. Entrega 1 (compartir texto) terminada y verificada el 2026-12-31; entrega 2 (enlaces compartidos) implementada el 2027-01-02, pendiente de la prueba en móvil (T046).
 
 **Input**: User description: "Vamos a habilitar la opción a compartir un episodio o un podcast en Android, utilizando la opción de compartir tipica de estas plataformas."
 

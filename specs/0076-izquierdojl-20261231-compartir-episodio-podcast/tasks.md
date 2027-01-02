@@ -98,14 +98,14 @@ Sin tareas: no hay dependencias nuevas.
 
 ## Phase 7: Foundational (bloquea US3 a US5)
 
-- [ ] T023 [P] Añadir a `TEST/data/remote/dto/PodcastCapabilitiesDtoTest.kt` y `TEST/data/repo/SystemRepoTest.kt` los casos de `features.podcastSharing`: `true`, `false`, ausente y `features` ausente (FR-009).
-- [ ] T024 Añadir `podcastSharing: Boolean = false` a `PodcastFeaturesDto` en `SRC/data/remote/dto/AuthDtos.kt` y `sharing` a `PodcastCapabilities` en `SRC/data/repo/SystemRepo.kt`, hasta que pase T023.
-- [ ] T025 [P] Escribir `TEST/data/remote/dto/ShareDtosTest.kt` con los ejemplos de `contracts/share-links-api.md`: episodio, podcast con `episodeId` y `episodeTitle` nulos, lista, y petición que serializa exactamente uno de `episodeId` o `podcastId`.
-- [ ] T026 Crear `SRC/data/remote/dto/ShareDtos.kt` y `SRC/data/remote/api/SharesApi.kt` (`POST` y `GET podcasts/shares`, `DELETE podcasts/shares/{id}`) hasta que pase T025; campos `data-model.md`: `SharedLink.id`, `SharedLink.kind`, `SharedLink.podcastId`, `SharedLink.podcastTitle`, `SharedLink.episodeId`, `SharedLink.episodeTitle`, `SharedLink.createdAt`, `SharedLink.expiresAt`.
-- [ ] T027 Añadir a `TEST/core/network/ApiErrorMapperTest.kt` la variante que conserva el mensaje (research.md, «Errores»): 403, 404 y 409 con cuerpo → `DomainError.Rejected(code, message)`; 422 sigue siendo `Validation` y 401 `Unauthorized`; cuerpo ilegible usa el mapeo habitual; el mapeo por defecto no cambia.
-- [ ] T028 Añadir la variante (`safeMessageCall`) en `SRC/core/network/ApiResult.kt` hasta que pase T027.
-- [ ] T029 Escribir primero `TEST/data/repo/SharesRepoTest.kt` (crear, listar, retirar), verlo fallar, y después crear `SRC/data/repo/SharesRepo.kt` con `safeMessageCall` y KDoc; proveer `SharesApi` en `SRC/di/NetworkModule.kt`. Crear además `SRC/feature/podcasts/share/ShareErrorLogger.kt`, como `feature/stats/StatsErrorLogger.kt`: etiqueta, tipo, `code` y causa, sin URL, clave, títulos ni mensaje del servidor (FR-019).
-- [ ] T030 Declarar `ServerBaseUrl` en `SRC/data/repo/SharesRepo.kt` y proveerlo en `SRC/di/NetworkModule.kt`: la base del `Retrofit` sin `api/v1/` (research.md, «Base de la URL»).
+- [X] T023 [P] Añadir a `TEST/data/remote/dto/PodcastCapabilitiesDtoTest.kt` y `TEST/data/repo/SystemRepoTest.kt` los casos de `features.podcastSharing`: `true`, `false`, ausente y `features` ausente (FR-009).
+- [X] T024 Añadir `podcastSharing: Boolean = false` a `PodcastFeaturesDto` en `SRC/data/remote/dto/AuthDtos.kt` y `sharing` a `PodcastCapabilities` en `SRC/data/repo/SystemRepo.kt`, hasta que pase T023.
+- [X] T025 [P] Escribir `TEST/data/remote/dto/ShareDtosTest.kt` con los ejemplos de `contracts/share-links-api.md`: episodio, podcast con `episodeId` y `episodeTitle` nulos, lista, y petición que serializa exactamente uno de `episodeId` o `podcastId`.
+- [X] T026 Crear `SRC/data/remote/dto/ShareDtos.kt` y `SRC/data/remote/api/SharesApi.kt` (`POST` y `GET podcasts/shares`, `DELETE podcasts/shares/{id}`) hasta que pase T025; campos `data-model.md`: `SharedLink.id`, `SharedLink.kind`, `SharedLink.podcastId`, `SharedLink.podcastTitle`, `SharedLink.episodeId`, `SharedLink.episodeTitle`, `SharedLink.createdAt`, `SharedLink.expiresAt`.
+- [X] T027 Añadir a `TEST/core/network/ApiErrorMapperTest.kt` la variante que conserva el mensaje (research.md, «Errores»): 403, 404 y 409 con cuerpo → `DomainError.Rejected(code, message)`; 422 sigue siendo `Validation` y 401 `Unauthorized`; cuerpo ilegible usa el mapeo habitual; el mapeo por defecto no cambia.
+- [X] T028 Añadir la variante (`safeMessageCall`) en `SRC/core/network/ApiResult.kt` hasta que pase T027.
+- [X] T029 Escribir primero `TEST/data/repo/SharesRepoTest.kt` (crear, listar, retirar), verlo fallar, y después crear `SRC/data/repo/SharesRepo.kt` con `safeMessageCall` y KDoc; proveer `SharesApi` en `SRC/di/NetworkModule.kt`. Crear además `SRC/feature/podcasts/share/ShareErrorLogger.kt`, como `feature/stats/StatsErrorLogger.kt`: etiqueta, tipo, `code` y causa, sin URL, clave, títulos ni mensaje del servidor (FR-019).
+- [X] T030 Declarar `ServerBaseUrl` en `SRC/data/repo/SharesRepo.kt` y proveerlo en `SRC/di/NetworkModule.kt`: la base del `Retrofit` sin `api/v1/` (research.md, «Base de la URL»).
 
 **Checkpoint**: capacidad y API disponibles; la app se comporta igual que antes.
 
@@ -115,12 +115,12 @@ Sin tareas: no hay dependencias nuevas.
 
 **Independent Test**: crear, enviar por mensajería y abrir sin sesión; con un servidor sin la función sigue el texto.
 
-- [ ] T031 [P] [US3] Escribir `TEST/domain/podcasts/ShareLinkTest.kt`: URL y texto de `contracts/share-link-content.md` (base con subdirectorio y barra final) y los hosts de research.md, «Red privada», incluidos límites de 172.16/12 y un dominio público.
-- [ ] T032 [US3] Crear `SRC/domain/podcasts/ShareLink.kt` (URL, asunto y texto, `isPrivateServer`), solo Kotlin/JVM, hasta que pase T031.
-- [ ] T033 [US3] Ampliar `TEST/feature/podcasts/share/ShareViewModelTest.kt` con el estado de `data-model.md`, «Estado del diálogo»: sin capacidad, con error o tras 2 s → texto de la entrega 1; con capacidad → `Eligiendo` con `Eligiendo.días` = 30; un doble confirmar crea un solo enlace; `Creando` no se cierra; error → `Eligiendo` con el mensaje y una llamada a `ShareErrorLogger`; 422 → texto genérico; `Unauthorized` → ofrece «Revisar servidor» y emite una sola petición de edición; éxito → `Creado` y un único evento de panel.
-- [ ] T034 [US3] Implementar ese estado en `SRC/feature/podcasts/share/ShareViewModel.kt` hasta que pase T033; ni la URL ni la clave se guardan en disco, `SavedStateHandle` o logs (FR-019).
-- [ ] T035 [US3] Crear `SRC/feature/podcasts/share/ShareLinkDialog.kt`: caducidades (`data-model.md`: `Eligiendo.días`), aviso, aviso de red privada, progreso, error y, si es de credenciales, «Revisar servidor»; en `Creado`, «Compartir», «Copiar enlace» y «Cerrar». Textos según `contracts/share-link-content.md`.
-- [ ] T036 [US3] En `SRC/feature/podcasts/share/ShareProvider.kt`, mostrar `ShareLinkDialog`, abrir el panel con el evento de enlace y copiar al portapapeles según research.md, «Copiar». En `SRC/core/ui/navigation/TolochaNavGraph.kt`, atender la petición de «Revisar servidor» cerrando las hojas abiertas (episodio y reproductor) y llamando a `editActiveServer`.
+- [X] T031 [P] [US3] Escribir `TEST/domain/podcasts/ShareLinkTest.kt`: URL y texto de `contracts/share-link-content.md` (base con subdirectorio y barra final) y los hosts de research.md, «Red privada», incluidos límites de 172.16/12 y un dominio público.
+- [X] T032 [US3] Crear `SRC/domain/podcasts/ShareLink.kt` (URL, asunto y texto, `isPrivateServer`), solo Kotlin/JVM, hasta que pase T031.
+- [X] T033 [US3] Ampliar `TEST/feature/podcasts/share/ShareViewModelTest.kt` con el estado de `data-model.md`, «Estado del diálogo»: sin capacidad, con error o tras 2 s → texto de la entrega 1; con capacidad → `Eligiendo` con `Eligiendo.días` = 30; un doble confirmar crea un solo enlace; `Creando` no se cierra; error → `Eligiendo` con el mensaje y una llamada a `ShareErrorLogger`; 422 → texto genérico; `Unauthorized` → ofrece «Revisar servidor» y emite una sola petición de edición; éxito → `Creado` y un único evento de panel.
+- [X] T034 [US3] Implementar ese estado en `SRC/feature/podcasts/share/ShareViewModel.kt` hasta que pase T033; ni la URL ni la clave se guardan en disco, `SavedStateHandle` o logs (FR-019).
+- [X] T035 [US3] Crear `SRC/feature/podcasts/share/ShareLinkDialog.kt`: caducidades (`data-model.md`: `Eligiendo.días`), aviso, aviso de red privada, progreso, error y, si es de credenciales, «Revisar servidor»; en `Creado`, «Compartir», «Copiar enlace» y «Cerrar». Textos según `contracts/share-link-content.md`.
+- [X] T036 [US3] En `SRC/feature/podcasts/share/ShareProvider.kt`, mostrar `ShareLinkDialog`, abrir el panel con el evento de enlace y copiar al portapapeles según research.md, «Copiar». En `SRC/core/ui/navigation/TolochaNavGraph.kt`, atender la petición de «Revisar servidor» cerrando las hojas abiertas (episodio y reproductor) y llamando a `editActiveServer`.
 
 **Checkpoint**: MVP de la entrega 2.
 
@@ -130,11 +130,11 @@ Sin tareas: no hay dependencias nuevas.
 
 **Independent Test**: retirar un enlace y comprobar en un navegador sin sesión que deja de funcionar.
 
-- [ ] T037 [P] [US4] Escribir `TEST/feature/settings/SharedLinksViewModelTest.kt` según `data-model.md`, «Estado de Enlaces compartidos»: carga, vacío, error de red con reintento, error de credenciales marcado como tal, 422 con texto genérico, registro de cada fallo con `ShareErrorLogger`, retirar con confirmación y cancelación, y recarga tras `SHARE_NOT_FOUND` mostrando su mensaje.
-- [ ] T038 [US4] Crear `SRC/feature/settings/SharedLinksViewModel.kt` hasta que pase T037.
-- [ ] T039 [US4] Crear `SRC/feature/settings/SharedLinksScreen.kt`: lista en el orden del servidor, título (`SharedLink.episodeTitle` con `SharedLink.podcastTitle`, o solo este) y caducidad (`SharedLink.expiresAt`) en español, «Retirar» con diálogo, estados vacío y de error (ante credenciales, la acción llama a `onEditServer`, como `StatsScreen`); sin opción de copiar (FR-015).
-- [ ] T040 [US4] Añadir a `TEST/feature/settings/SettingsViewModelTest.kt` la visibilidad según `sharing` y exponerla en `SRC/feature/settings/SettingsViewModel.kt`.
-- [ ] T041 [US4] Añadir la entrada «Enlaces compartidos» en `SRC/feature/settings/SettingsScreen.kt` (oculta sin capacidad) y la ruta `SHARED_LINKS` en `SRC/core/ui/navigation/Routes.kt` y `TolochaNavGraph.kt`, pasando `editActiveServer`. Los parámetros nuevos de `SettingsContent` y `SettingsActions` tienen valor por defecto, para no romper los tests instrumentados.
+- [X] T037 [P] [US4] Escribir `TEST/feature/settings/SharedLinksViewModelTest.kt` según `data-model.md`, «Estado de Enlaces compartidos»: carga, vacío, error de red con reintento, error de credenciales marcado como tal, 422 con texto genérico, registro de cada fallo con `ShareErrorLogger`, retirar con confirmación y cancelación, y recarga tras `SHARE_NOT_FOUND` mostrando su mensaje.
+- [X] T038 [US4] Crear `SRC/feature/settings/SharedLinksViewModel.kt` hasta que pase T037.
+- [X] T039 [US4] Crear `SRC/feature/settings/SharedLinksScreen.kt`: lista en el orden del servidor, título (`SharedLink.episodeTitle` con `SharedLink.podcastTitle`, o solo este) y caducidad (`SharedLink.expiresAt`) en español, «Retirar» con diálogo, estados vacío y de error (ante credenciales, la acción llama a `onEditServer`, como `StatsScreen`); sin opción de copiar (FR-015).
+- [X] T040 [US4] Añadir a `TEST/feature/settings/SettingsViewModelTest.kt` la visibilidad según `sharing` y exponerla en `SRC/feature/settings/SettingsViewModel.kt`.
+- [X] T041 [US4] Añadir la entrada «Enlaces compartidos» en `SRC/feature/settings/SettingsScreen.kt` (oculta sin capacidad) y la ruta `SHARED_LINKS` en `SRC/core/ui/navigation/Routes.kt` y `TolochaNavGraph.kt`, pasando `editActiveServer`. Los parámetros nuevos de `SettingsContent` y `SettingsActions` tienen valor por defecto, para no romper los tests instrumentados.
 
 **Checkpoint**: crear y retirar funcionan de extremo a extremo.
 
@@ -144,13 +144,13 @@ Sin tareas: no hay dependencias nuevas.
 
 **Independent Test**: el enlace abre en el punto elegido y el audio de la app no se detiene.
 
-- [ ] T042 [US5] Escribir primero en `TEST/domain/podcasts/EpisodeSessionCoordinatorTest.kt` los casos de `positionSecOf(episodeId)`, verlos fallar, y después implementarlo en `SRC/domain/podcasts/EpisodeSessionCoordinator.kt`: segundos enteros del episodio cargado; sonando, la del controlador; restaurado en pausa (`State.Cued`), la de ese estado; con una emisora en el reproductor, la última de la sesión, nunca la de la radio; otro episodio o 0, `null`.
-- [ ] T043 [US5] Añadir a `TEST/domain/podcasts/ShareLinkTest.kt` y `TEST/feature/podcasts/share/ShareViewModelTest.kt` los casos de `?t=` y formato `mm:ss`/`h:mm:ss`: desmarcada por defecto, posición fijada al abrir, ausente en podcasts; implementarlos en `ShareLink.kt` y `ShareViewModel.kt`.
-- [ ] T044 [US5] Añadir la casilla «Empezar en mm:ss» en `SRC/feature/podcasts/share/ShareLinkDialog.kt`.
+- [X] T042 [US5] Escribir primero en `TEST/domain/podcasts/EpisodeSessionCoordinatorTest.kt` los casos de `positionSecOf(episodeId)`, verlos fallar, y después implementarlo en `SRC/domain/podcasts/EpisodeSessionCoordinator.kt`: segundos enteros del episodio cargado; sonando, la del controlador; restaurado en pausa (`State.Cued`), la de ese estado; con una emisora en el reproductor, la última de la sesión, nunca la de la radio; otro episodio o 0, `null`.
+- [X] T043 [US5] Añadir a `TEST/domain/podcasts/ShareLinkTest.kt` y `TEST/feature/podcasts/share/ShareViewModelTest.kt` los casos de `?t=` y formato `mm:ss`/`h:mm:ss`: desmarcada por defecto, posición fijada al abrir, ausente en podcasts; implementarlos en `ShareLink.kt` y `ShareViewModel.kt`.
+- [X] T044 [US5] Añadir la casilla «Empezar en mm:ss» en `SRC/feature/podcasts/share/ShareLinkDialog.kt`.
 
 ## Phase 11: Polish
 
-- [ ] T045 Ejecutar `./gradlew testDebugUnitTest detekt ktlintCheck lintDebug assembleDebug compileDebugAndroidTestKotlin` y corregir lo que falle.
+- [X] T045 Ejecutar `./gradlew testDebugUnitTest detekt ktlintCheck lintDebug assembleDebug compileDebugAndroidTestKotlin` y corregir lo que falle.
 - [ ] T046 Recorrer la sección «Entrega 2» de `specs/0076-izquierdojl-20261231-compartir-episodio-podcast/quickstart.md` en un móvil real con el servidor por HTTPS, anotar el resultado y actualizar el estado de `spec.md`.
 
 ## Dependencies & Execution Order

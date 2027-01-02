@@ -14,6 +14,7 @@ data class PodcastFeaturesDto(
     val podcastStats: Boolean = false,
     val podcastDownloads: Boolean = false,
     val podcastSmartLists: Boolean = false,
+    val podcastSharing: Boolean = false,
 )
 
 /** Límites opcionales publicados en `GET /config`. */
@@ -36,6 +37,9 @@ data class AppConfigDto(
 
 /** `true` si el servidor activo ofrece el modo Podcast. */
 fun AppConfigDto.podcastsEnabled(): Boolean = features?.podcasts == true
+
+/** `true` si el servidor activo permite crear enlaces compartidos (spec 0076). */
+fun AppConfigDto.podcastSharingEnabled(): Boolean = features?.podcastSharing == true
 
 /** `true` si el servidor activo permite descargar episodios. */
 fun AppConfigDto.podcastDownloadsEnabled(): Boolean = features?.podcastDownloads == true

@@ -109,4 +109,17 @@ class SystemRepoTest {
 
             assertFalse((result as ApiResult.Ok).value.topCharts)
         }
+
+    @Test
+    fun `sharing refleja el flag publicado y por defecto es false`() =
+        runTest {
+            coEvery { api.config() } returns
+                Response.success(
+                    AppConfigDto(appName = "Tolocha", features = PodcastFeaturesDto(podcastSharing = true)),
+                )
+            assertTrue((repo.podcastCapabilities() as ApiResult.Ok).value.sharing)
+
+            coEvery { api.config() } returns Response.success(enabled)
+            assertFalse((repo.podcastCapabilities(forceRefresh = true) as ApiResult.Ok).value.sharing)
+        }
 }

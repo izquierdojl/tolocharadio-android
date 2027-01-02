@@ -275,6 +275,23 @@ class EpisodeSessionCoordinator
             )
         }
 
+        /**
+         * Posición en segundos enteros de [episodeId] si es el episodio cargado;
+         * `null` si es otro o está al principio (spec 0076). Hilo principal.
+         */
+        fun positionSecOf(episodeId: Long): Long? {
+            val playing = current?.takeIf { it.episode.id == episodeId } ?: return null
+            val state = controller.state.value
+            val positionMs =
+                when {
+                    // Con la radio en el reproductor, la posición del controlador no es la del episodio.
+                    !owns(state) -> playing.session.lastPositionMs
+                    state is State.Cued -> state.positionMs
+                    else -> controller.positionMs()
+                }
+            return (positionMs / MS_PER_SEC).takeIf { it > 0 }
+        }
+
         override fun loadedPodcast(podcastId: Long): PodcastSummary? {
             val podcast = _loaded.value?.podcast
             return podcast?.takeIf { it.id == podcastId }

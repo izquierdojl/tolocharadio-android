@@ -35,6 +35,7 @@ private const val HTTP_NOT_FOUND = 404
 private const val HTTP_CONFLICT = 409
 private const val HTTP_UNPROCESSABLE = 422
 private const val HTTP_UNAVAILABLE = 503
+private val MESSAGE_STATUSES = setOf(HTTP_FORBIDDEN, HTTP_NOT_FOUND, HTTP_CONFLICT)
 
 /**
  * Mapea un `Response` HTTP al error de dominio (FR-011). Con
@@ -74,10 +75,24 @@ suspend fun <T> safeCall(call: suspend () -> Response<T>): ApiResult<T> = execut
 /** Como [safeCall], pero un 400 conserva su código de negocio ([DomainError.Rejected]). */
 suspend fun <T> safeCodedCall(call: suspend () -> Response<T>): ApiResult<T> = executeCall(codedBadRequest = true, call)
 
+/**
+ * Como [safeCall], pero un 403, 404 o 409 con cuerpo de error conserva código y
+ * mensaje ([DomainError.Rejected]). Para endpoints cuyo mensaje está redactado
+ * para la persona (enlaces compartidos, spec 0076).
+ */
+suspend fun <T> safeMessageCall(call: suspend () -> Response<T>): ApiResult<T> =
+    executeCall(codedBadRequest = false, call, keepMessage = true)
+
+private fun serverMessageError(rawBody: String?): DomainError? =
+    rawBody
+        ?.let { runCatching { envelopeJson.decodeFromString<ErrorEnvelope>(it).error }.getOrNull() }
+        ?.let { DomainError.Rejected(it.code, it.message) }
+
 @Suppress("TooGenericExceptionCaught")
 private suspend fun <T> executeCall(
     codedBadRequest: Boolean,
     call: suspend () -> Response<T>,
+    keepMessage: Boolean = false,
 ): ApiResult<T> {
     return try {
         val response = call()
@@ -85,7 +100,10 @@ private suspend fun <T> executeCall(
             val body = response.body()
             if (body != null) ApiResult.Ok(body) else ApiResult.Err(DomainError.Unknown("Respuesta vacía"))
         } else {
-            ApiResult.Err(mapHttpError(response.code(), response.errorBody()?.string(), codedBadRequest))
+            val raw = response.errorBody()?.string()
+            val keeps = keepMessage && response.code() in MESSAGE_STATUSES
+            val kept = if (keeps) serverMessageError(raw) else null
+            ApiResult.Err(kept ?: mapHttpError(response.code(), raw, codedBadRequest))
         }
     } catch (e: IOException) {
         ApiResult.Err(DomainError.Unavailable("Sin conexión a internet.", e))

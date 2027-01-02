@@ -39,6 +39,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -94,12 +95,14 @@ import com.izquierdojl.tolocharadio.feature.podcasts.player.EpisodeFullPlayerShe
 import com.izquierdojl.tolocharadio.feature.podcasts.player.EpisodeMiniPlayer
 import com.izquierdojl.tolocharadio.feature.podcasts.queue.QueueBadgeViewModel
 import com.izquierdojl.tolocharadio.feature.podcasts.queue.QueueScreen
+import com.izquierdojl.tolocharadio.feature.podcasts.share.ShareViewModel
 import com.izquierdojl.tolocharadio.feature.podcasts.show.PodcastShowScreen
 import com.izquierdojl.tolocharadio.feature.podcasts.stats.PodcastStatsScreen
 import com.izquierdojl.tolocharadio.feature.podcasts.subscriptions.SubscriptionsScreen
 import com.izquierdojl.tolocharadio.feature.servers.ServerFormScreen
 import com.izquierdojl.tolocharadio.feature.servers.ServerListScreen
 import com.izquierdojl.tolocharadio.feature.settings.SettingsScreen
+import com.izquierdojl.tolocharadio.feature.settings.SharedLinksScreen
 import com.izquierdojl.tolocharadio.feature.shortcuts.ShortcutLaunchViewModel
 import com.izquierdojl.tolocharadio.feature.stats.StatsScreen
 import com.izquierdojl.tolocharadio.feature.updates.AppUpdateController
@@ -204,6 +207,18 @@ fun TolochaNavGraph(
     val editActiveServer = {
         navController.navigate(Routes.serverForm(startupServerId)) {
             launchSingleTop = true
+        }
+    }
+
+    // «Revisar servidor» desde el diálogo de enlace compartido (spec 0076):
+    // las hojas abiertas se cierran para que no tapen el formulario.
+    val shareVm: ShareViewModel = hiltViewModel(context as ComponentActivity)
+    val currentEditActiveServer by rememberUpdatedState(editActiveServer)
+    LaunchedEffect(shareVm) {
+        shareVm.editServerRequests.collect {
+            episodeFullPlayer = false
+            playerVm.closeFullPlayer()
+            currentEditActiveServer()
         }
     }
 
@@ -411,7 +426,14 @@ fun TolochaNavGraph(
                     )
                 }
                 composable(Routes.SETTINGS) {
-                    SettingsScreen()
+                    SettingsScreen(
+                        onOpenSharedLinks = {
+                            navController.navigate(Routes.SHARED_LINKS) { launchSingleTop = true }
+                        },
+                    )
+                }
+                composable(Routes.SHARED_LINKS) {
+                    SharedLinksScreen(onEditServer = editActiveServer)
                 }
                 composable(Routes.DOWNLOADS) {
                     DownloadsScreen(snackbar = snackbar)

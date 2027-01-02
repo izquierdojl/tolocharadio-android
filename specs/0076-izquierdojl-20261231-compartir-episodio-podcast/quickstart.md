@@ -45,3 +45,8 @@ Requisitos: móvil real y servidor por HTTPS con la función (el contenedor loca
 10. Servidor con IP privada: aparece el aviso.
 11. Servidor sin la función: «Compartir» envía texto y no hay entrada en Configuración.
 12. Sin conexión: error comprensible y se puede reintentar.
+
+## Resultado de la entrega 2 (2027-01-02)
+
+- Automático: `testDebugUnitTest` (1325 tests, 0 fallos), `detekt`, `ktlintCheck`, `lintDebug`, `assembleDebug` y `compileDebugAndroidTestKotlin` correctos. Los tests instrumentados se compilan, no se han ejecutado.
+- Manual (pasos 1 a 12, T046): pendiente.

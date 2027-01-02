@@ -2,6 +2,7 @@ package com.izquierdojl.tolocharadio.feature.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.izquierdojl.tolocharadio.core.network.ApiResult
 import com.izquierdojl.tolocharadio.core.ui.navigation.ContentMode
 import com.izquierdojl.tolocharadio.core.ui.navigation.PodcastStartScreen
 import com.izquierdojl.tolocharadio.core.ui.navigation.StartScreen
@@ -9,6 +10,7 @@ import com.izquierdojl.tolocharadio.core.ui.theme.ThemeMode
 import com.izquierdojl.tolocharadio.core.util.AppBuildInfo
 import com.izquierdojl.tolocharadio.data.local.HeadsetControlSettingsCache
 import com.izquierdojl.tolocharadio.data.local.InstancePrefs
+import com.izquierdojl.tolocharadio.data.repo.SystemRepo
 import com.izquierdojl.tolocharadio.domain.playback.BufferProfile
 import com.izquierdojl.tolocharadio.domain.playback.HeadsetControlSettings
 import com.izquierdojl.tolocharadio.domain.podcasts.CleanupDownloadsUseCase
@@ -50,6 +52,8 @@ data class SettingsUi(
     val autoCheckUpdates: Boolean = true,
     val activeServerAlias: String? = null,
     val message: String? = null,
+    /** El servidor activo admite enlaces compartidos (spec 0076). */
+    val sharing: Boolean = false,
 )
 
 /** Información general de la aplicación para el diálogo "Acerca de". */
@@ -88,6 +92,7 @@ class SettingsViewModel
         private val episodeCache: EpisodeCache,
         private val headsetSettingsCache: HeadsetControlSettingsCache,
         private val updateController: AppUpdateController,
+        private val system: SystemRepo,
     ) : ViewModel() {
         private val _ui = MutableStateFlow(SettingsUi())
         val ui: StateFlow<SettingsUi> = _ui.asStateFlow()
@@ -99,6 +104,10 @@ class SettingsViewModel
         val messages: SharedFlow<String> = _messages.asSharedFlow()
 
         init {
+            viewModelScope.launch {
+                val capabilities = system.podcastCapabilities() as? ApiResult.Ok
+                _ui.value = _ui.value.copy(sharing = capabilities?.value?.sharing == true)
+            }
             viewModelScope.launch {
                 prefs.themeMode.collect { mode ->
                     _ui.value = _ui.value.copy(themeMode = mode)
