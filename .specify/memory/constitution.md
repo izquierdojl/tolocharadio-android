@@ -130,6 +130,12 @@ silencioso.
   RadioBrowser caído con caché si hay). Mensajes al usuario en
   español, sin filtrar PII ni volcar `message` crudo del servidor
   si es técnico.
+  Excepción: un 403 cuyo cuerpo trae un `code` de negocio que
+  indica una función desactivada o no permitida (p. ej.
+  `SHARING_DISABLED`, `PODCASTS_DISABLED`) no es un fallo de
+  credenciales. MUST mapearse a un error de dominio tipado que
+  conserve `code`, mostrar su mensaje si no es técnico y MUST NOT
+  renovar la sesión ni pedir revisar las credenciales.
 - Ante un error de credenciales, la acción de reintento MUST abrir
   la edición del servidor activo; ante un error de red, MUST
   reintentar la carga. Sin pantallas de login.
@@ -355,4 +361,4 @@ los 5 principios y de los Quality Gates.
   contrato OpenAPI del backend (`/api/v1/openapi.json`) es la
   fuente de verdad para DTOs y códigos de error.
 
-**Version**: 3.3.0 | **Ratified**: 2026-09-04 | **Last Amended**: 2026-12-12
+**Version**: 3.3.1 | **Ratified**: 2026-09-04 | **Last Amended**: 2027-01-02
