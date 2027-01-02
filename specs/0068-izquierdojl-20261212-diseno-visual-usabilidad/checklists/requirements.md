@@ -49,6 +49,13 @@
   solo en las filas, conservando la pastilla con texto en la ficha del programa. FR-027,
   US4.7, SC-010, contrato, data-model, plan, quickstart y T047–T048 actualizados con el
   mismo criterio; sin dependencias nuevas.
+- Revisión 2027-01-02 (FR-029, hallazgo A14): al volver atrás, el fundido con
+  micro-desplazamiento heredado del avance se percibe brusco en emulador; se precisa FR-005
+  solo para el retorno (fundido suave sin deriva, saliente más rápida que la entrante;
+  escenario US1.7 y SC-012), manteniendo el avance intacto. Se mantiene esta spec (no se
+  abre una nueva): es un ajuste menor dentro del sistema de movimiento de la 0068, con el
+  mismo patrón de revisiones FR-027/FR-028; tareas T056–T057 añadidas y sincronizados
+  plan, contrato, data-model y quickstart. Sin marcadores `[NEEDS CLARIFICATION]`.
 - Segundo ajuste del icono al revisar el emulador (2026-12-13): la campana de la primera
   implementación se lee como alarma/notificaciones, así que se sustituye por el patrón
   habitual de «seguir»: círculo con «＋» (pendiente) y círculo relleno con «✓» en tono de

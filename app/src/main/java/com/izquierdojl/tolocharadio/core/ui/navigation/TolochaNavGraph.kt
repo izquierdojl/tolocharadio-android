@@ -113,9 +113,16 @@ import com.tolocharadio.ui.notification.NotificationState
 import com.tolocharadio.ui.notification.NotificationViewModel
 import kotlinx.coroutines.launch
 
-/** Duración del fade de entrada/salida entre destinos (spec 0061, FR-013). */
+/**
+ * Duración del fade de entrada/salida entre destinos (spec 0061, FR-013).
+ * Al volver atrás (spec 0068, FR-029) solo hay un fundido breve sin
+ * desplazamiento —ni botón atrás ni gesto predictivo usan el fundido +
+ * desplazamiento del avance—; la saliente desaparece antes que la entrante.
+ */
 private const val NAV_ENTER_DURATION_MS = 200
 private const val NAV_EXIT_DURATION_MS = 180
+private const val NAV_POP_ENTER_DURATION_MS = 190
+private const val NAV_POP_EXIT_DURATION_MS = 150
 
 /**
  * Shell con bottom bar estilo Pocket Casts + mini-player persistente.
@@ -344,22 +351,12 @@ fun TolochaNavGraph(
                             slideOutVertically(tween(NAV_EXIT_DURATION_MS)) { it / 24 }
                     }
                 },
-                popEnterTransition = {
-                    if (reducedMotion) {
-                        fadeIn(tween(NAV_ENTER_DURATION_MS))
-                    } else {
-                        fadeIn(tween(NAV_ENTER_DURATION_MS)) +
-                            slideInVertically(tween(NAV_ENTER_DURATION_MS)) { it / 24 }
-                    }
-                },
-                popExitTransition = {
-                    if (reducedMotion) {
-                        fadeOut(tween(NAV_EXIT_DURATION_MS))
-                    } else {
-                        fadeOut(tween(NAV_EXIT_DURATION_MS)) +
-                            slideOutVertically(tween(NAV_EXIT_DURATION_MS)) { it / 24 }
-                    }
-                },
+                // Vuelta atrás (FR-029): fundido breve sin desplazamiento,
+                // igual con gesto predictivo que con botón atrás.
+                popEnterTransition = { fadeIn(tween(NAV_POP_ENTER_DURATION_MS)) },
+                popExitTransition = { fadeOut(tween(NAV_POP_EXIT_DURATION_MS)) },
+                predictivePopEnterTransition = { fadeIn(tween(NAV_POP_ENTER_DURATION_MS)) },
+                predictivePopExitTransition = { fadeOut(tween(NAV_POP_EXIT_DURATION_MS)) },
             ) {
                 composable(
                     route = Routes.SERVER_FORM,

@@ -35,6 +35,12 @@ y del panel compacto de `0061`.
    reproductor; nombres accesibles completos con TalkBack (SC-005).
 4. Activa «Reducir animaciones» en el sistema y repite un cambio de sección y la apertura
    del reproductor: cambios directos, sin bucles de ecualizador ni punto pulsante (SC-009).
+5. Vuelve atrás entre pantallas representativas (ficha de emisora/programa, ajustes,
+   listas y servidor en edición) en oscuro y en claro, con botón atrás, con gesto desde
+   el borde y con el botón «Volver» de la pantalla: el regreso es un fundido breve y suave,
+   sin desplazamiento de la ventana (la saliente se desvanece antes que la entrante se haga
+   opaca); al avanzar, el fundido con micro-desplazamiento se
+   conserva (SC-012).
 
 ### US2 — Primera impresión y servidor
 
