@@ -44,10 +44,10 @@ class ProgressRepo
          */
         val progressChanged: SharedFlow<Long> = _progressChanged.asSharedFlow()
 
-        /** Progreso guardado; sin reporte previo es null (404 reconciliado). */
+        /** Progreso guardado; sin reporte previo es null (`progress: null` o 404). */
         suspend fun load(episodeId: Long): ApiResult<PodcastEpisodeProgress?> {
             return when (val r = safeCall { api.progress(episodeId) }) {
-                is ApiResult.Ok -> ApiResult.Ok(r.value.progress.toDto())
+                is ApiResult.Ok -> ApiResult.Ok(r.value.progress?.toDto())
                 is ApiResult.Err ->
                     if (r.error is DomainError.NotFound) {
                         ApiResult.Ok(null)
