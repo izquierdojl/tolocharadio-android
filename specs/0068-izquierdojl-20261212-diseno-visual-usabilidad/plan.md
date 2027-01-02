@@ -32,6 +32,13 @@ desplegable de Material, inmediatamente anterior a «Configuración» (después 
 «Servidores»). Reutiliza las mismas pantallas, rutas (`Routes.statsRoute(podcastMode)`),
 datos y estados existentes; solo cambia el punto de acceso y se actualizan los tests de
 UI de entrada (tareas T052–T055 de [tasks.md](tasks.md)).
+Revisión 2027-01-02 (FR-029, hallazgo A14): la vuelta atrás deja de reutilizar la
+transición de avance (fundido + desplazamiento vertical `it/24`, 200/180 ms en
+`TolochaNavGraph.kt`) y pasa a un fundido breve sin desplazamiento (salida ~150 ms,
+entrada ~190 ms), también en las transiciones predictivas del gesto —quitar solo el
+desplazamiento no bastaba y el corte sin animación resultó demasiado brusco al probarlo—;
+el avance no cambia (tareas T056–T057 de
+[tasks.md](tasks.md)).
 
 ## Technical Context
 

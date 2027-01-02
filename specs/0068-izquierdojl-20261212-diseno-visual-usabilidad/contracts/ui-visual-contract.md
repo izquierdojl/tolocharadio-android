@@ -84,6 +84,10 @@ actualizadas. Los valores concretos de tokens viven en
   de layout y con el *ripple* habitual.
 - Fundidos de estado/imagen y continuidad panel → reproductor (fundido+escala); sin
   rebotes marcados ni entradas escalonadas visibles (Q4).
+- **Vuelta atrás entre pantallas** (FR-029, revisión 2027-01-02): fundido breve sin
+  desplazamiento —saliente ~150 ms, entrante ~190 ms— tanto con botón atrás como con gesto
+  predictivo y botón «Volver» de la pantalla (sin fundido/escala de ventana por defecto del
+  predictivo); al avanzar se conserva el fundido con micro-desplazamiento actual.
 - `animateItem` al recolocar en listas que permiten reordenar (favoritas, cola,
   suscripciones).
 - Háptica breve **solo** en play/pausa y saltos (Q5); resto solo visual.

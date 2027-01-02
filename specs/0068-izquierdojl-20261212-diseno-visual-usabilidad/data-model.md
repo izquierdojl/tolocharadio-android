@@ -18,7 +18,7 @@ Definido una sola vez en el tema y consumido por todas las pantallas; no se pers
 | `SistemaVisual.espaciado` | `micro 4 · small 8 · medium 12 · large 16 · xl 24 · xxl 32` (dp) | `core/ui/theme/TolochaSpacing.kt` (nuevo) |
 | `SistemaVisual.formas` | Escala actual del tema (8/12/12/16/24), sin cambios | `Theme.kt` |
 | `SistemaVisual.superficies` | `cardContainer`, `cardBorder`, `cardPlaceholder`, `playerContainer`, `playerBorder`, `chromeDivider`, indicadores de navegación — existentes de `0061` | `core/ui/theme/TolochaColors.kt` |
-| `SistemaVisual.movimiento` | Navegación ≤200 ms; fundidos ~200 ms; escala al pulsar 0.92 sin rebote; indicador de salto ~800 ms; prohibido superar ~250 ms salvo la expansión propia de hojas | Piezas comunes en `core/ui/components/` |
+| `SistemaVisual.movimiento` | Navegación ≤200 ms; fundidos ~200 ms; escala al pulsar 0.92 sin rebote; indicador de salto ~800 ms; prohibido superar ~250 ms salvo la expansión propia de hojas; vuelta atrás (pop y predictivo) fundido breve sin desplazamiento, salida ~150 ms y entrada ~190 ms (FR-029) | Piezas comunes en `core/ui/components/` y transiciones del `NavHost` |
 | `SistemaVisual.háptica` | Breve y solo en play/pausa y saltos (Q5) | Controles de reproducción |
 | `SistemaVisual.reduccionMovimiento` | Derivado de la escala de animación del sistema; leído una vez por composición | Ayudante componible de UI (D6) |
 

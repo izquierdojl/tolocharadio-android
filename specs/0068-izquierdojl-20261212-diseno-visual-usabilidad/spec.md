@@ -6,7 +6,7 @@ rama a petición del usuario cuando quedó como único proceso en curso)
 
 **Created**: 2026-12-12
 
-**Status**: Done (2026-12-12; todo verificado + ajustes post-release del tono y de bordes/espaciado de las superficies de contenido como en la cola, revisados en emulador). Revisión 2026-12-13: la acción «Suscribirse»/«Suscrito» de las filas de directorio y ranking se reorganiza (FR-027) — cerrada (T047–T049, icono de círculo «＋»/«✓», verificada manualmente en emulador por el usuario). Revisión 2026-12-18: las gráficas y estadísticas salen de Configuración y pasan al menú lateral desplegable, como entrada inmediatamente anterior a Configuración (FR-028) — cerrada (T052–T055; gates y tests en verde, verificación manual en emulador por el usuario)
+**Status**: Done (2026-12-12; todo verificado + ajustes post-release del tono y de bordes/espaciado de las superficies de contenido como en la cola, revisados en emulador). Revisión 2026-12-13: la acción «Suscribirse»/«Suscrito» de las filas de directorio y ranking se reorganiza (FR-027) — cerrada (T047–T049, icono de círculo «＋»/«✓», verificada manualmente en emulador por el usuario). Revisión 2026-12-18: las gráficas y estadísticas salen de Configuración y pasan al menú lateral desplegable, como entrada inmediatamente anterior a Configuración (FR-028) — cerrada (T052–T055; gates y tests en verde, verificación manual en emulador por el usuario). Revisión 2027-01-02: al volver atrás, el fundido de ventana resulta brusco y debe ser más sutil (FR-029) — pendiente de implementar
 
 **Input**: User description: "Analiza en profundidad el código del poryecto, y propn mejoras
 estéticas visuales, de usabilidad, y de look and feel que hagan más atractivo y más
@@ -33,6 +33,10 @@ recursos que consideres oportuno."
 
 - Q: Las gráficas y estadísticas están actualmente en Configuración (fila «Gráficas»): ¿dónde deben quedar y qué alcance tiene el cambio? → A: Quitarlas de Configuración y trasladarlas al menú principal Material (el lateral desplegable), como entrada inmediatamente anterior a «Configuración» (después de «Servidores»); debe abrir exactamente la misma información de estadísticas (radio y podcast según el modo activo) conservando el resto de entradas y su orden.
 
+### Session 2027-01-02
+
+- Q: Al volver atrás, hay un efecto como de desvanecimiento de ventana que queda un poco brusco: ¿debe suavizarse solo la vuelta atrás o también el avance entre pantallas? (FR-029) → A: Solo la vuelta atrás — al avanzar el fundido con micro-desplazamiento actual es correcto; al volver, fundido suave sin desplazamiento vertical perceptible y con la pantalla saliente desapareciendo antes que la entrante, para que no se note el doble translúcido ni la deriva de la ventana. *(Ajustado el mismo día tras revisar el emulador: retirada solo la deriva, el fundido cruzado seguía percibiendo igual con botón atrás y con gesto; el efecto molesto es el fundido en sí, así que primero pasó a corte inmediato; probado en emulador resultó demasiado brusco, y el criterio definitivo es un fundido breve sin desplazamiento (salida ~150 ms, entrada ~190 ms), también en el gesto predictivo —véase FR-029—.)*
+
 ## Auditoría previa (hallazgos que motivan esta spec)
 
 La identidad visual ya existe (paleta verde-bosque/ocre, emblema de sierra, modo oscuro
@@ -56,6 +60,7 @@ la auditoría del código actual encuentra una base sólida con remates inconsis
 | A11 | El feedback al pulsar reproducir, saltar ±15/30 s o marcar favorito es el de serie: en el player completo play/pausa y saltos miden lo mismo (sin botón principal dominante), las acciones secundarias del episodio miden 44 (bajo el mínimo táctil de 48), el icono cambia de golpe sin crossfade y no hay háptica (solo existe al arrastrar en listas). Los segundos del salto solo se anuncian en el nombre accesible, no se ven en el botón. | Pulsar los controles de reproducción se siente plano y poco preciso; no se confirma que el salto se ha aplicado. |
 | A12 | Las imágenes cargan sin fundido (aparecen de golpe), al cambiar de emisora/episodio el panel cambia de golpe, la apertura mini-player → reproductor completo no tiene continuidad visual y `animateItem` solo anima la recolocación en favoritas. | Saltos visuales al cargar portadas, al cambiar de pista y al abrir el reproductor. |
 | A13 | En las filas de directorio y ranking de podcast, la acción de suscripción vive en el hueco derecho de la fila: la pastilla ocupa casi toda la altura de la tarjeta, su texto se ve pequeño frente al contenedor y el hueco roba ancho útil, así que la línea de actividad («Últ. episodio …», «N episodios», «~frecuencia») se parte en dos líneas y el conjunto se lee desequilibrado (revisado en emulador, 2026-12-13). | La acción domina la tarjeta y desplaza a los datos que se escanean; el estado suscrito y el pendiente se ven idénticos salvo el texto. |
+| A14 | La vuelta atrás reutiliza la misma transición de avance (fundido + micro-desplazamiento vertical `it/24`, 200/180 ms en `TolochaNavGraph`): al volver, la pantalla saliente y la entrante se funden a la vez y ambas se desplazan en vertical, como si la ventana se desvaneciera con deriva (revisado en emulador, 2027-01-02). | Volver se percibe brusco frente al avance, que se lee correcto; la doble translucidez simultánea se nota como un parpadeo de la ventana. |
 
 Conclusión de la auditoría: no hacen falta componentes ni dependencias nuevas — la base
 (tema, componentes comunes, iconografía y animación ya disponibles) basta. Hace falta
@@ -104,6 +109,11 @@ estrecha.
 6. **Given** cualquier tarjeta, fila o botón principal, **When** la persona lo pulsa,
    **Then** responde al instante con una reducción visual breve del control (sin que cambie
    el tamaño del layout ni se desplace el contenido vecino) y recupera su tamaño al soltar.
+7. **Given** la persona está en una pantalla abierta desde otra (ficha, ajustes, servidor
+   en edición, lista) y **When** vuelve atrás (botón atrás, gesto desde el borde o botón
+   «Volver» de la pantalla), **Then** el regreso se percibe como un fundido breve y suave,
+   sin desplazamiento de la ventana: la pantalla saliente se desvanece un poco antes que la
+   entrante se haga opaca y el destino queda nítido al terminar, sin parpadeo.
 
 ---
 
@@ -357,6 +367,19 @@ valor queda claro y que nada ha cambiado de comportamiento.
   interacción ni la reproducción. El nivel aprobado es sutil y profesional (clarificación
   2026-12-12): sin rebotes marcados ni entradas escalonadas visibles, solo el escalonamiento
   mínimo necesario para percibir continuidad.
+- **FR-029** (revisión 2027-01-02; precisa FR-005 para la vuelta atrás): Al volver atrás
+  entre pantallas, la transición MUST ser un fundido breve sin desplazamiento: la pantalla
+  saliente MUST desvanecerse antes y más rápido que la entrante se haga opaca (objetivo:
+  salida ~150 ms, entrada ~190 ms; siempre dentro de la envolvente de ~250 ms de FR-005),
+  sin micro-desplazamiento vertical y sin escala de ventana, tanto con botón atrás del
+  sistema como con gesto predictivo desde el borde y con el botón «Volver» de la pantalla;
+  el gesto predictivo MUST usar este mismo fundido breve y MUST NOT mostrar el
+  fundido/escala de ventana por defecto. Iteración registrada: retirar solo el
+  desplazamiento (fundido 220/140 ms) no eliminaba la percepción de desvanecimiento brusco,
+  y el corte sin animación resultó demasiado brusco al probarlo; el equilibrio aprobado es
+  este fundido corto sin deriva. Al avanzar entre pantallas se conserva el fundido con
+  micro-desplazamiento actual de FR-005. Con reducción de animaciones del sistema el avance
+  sigue como hasta ahora y la vuelta se acorta a un cambio directo o fundido mínimo.
 
 **Cabeceras, estados y textos**
 
@@ -591,6 +614,13 @@ No se introducen entidades ni datos nuevos. Los conceptos afectados son presenta
   podcast se abre la pantalla de estadísticas correspondiente con la misma información,
   filtros y estados que ofrecía la fila anterior, y el resto de entradas del menú conserva
   su orden y destino.
+- **SC-012**: En la comprobación manual de vuelta atrás entre pantallas representativas
+  (ficha de emisora/programa, ajustes, listas y servidor en edición; oscuro y claro; con
+  botón atrás, con gesto desde el borde y con botón «Volver»), el 100 % de los regresos
+  muestra un fundido breve sin desplazamiento perceptible (la saliente se desvanece
+  antes que la entrante se haga opaca);
+  al avanzar, la transición conserva el fundido con micro-desplazamiento actual, sin que
+  el destino ni la orientación visual se pierdan en ningún caso.
 
 ## Assumptions
 
@@ -643,6 +673,11 @@ No se introducen entidades ni datos nuevos. Los conceptos afectados son presenta
   lateral justo antes de «Configuración» (FR-028), sin cambiar pantallas, datos, consultas
   ni comportamiento de las estadísticas (se mantiene todo lo que FR-021 fija salvo esa
   única excepción de orden del menú).
+- **Suavizado de la vuelta atrás (revisión 2027-01-02)**: detectado en emulador (A14), no
+  cambia destinos, pila de navegación ni comportamiento (FR-021 sigue intacto); solo cambia
+  la presentación de la transición de retorno, que deja de reutilizar la de avance
+  (fundido + desplazamiento vertical) para ser un fundido breve sin desplazamiento,
+  también en el gesto predictivo (FR-029). El avance entre pantallas no se toca.
 - **Fuera de alcance**: rediseño de la marca/logotipo, pantallas nuevas, widgets y
   notificaciones del sistema, adaptación específica a pantallas grandes/tablet, cambios
   en la app web y cualquier funcionalidad nueva (nuevos ajustes, gestos o flujos).
