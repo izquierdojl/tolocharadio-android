@@ -32,3 +32,4 @@
 ## Notes
 
 - Aclarado (2026-12-31): FR-006, se comparte la web pública del programa (opción A).
+- Ampliación (2027-01-02): revalidada con las historias 3 a 5 y FR-009 a FR-019. Decisión por defecto: con enlaces disponibles, sustituyen al texto en todos los «Compartir» (FR-010).
