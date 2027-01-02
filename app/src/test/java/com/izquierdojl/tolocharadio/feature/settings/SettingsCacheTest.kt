@@ -1,6 +1,7 @@
 package com.izquierdojl.tolocharadio.feature.settings
 
 import com.izquierdojl.tolocharadio.MainDispatcherRule
+import com.izquierdojl.tolocharadio.core.network.ApiResult
 import com.izquierdojl.tolocharadio.core.ui.navigation.ContentMode
 import com.izquierdojl.tolocharadio.core.ui.navigation.PodcastStartScreen
 import com.izquierdojl.tolocharadio.core.ui.navigation.StartScreen
@@ -8,6 +9,7 @@ import com.izquierdojl.tolocharadio.core.ui.theme.ThemeMode
 import com.izquierdojl.tolocharadio.core.util.AppBuildInfo
 import com.izquierdojl.tolocharadio.data.local.HeadsetControlSettingsCache
 import com.izquierdojl.tolocharadio.data.local.InstancePrefs
+import com.izquierdojl.tolocharadio.data.repo.PodcastCapabilities
 import com.izquierdojl.tolocharadio.domain.playback.BufferProfile
 import com.izquierdojl.tolocharadio.domain.playback.HeadsetControlSettings
 import com.izquierdojl.tolocharadio.domain.podcasts.CleanupDownloadsUseCase
@@ -70,6 +72,10 @@ class SettingsCacheTest {
             updateController =
                 mockk(relaxed = true) {
                     every { state } returns MutableStateFlow(UpdateUiState.Idle)
+                },
+            system =
+                mockk {
+                    coEvery { podcastCapabilities(any()) } returns ApiResult.Ok(PodcastCapabilities())
                 },
         )
 

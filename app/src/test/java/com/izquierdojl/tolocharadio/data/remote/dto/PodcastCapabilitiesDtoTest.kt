@@ -70,4 +70,17 @@ class PodcastCapabilitiesDtoTest {
         assertFalse(config(null).podcastSmartListsEnabled())
         assertFalse(config(true, podcasts = false).podcastSmartListsEnabled())
     }
+
+    @Test
+    fun `podcastSharing solo es true cuando el servidor lo publica`() {
+        fun sharing(features: String): Boolean {
+            val raw = """{"appName":"T"$features}"""
+            return TolochaJson.decodeFromString<AppConfigDto>(raw).podcastSharingEnabled()
+        }
+
+        assertTrue(sharing(""","features":{"podcastSharing":true}"""))
+        assertFalse(sharing(""","features":{"podcastSharing":false}"""))
+        assertFalse(sharing(""","features":{"podcasts":true}"""))
+        assertFalse(sharing(""))
+    }
 }

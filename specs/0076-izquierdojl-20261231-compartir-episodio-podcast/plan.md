@@ -1,6 +1,8 @@
 # Implementation Plan: Compartir episodios y podcasts
 
-**Branch**: `0076-izquierdojl-20261231-compartir-episodio-podcast` | **Date**: 2026-12-31 | **Spec**: [spec.md](./spec.md)
+**Branch**: `0076-izquierdojl-20261231-compartir-episodio-podcast` | **Date**: 2026-12-31 (entrega 1), 2027-01-02 (entrega 2) | **Spec**: [spec.md](./spec.md)
+
+> Lo que sigue hasta «Entrega 2» describe la entrega 1, ya implementada. Sus restricciones sobre la URL del servidor y el backend rigen solo el modo solo texto.
 
 ## Summary
 
@@ -62,6 +64,72 @@ app/src/test/java/com/izquierdojl/tolocharadio/
 `EpisodeActionProviders` (en `ShareProvider.kt`) agrupa en la raíz `ShareProvider` y `AddToListProvider`.
 
 **Structure Decision**: módulo único, organizado por feature.
+
+## Complexity Tracking
+
+Sin violaciones.
+
+---
+
+# Entrega 2: enlaces compartidos
+
+## Summary
+
+Si el servidor declara `features.podcastSharing`, «Compartir» abre un diálogo (caducidad, aviso, posición opcional), crea el enlace en el servidor y abre el panel de Android. Configuración gana «Enlaces compartidos». Si no lo declara, sigue el texto de la entrega 1. Los puntos de entrada no cambian: todos pasan por `LocalShare`.
+
+## Technical Context
+
+**Language/Version**: Kotlin, JVM target 17
+**Primary Dependencies**: Retrofit, kotlinx.serialization, Compose Material 3, Hilt, Coroutines (sin dependencias nuevas)
+**Storage**: ninguno; el enlace y su clave solo en memoria
+**Testing**: JUnit, MockK, Turbine, kotlinx-coroutines-test
+**Target Platform**: Android, minSdk 26, targetSdk 37
+**Project Type**: app móvil, módulo único `app`
+**Performance Goals**: el diálogo se abre al instante con la capacidad en caché; máximo 2 s si hay que consultarla
+**Constraints**: un enlace por confirmación; mensaje del servidor visible en los errores; requiere servidor con la función
+**Scale/Scope**: 3 endpoints, 1 diálogo, 1 pantalla
+
+## Constitution Check
+
+| Principio | Estado | Nota |
+|---|---|---|
+| I. MVVM + Clean | Cumple | Composición de URL y detección de red privada en `domain`; repositorio en `data`; `ViewModel` sin `Context`. |
+| II. Stack | Cumple | Compose M3, Retrofit, Hilt. |
+| III. Test-first | Cumple | Tests rojos antes en `domain`, `data` (DTO y errores) y `ViewModel`. |
+| IV. Errores | Cumple | Desde 3.3.1, un 403 de función desactivada no es un fallo de credenciales. Errores tipados y registrados, 422 con texto genérico y acceso a la edición del servidor ante fallo de credenciales. |
+| V. YAGNI | Cumple | Sin dependencias ni módulos nuevos; sin caché de la lista. |
+| Seguridad | Cumple | Sin destinos de red nuevos. El enlace lleva una clave de contenido, no una credencial de la cuenta; no se persiste ni se registra. |
+
+Revisión tras el diseño: sin violaciones. La lista de endpoints de la constitución no incluye los de enlaces; conviene una enmienda PATCH con `/speckit-constitution`, sin bloquear la entrega.
+
+## Project Structure
+
+Rutas bajo `app/src/main/java/com/izquierdojl/tolocharadio/`.
+
+```text
+data/remote/api/SharesApi.kt                 # nuevo: crear, listar, retirar
+data/remote/dto/ShareDtos.kt                 # nuevo
+data/remote/dto/AuthDtos.kt                  # features.podcastSharing
+data/repo/SharesRepo.kt                      # nuevo: conserva el mensaje del servidor
+data/repo/SystemRepo.kt                      # capacidad `sharing`
+core/network/ApiResult.kt                    # variante que conserva el mensaje
+di/NetworkModule.kt                          # provee SharesApi y la base efectiva
+domain/podcasts/ShareLink.kt                 # nuevo: URL, texto, red privada
+domain/podcasts/EpisodeSessionCoordinator.kt # posición del episodio cargado
+feature/podcasts/share/ShareViewModel.kt     # decide modo y crea el enlace
+feature/podcasts/share/ShareProvider.kt      # abre el panel
+feature/podcasts/share/ShareLinkDialog.kt    # nuevo
+feature/podcasts/share/ShareErrorLogger.kt   # nuevo: registro de errores de enlaces
+feature/settings/SharedLinksScreen.kt        # nuevo
+feature/settings/SharedLinksViewModel.kt     # nuevo
+feature/settings/SettingsScreen.kt           # entrada «Enlaces compartidos»
+feature/settings/SettingsViewModel.kt        # capacidad `sharing`
+core/ui/navigation/Routes.kt, TolochaNavGraph.kt
+```
+
+Tests espejo en `app/src/test/`.
+
+**Structure Decision**: se amplía `ShareViewModel` y `ShareProvider`; no se crea un segundo mecanismo de compartir.
 
 ## Complexity Tracking
 

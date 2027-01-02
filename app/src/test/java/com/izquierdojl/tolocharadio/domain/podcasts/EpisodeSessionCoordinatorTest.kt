@@ -811,4 +811,45 @@ class EpisodeSessionCoordinatorTest {
             coVerify(exactly = 0) { progress.report(first.id, any(), any(), any(), any(), any(), any()) }
             coVerify(atLeast = 1) { progress.report(second.id, any(), any(), any(), any(), any(), any()) }
         }
+
+    @Test
+    fun `positionSecOf sonando da la posicion actual en segundos enteros`() =
+        runTest {
+            val coordinator = playing()
+            controller.moveTo(90_700)
+            runCurrent()
+
+            assertEquals(90L, coordinator.positionSecOf(first.id))
+        }
+
+    @Test
+    fun `positionSecOf restaurado en pausa da la posicion restaurada`() =
+        runTest {
+            val coordinator = restored(positionSec = 720)
+
+            assertEquals(720L, coordinator.positionSecOf(first.id))
+        }
+
+    @Test
+    fun `positionSecOf con la radio en el reproductor da la ultima de la sesion`() =
+        runTest {
+            val coordinator = playing()
+            listen(fromSec = 40, toSec = 45)
+            coordinator.interrupt()
+            controller.state.value = State.Idle
+            runCurrent()
+
+            assertEquals(45L, coordinator.positionSecOf(first.id))
+        }
+
+    @Test
+    fun `positionSecOf de otro episodio o al principio es null`() =
+        runTest {
+            val coordinator = playing()
+
+            assertNull(coordinator.positionSecOf(first.id))
+            controller.moveTo(30_000)
+            runCurrent()
+            assertNull(coordinator.positionSecOf(second.id))
+        }
 }

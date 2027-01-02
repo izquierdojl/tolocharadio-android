@@ -13,9 +13,11 @@ import com.izquierdojl.tolocharadio.data.remote.api.FavoritesApi
 import com.izquierdojl.tolocharadio.data.remote.api.HistoryApi
 import com.izquierdojl.tolocharadio.data.remote.api.PlaybackApi
 import com.izquierdojl.tolocharadio.data.remote.api.PodcastsApi
+import com.izquierdojl.tolocharadio.data.remote.api.SharesApi
 import com.izquierdojl.tolocharadio.data.remote.api.StationsApi
 import com.izquierdojl.tolocharadio.data.remote.api.StatsApi
 import com.izquierdojl.tolocharadio.data.remote.api.SystemApi
+import com.izquierdojl.tolocharadio.data.repo.ServerBaseUrl
 import dagger.Lazy
 import dagger.Module
 import dagger.Provides
@@ -92,4 +94,12 @@ object NetworkModule {
     @Provides
     @Singleton
     fun podcasts(api: Retrofit): PodcastsApi = api.create(PodcastsApi::class.java)
+
+    @Provides
+    @Singleton
+    fun shares(api: Retrofit): SharesApi = api.create(SharesApi::class.java)
+
+    @Provides
+    @Singleton
+    fun serverBaseUrl(api: Retrofit): ServerBaseUrl = ServerBaseUrl(api.baseUrl().toString().removeSuffix("api/v1/"))
 }

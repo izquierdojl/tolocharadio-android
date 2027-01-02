@@ -64,7 +64,10 @@ import java.util.Locale
  * primer nivel (FR-006); no hay cierre de sesión (FR-008).
  */
 @Composable
-fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
+fun SettingsScreen(
+    onOpenSharedLinks: () -> Unit = {},
+    viewModel: SettingsViewModel = hiltViewModel(),
+) {
     val ui by viewModel.ui.collectAsState()
     val appInfoUiState by viewModel.appInfoUiState.collectAsState()
     val snackbar = remember { SnackbarHostState() }
@@ -93,6 +96,7 @@ fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
                     onClearEpisodeCache = viewModel::onClearCache,
                     onAutoCheckUpdatesChange = viewModel::onAutoCheckUpdatesChange,
                     onAbout = viewModel::showAppInfoDialog,
+                    onSharedLinks = onOpenSharedLinks,
                 ),
             modifier = Modifier.weight(1f),
         )
@@ -132,6 +136,7 @@ internal data class SettingsActions(
     val onClearEpisodeCache: () -> Unit = {},
     val onAutoCheckUpdatesChange: (Boolean) -> Unit = {},
     val onAbout: () -> Unit = {},
+    val onSharedLinks: () -> Unit = {},
 )
 
 /**
@@ -307,6 +312,13 @@ internal fun SettingsContent(
         }
 
         Spacer(Modifier.height(24.dp))
+        if (ui.sharing) {
+            SettingsActionRow(
+                label = "Enlaces compartidos",
+                description = "Ver y retirar enlaces compartidos",
+                onClick = actions.onSharedLinks,
+            )
+        }
         SettingsActionRow(
             label = "Acerca de",
             description = "Acerca de la aplicación",

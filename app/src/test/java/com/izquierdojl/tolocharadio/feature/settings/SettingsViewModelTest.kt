@@ -2,12 +2,16 @@ package com.izquierdojl.tolocharadio.feature.settings
 
 import app.cash.turbine.test
 import com.izquierdojl.tolocharadio.MainDispatcherRule
+import com.izquierdojl.tolocharadio.core.network.ApiResult
+import com.izquierdojl.tolocharadio.core.network.DomainError
 import com.izquierdojl.tolocharadio.core.ui.navigation.PodcastStartScreen
 import com.izquierdojl.tolocharadio.core.ui.navigation.StartScreen
 import com.izquierdojl.tolocharadio.core.ui.theme.ThemeMode
 import com.izquierdojl.tolocharadio.core.util.AppBuildInfo
 import com.izquierdojl.tolocharadio.data.local.HeadsetControlSettingsCache
 import com.izquierdojl.tolocharadio.data.local.InstancePrefs
+import com.izquierdojl.tolocharadio.data.repo.PodcastCapabilities
+import com.izquierdojl.tolocharadio.data.repo.SystemRepo
 import com.izquierdojl.tolocharadio.domain.playback.BufferProfile
 import com.izquierdojl.tolocharadio.domain.playback.HeadsetControlSettings
 import com.izquierdojl.tolocharadio.domain.podcasts.CleanupDownloadsUseCase
@@ -19,6 +23,7 @@ import com.izquierdojl.tolocharadio.domain.servers.SavedServer
 import com.izquierdojl.tolocharadio.feature.player.PlaybackProfileController
 import com.izquierdojl.tolocharadio.feature.updates.AppUpdateController
 import com.izquierdojl.tolocharadio.feature.updates.UpdateUiState
+import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
@@ -28,6 +33,8 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -51,6 +58,11 @@ class SettingsViewModelTest {
     private val updateController: AppUpdateController =
         mockk(relaxed = true) {
             every { state } returns MutableStateFlow(UpdateUiState.Idle)
+        }
+
+    private val system: SystemRepo =
+        mockk {
+            coEvery { podcastCapabilities(any()) } returns ApiResult.Ok(PodcastCapabilities())
         }
 
     private val buildInfo =
@@ -102,6 +114,7 @@ class SettingsViewModelTest {
             episodeCache,
             headsetSettingsCache,
             updateController,
+            system,
         )
     }
 
@@ -290,5 +303,27 @@ class SettingsViewModelTest {
             assertEquals(5, v.ui.value.headsetSkipBackSeconds)
             assertEquals(60, v.ui.value.headsetSkipForwardSeconds)
             assertEquals(false, v.ui.value.headsetSkipGesturesEnabled)
+        }
+
+    @Test
+    fun `sin capacidad no se ofrecen los enlaces compartidos`() =
+        runTest {
+            assertFalse(vm().ui.value.sharing)
+        }
+
+    @Test
+    fun `con capacidad se ofrecen los enlaces compartidos`() =
+        runTest {
+            coEvery { system.podcastCapabilities(any()) } returns ApiResult.Ok(PodcastCapabilities(sharing = true))
+
+            assertTrue(vm().ui.value.sharing)
+        }
+
+    @Test
+    fun `si no se puede confirmar la capacidad quedan ocultos`() =
+        runTest {
+            coEvery { system.podcastCapabilities(any()) } returns ApiResult.Err(DomainError.Unavailable(""))
+
+            assertFalse(vm().ui.value.sharing)
         }
 }

@@ -9,6 +9,9 @@ object Routes {
     const val HISTORY = "history"
     const val CUSTOM_STATIONS = "custom-stations"
     const val SETTINGS = "settings"
+
+    /** Accesible desde Configuración en ambos modos (spec 0076). */
+    const val SHARED_LINKS = "settings/shared-links"
     const val STATS = "stats"
     const val SERVERS = "servers"
     const val SERVER_FORM = "server-form?serverId={serverId}"
