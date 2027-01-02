@@ -22,7 +22,7 @@ URL del servidor configurada en la app + `path`; para empezar en un momento, `?t
 
 ## Errores
 
-`{ "error": { "code", "message", "status" } }`; se muestra `message`.
+`{ "error": { "code", "message", "status" } }`; se muestra `message`, salvo en 401 y 422, que usan el texto de la app.
 
 | Estado | Código |
 |---|---|

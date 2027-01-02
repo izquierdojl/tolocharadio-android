@@ -4,15 +4,15 @@
 
 **Created**: 2026-12-31
 
-**Status**: Ampliada el 2027-01-02. Entrega 1 (compartir texto) terminada y verificada el 2026-12-31; entrega 2 (enlaces de escucha) pendiente.
+**Status**: Ampliada el 2027-01-02. Entrega 1 (compartir texto) terminada y verificada el 2026-12-31; entrega 2 (enlaces compartidos) pendiente.
 
 **Input**: User description: "Vamos a habilitar la opción a compartir un episodio o un podcast en Android, utilizando la opción de compartir tipica de estas plataformas."
 
-**Ampliación (2027-01-02)**: compartir un episodio o un podcast mediante un enlace de escucha creado por el servidor TolochaRadio, que quien lo recibe abre en el navegador sin cuenta. El contrato del servidor está en [contracts/share-links-api.md](contracts/share-links-api.md).
+**Ampliación (2027-01-02)**: compartir un episodio o un podcast mediante un enlace compartido creado por el servidor TolochaRadio, que quien lo recibe abre en el navegador sin cuenta. El contrato del servidor está en [contracts/share-links-api.md](contracts/share-links-api.md).
 
 ## Modos de compartir
 
-- **Con enlaces de escucha**: el servidor activo declara que admite compartir. «Compartir» crea un enlace (historias 3 a 5).
+- **Con enlaces compartidos**: el servidor activo declara que admite compartir. «Compartir» crea un enlace (historias 3 a 5).
 - **Solo texto**: el servidor no lo declara, incluidos los antiguos. «Compartir» funciona como en la entrega 1 (historias 1 y 2).
 
 ## User Scenarios & Testing *(mandatory)*
@@ -46,7 +46,7 @@ Una persona quiere recomendar un programa completo desde su ficha o desde la vis
 1. **Given** la ficha de un programa, **When** la persona elige «Compartir», **Then** se abre el panel del sistema con el nombre del programa y su autor, si se conoce.
 2. **Given** la vista previa de un programa al que no está suscrita, **When** elige «Compartir», **Then** puede compartirlo sin suscribirse.
 
-### User Story 3 - Compartir un enlace de escucha (Priority: P1)
+### User Story 3 - Compartir un enlace compartido (Priority: P1)
 
 Una persona quiere que alguien sin cuenta escuche un episodio o un podcast. Elige «Compartir», escoge cuánto dura el enlace, lo crea y lo envía.
 
@@ -120,9 +120,9 @@ Una persona quiere que la otra escuche desde el punto que le interesa.
 - **FR-004**: En modo solo texto, el contenido compartido de un episodio MUST incluir su título y, si se conoce, el nombre del programa.
 - **FR-005**: En modo solo texto, el contenido compartido de un podcast MUST incluir su nombre y, si se conoce, su autor.
 - **FR-006**: En modo solo texto, el contenido compartido MUST incluir la web pública del programa cuando la app la conozca y sea una dirección web válida; también al compartir un episodio. Si no, MUST compartirse solo el texto.
-- **FR-007**: El contenido compartido MUST NOT incluir credenciales, identificadores de la cuenta ni la dirección del canal de suscripción, que en programas privados puede contener claves personales. La web pública del programa se rige por FR-006. En modo solo texto tampoco MUST incluir direcciones firmadas o temporales ni la del servidor propio; el enlace de escucha es la única excepción.
+- **FR-007**: El contenido compartido MUST NOT incluir credenciales, identificadores de la cuenta ni la dirección del canal de suscripción, que en programas privados puede contener claves personales. La web pública del programa se rige por FR-006. En modo solo texto tampoco MUST incluir direcciones firmadas o temporales ni la del servidor propio; el enlace compartido es la única excepción.
 - **FR-008**: Compartir MUST NOT interrumpir la reproducción ni cambiar suscripciones, favoritos, cola o progreso.
-- **FR-009**: La app MUST ofrecer enlaces de escucha y su gestión solo si el servidor activo declara que admite compartir; si no lo declara o no se puede confirmar, MUST aplicar el modo solo texto.
+- **FR-009**: La app MUST ofrecer enlaces compartidos y su gestión solo si el servidor activo declara que admite compartir; si no lo declara o no se puede confirmar, MUST aplicar el modo solo texto.
 - **FR-010**: Con enlaces disponibles, todos los «Compartir» de FR-001 y FR-002 MUST crear un enlace.
 - **FR-011**: Antes de crear un enlace, la persona MUST poder elegir 1, 7, 30 o 90 días (30 por defecto), ver el aviso de la historia 3 y cancelar.
 - **FR-012**: Para el episodio cargado en el reproductor, la persona MUST poder elegir que la escucha empiece en la posición actual (desactivado por defecto).
@@ -131,7 +131,7 @@ Una persona quiere que la otra escuche desde el punto que le interesa.
 - **FR-015**: El enlace MUST formarse con la dirección del servidor configurada en la app. Solo se puede copiar al crearlo; la lista MUST NOT ofrecer copiarlo.
 - **FR-016**: La app MUST avisar cuando la dirección del servidor sea local o una IP privada.
 - **FR-017**: Configuración MUST ofrecer «Enlaces compartidos», con los enlaces activos (título y caducidad) y «Retirar» con confirmación.
-- **FR-018**: Ante un error, la app MUST mostrar en español el mensaje que envía el servidor, o uno genérico si no lo hay.
+- **FR-018**: Ante un error, la app MUST mostrar en español el mensaje que envía el servidor, o uno genérico si no lo hay, si es un error de validación o si es técnico. Ante credenciales inválidas o sesión caducada, MUST ofrecer revisar el servidor activo.
 - **FR-019**: El enlace y su clave MUST NOT guardarse de forma permanente en el dispositivo ni registrarse en logs.
 
 ### Key Entities
@@ -146,7 +146,7 @@ Una persona quiere que la otra escuche desde el punto que le interesa.
 
 - **SC-001**: Desde el menú o la ficha de un episodio, la ficha o vista previa de un programa y el reproductor, en modo solo texto el panel se abre en 2 toques como máximo.
 - **SC-002**: En modo solo texto, todo mensaje compartido identifica el programa; en un episodio, además, su título. Si no se pueden obtener los datos del programa, basta con el título del episodio.
-- **SC-003**: Ningún mensaje compartido contiene datos de la cuenta, credenciales, ni la dirección del canal de suscripción; la del servidor propio solo aparece en un enlace de escucha que la persona ha confirmado crear.
+- **SC-003**: Ningún mensaje compartido contiene datos de la cuenta, credenciales, ni la dirección del canal de suscripción; la del servidor propio solo aparece en un enlace compartido que la persona ha confirmado crear.
 - **SC-004**: La reproducción en curso no se detiene en ningún caso al compartir.
 - **SC-005**: Con la caducidad por defecto, la persona llega al panel de compartir en 3 toques como máximo.
 - **SC-006**: Una persona sin cuenta escucha el contenido abriendo el enlace en el navegador.
