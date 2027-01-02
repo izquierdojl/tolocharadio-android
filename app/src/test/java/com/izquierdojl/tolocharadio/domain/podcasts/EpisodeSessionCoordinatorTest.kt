@@ -772,6 +772,21 @@ class EpisodeSessionCoordinatorTest {
         }
 
     @Test
+    fun `local sin progreso en el servidor informa la finalizacion`() =
+        runTest {
+            localSource()
+            val coordinator = playing()
+            listen(1, 5)
+
+            controller.end(first.id)
+            runCurrent()
+
+            coVerify(exactly = 1) {
+                progress.report(first.id, any(), any(), any(), any(), any(), true)
+            }
+        }
+
+    @Test
     fun `local con progreso embebido informa aunque falle la consulta`() =
         runTest {
             localSource()

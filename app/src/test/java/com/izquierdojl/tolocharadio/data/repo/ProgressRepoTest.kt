@@ -1,11 +1,14 @@
 package com.izquierdojl.tolocharadio.data.repo
 
 import com.izquierdojl.tolocharadio.core.network.ApiResult
+import com.izquierdojl.tolocharadio.core.network.TolochaJson
 import com.izquierdojl.tolocharadio.data.remote.api.PodcastDismissResult
+import com.izquierdojl.tolocharadio.data.remote.api.PodcastProgressLookup
 import com.izquierdojl.tolocharadio.data.remote.api.PodcastProgressValue
 import com.izquierdojl.tolocharadio.data.remote.api.PodcastProgressWrapper
 import com.izquierdojl.tolocharadio.data.remote.api.PodcastsApi
 import com.izquierdojl.tolocharadio.data.remote.dto.ReportEpisodeProgressBody
+import com.jakewharton.retrofit2.converter.kotlinx.serialization.asConverterFactory
 import io.mockk.coEvery
 import io.mockk.mockk
 import kotlinx.coroutines.CoroutineStart
@@ -15,12 +18,18 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Protocol
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import retrofit2.Response
+import retrofit2.Retrofit
+
+private val JSON_TYPE = "application/json".toMediaType()
 
 /** Progreso: reporte, keepalive y descarte (T036, Red→Green). */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -33,11 +42,47 @@ class ProgressRepoTest {
     @Test
     fun `load mapea el progreso`() =
         runTest {
-            coEvery { api.progress(11L) } returns Response.success(wrapper())
+            coEvery { api.progress(11L) } returns
+                Response.success(PodcastProgressLookup(wrapper().progress))
             val r = repo.load(11L)
             assertTrue(r is ApiResult.Ok)
             assertEquals(120L, (r as ApiResult.Ok).value?.positionSec)
         }
+
+    /**
+     * Deserializa con el JSON real: simular [PodcastsApi] no ve cómo se lee la
+     * respuesta del servidor cuando no hay progreso (bug 0077).
+     */
+    @Test
+    fun `load sin progreso guardado en el servidor devuelve null`() =
+        runTest {
+            val r = ProgressRepo(apiAnswering("""{"progress":null}""")).load(11L)
+
+            assertEquals(ApiResult.Ok(null), r)
+        }
+
+    private fun apiAnswering(body: String): PodcastsApi {
+        val client =
+            OkHttpClient
+                .Builder()
+                .addInterceptor { chain ->
+                    okhttp3.Response
+                        .Builder()
+                        .request(chain.request())
+                        .protocol(Protocol.HTTP_1_1)
+                        .code(200)
+                        .message("OK")
+                        .body(body.toResponseBody(JSON_TYPE))
+                        .build()
+                }.build()
+        return Retrofit
+            .Builder()
+            .baseUrl("https://test.invalid/")
+            .client(client)
+            .addConverterFactory(TolochaJson.asConverterFactory(JSON_TYPE))
+            .build()
+            .create(PodcastsApi::class.java)
+    }
 
     @Test
     fun `report envia sesion secuencia y posicion`() =

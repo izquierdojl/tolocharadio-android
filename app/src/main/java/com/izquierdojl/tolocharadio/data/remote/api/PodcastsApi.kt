@@ -92,6 +92,10 @@ data class PodcastSearchPage(val items: List<PodcastSearchResult> = emptyList())
 @Serializable
 data class PodcastProgressWrapper(val progress: PodcastProgressValue)
 
+/** Respuesta del `GET` de progreso: `null` si no hay nada guardado (bug 0077). */
+@Serializable
+data class PodcastProgressLookup(val progress: PodcastProgressValue? = null)
+
 @Serializable
 data class PodcastProgressValue(
     val positionSec: Long = 0,
@@ -242,7 +246,7 @@ interface PodcastsApi {
     @GET("podcasts/episodes/{episodeId}/progress")
     suspend fun progress(
         @Path("episodeId") episodeId: Long,
-    ): Response<PodcastProgressWrapper>
+    ): Response<PodcastProgressLookup>
 
     @PUT("podcasts/episodes/{episodeId}/progress")
     suspend fun reportProgress(
