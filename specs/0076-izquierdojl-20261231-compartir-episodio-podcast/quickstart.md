@@ -49,4 +49,5 @@ Requisitos: móvil real y servidor por HTTPS con la función (el contenedor loca
 ## Resultado de la entrega 2 (2027-01-02)
 
 - Automático: `testDebugUnitTest` (1325 tests, 0 fallos), `detekt`, `ktlintCheck`, `lintDebug`, `assembleDebug` y `compileDebugAndroidTestKotlin` correctos. Los tests instrumentados se compilan, no se han ejecutado.
-- Manual (pasos 1 a 12, T046): pendiente.
+- Manual en emulador `Medium_Phone_API_37.0` contra un contenedor local 0.55.3 por HTTP (excepción temporal solo en debug, no commiteada): el usuario confirma que funciona (2027-01-02).
+- Pendiente de T046: móvil real, servidor por HTTPS y vista previa en una app de mensajería.
